@@ -31,18 +31,21 @@ POLICY = (
 class ResponsePolicy(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.method == "POST":
-            limit = 256000 if request.url.path == "/v1/scenarios/upload" else 4096
+            limit = (
+                256000 if request.url.path in {"/v1/scenarios/upload", "/v1/captures"} else 4096
+            )
             length = request.headers.get("content-length", "")
             if not length.isdecimal() or len(length) > 6 or int(length) > limit:
                 return JSONResponse({"detail": f"Expected at most {limit} bytes"}, 413)
         response = await call_next(request)
+        camera = "(self)" if request.url.path == "/" and request.app.state.photos else "()"
         response.headers.update(
             {
                 "Content-Security-Policy": POLICY,
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
-                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                "Permissions-Policy": f"camera={camera}, microphone=(), geolocation=()",
             }
         )
         return response

@@ -1,6 +1,7 @@
 import { displayName } from "./client";
 import { useState, useRef, useEffect } from "react";
 import type { Client, Attempt, Transfer } from "./client";
+import { CaptureEvidence } from "./Capture";
 import { Network } from "./Network";
 import "./investigation.css";
 const money = (paise: number) =>
@@ -347,6 +348,13 @@ export function Investigate({ client: c }: { client: Client }) {
                       );
                     })}
                   </section>
+                  {a.decision === "verify" && (
+                    <CaptureEvidence
+                      key={item.id}
+                      item={item}
+                      available={!!c.state.available_captures?.includes(item.id)}
+                    />
+                  )}
                   <section className="support">
                     <h3>Evidence at payment time</h3>
                     {evidence.truncated && <p>Search limit reached. Some paths may be missing.</p>}

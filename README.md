@@ -155,6 +155,24 @@ The replay uses a two-hop extract of 11 settled transfers in the last 24 hours o
 
 At default thresholds, the normal mock gives both accounts 10/100. The recipient appears in a time-ordered cycle and a corroborating converging group, so the payment requires at least verification (50/100). Approve the simulated verification to settle, or decline it. The critical mock demonstrates a hold. Changing the amount or an account label does not itself trigger this rule. The historical replay is local only and its data stays out of Git.
 
+### Optional verification evidence
+
+Use synthetic images or consenting adults only. Use a single local demo process with a private investigator key. Camera access requires localhost or HTTPS. The hosted workspace and unconfigured local sessions keep the no-photo payment confirmation.
+
+```powershell
+node scripts/capture-key.mjs
+$env:RING_CAPTURE_CONFIG = (Resolve-Path .local/capture/public.json).Path
+.\.venv\Scripts\python.exe -m ring_review
+```
+
+Run the generator once per key set. It refuses to overwrite files. Restrict the directory to the authorized operator. Only the public configuration belongs on the server. Keep `.local/capture/investigator.json` private and out of source control. Rotate by generating a new pair in a fresh private directory and restarting with its public file. Never send the key through chat, HTTP or the tunnel. For a shared demonstration keep the investigator on the trusted host. Disable proxy request and response recording, restrict access to attendees, and use synthetic frames over public tunnels.
+
+Send a payment requiring verification. In the sender phone choose **Verify payment**. Choose **Confirm without photo** for the existing simulated confirmation. For the optional evidence workflow consent, open the camera, capture and review, then submit. Submission leaves the payment awaiting confirmation. A separate sender confirmation goes through the existing backend authorization and balance checks. This is a simulation without identity verification, recognition or matching.
+
+For **Verification Evidence → View Capture**, select the private investigator JSON file in the authorized browser. Its private key stays in the browser. The server checks role, session, origin, CSRF and a separate random access token. The sender encrypts a 192 × 192 frame with Web Crypto AES-GCM and wraps the single-use key with RSA-OAEP. The payment ID, endpoints and amount are authenticated with the image. This demo does not authenticate the camera source.
+
+Encrypted images stay in process memory for at most 15 minutes. Cancel after submission to remove the photo before confirmation. Declining, changing scenarios, starting another replay or stopping the process clears relevant images. End a session by switching scenarios or stopping the server. Closing a tab alone does not end a shared session. Previews clear when hidden and investigator views close after 30 seconds. Audit metadata remains with the local payment record. Only one demo process is supported. Do not use production customer images or enable body logging.
+
 ### Temporal network exposure
 
 With the normal mock and the prepared historical replay, send ₹300 from X to C and verify it. Select Account 06 as sender and X as recipient. Send another ₹300. The second payment requests verification because X interacted with C after the ordered 05 → 11 → C → 05 cycle closed. The dashboard shows the original contact status alongside the model scores. Account names play no part in scoring.

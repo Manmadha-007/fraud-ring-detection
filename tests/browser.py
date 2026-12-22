@@ -218,6 +218,7 @@ class BrowserCheck(unittest.TestCase):
                     choices.select_option("account:a")
                     expect(admin.get_by_test_id("element")).to_contain_text("Account opened")
                     customer.get_by_role("button", name="Verify payment").click()
+                    customer.get_by_role("button", name="Confirm without photo").click()
                     expect(admin.locator("aside .pill")).to_have_text("settled")
                     choices.select_option("event:tx0")
                     inspector = admin.get_by_test_id("element")
@@ -360,6 +361,7 @@ class BrowserCheck(unittest.TestCase):
                     expect(detail).to_have_count(0)
                     wallet.screenshot(path="test-results/replay-wallet.png", full_page=True)
                     wallet.get_by_role("button", name="Verify payment").click()
+                    wallet.get_by_role("button", name="Confirm without photo").click()
                     expect(banner).to_have_attribute("data-phase", "settled")
                     self.assertEqual(
                         len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 12
@@ -481,6 +483,134 @@ class BrowserCheck(unittest.TestCase):
                 page.locator("summary").click()
                 expect(page.get_by_role("row")).to_have_count(5)
                 self.assertFalse(any("/v1/" in url for url in requests))
+            finally:
+                browser.close()
+
+    def test_photo_verification(self) -> None:
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from ring_review.app import create_app
+
+        with TemporaryDirectory() as folder, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                wallet = browser.new_page(viewport={"width": 1366, "height": 820})
+                admin = browser.new_page()
+                with local_server(create_app(None, None)) as setup:
+                    admin.goto(setup)
+                    keys = admin.evaluate("""async()=>{
+                      const pair=await crypto.subtle.generateKey(
+                        {name:"RSA-OAEP",modulusLength:2048,
+                         publicExponent:new Uint8Array([1,0,1]),
+                         hash:"SHA-256"},true,["wrapKey","unwrapKey"]);
+                      const enc=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+                      const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16)
+                         .padStart(2,"0")).join("");
+                      const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+                      const digest=hex(await crypto.subtle.digest(
+                         "SHA-256",new TextEncoder().encode(token)));
+                      return [JSON.stringify({public:enc(await crypto.subtle.exportKey(
+                        "spki",pair.publicKey)),digest}),JSON.stringify({token,
+                        privateKey:enc(await crypto.subtle.exportKey(
+                          "pkcs8",pair.privateKey))})]
+                    }""")
+                public = Path(folder) / "public.json"
+                key = Path(folder) / "viewer.json"
+                public.write_text(keys[0])
+                key.write_text(keys[1])
+                with patch.dict(
+                    os.environ,
+                    {
+                        "RING_CAPTURE_CONFIG": str(public),
+                        "RING_MOCK_SCENARIO": "suspicious",
+                        "RING_VIEW": "empty",
+                    },
+                ):
+                    app_with_camera = create_app(None, None)
+                with local_server(app_with_camera) as base:
+                    wallet.add_init_script("""(() => {
+                      window.calls=0;
+                      navigator.mediaDevices.getUserMedia=async()=>{
+                        window.calls++;
+                        if(window.calls===1)throw new DOMException("Denied","NotAllowedError");
+                        if(window.calls===2)throw new DOMException("Absent","NotFoundError");
+                        const c=document.createElement('canvas');
+                        c.width=c.height=192;
+                        const ctx=c.getContext("2d");
+                        ctx.fillStyle="#087f72";ctx.fillRect(0,0,192,192);
+                        const stream=c.captureStream(10);
+                        window.track=stream.getVideoTracks()[0];
+                        setTimeout(()=>ctx.fillRect(0,0,192,192),100);
+                        return stream;
+                      };
+                    })()""")
+                    admin.goto(base + "/#/investigate")
+                    wallet.goto(base + "/#/pay")
+
+                    def click(name: str) -> None:
+                        wallet.get_by_role("button", name=name, exact=True).click()
+
+                    wallet.get_by_label("Amount in rupees").fill("300")
+                    click("Send payment")
+                    click("Verify payment")
+                    self.assertEqual(wallet.evaluate("window.calls"), 0)
+                    expect(wallet.get_by_role("button", name="Open camera")).to_be_disabled()
+                    click("Cancel")
+                    expect(wallet.locator(".incoming")).to_contain_text("Awaiting verification")
+                    click("Verify payment")
+                    sheet = wallet.get_by_role("dialog")
+                    expect(sheet).to_contain_text("₹300.00")
+                    expect(sheet).to_contain_text("Account B")
+                    Path("test-results").mkdir(exist_ok=True)
+                    wallet.wait_for_timeout(300)
+                    wallet.locator(".Sender").screenshot(path="test-results/consent.png")
+                    sheet.get_by_role("checkbox").check()
+                    click("Open camera")
+                    expect(sheet).to_contain_text("permission denied")
+                    click("Open camera")
+                    expect(sheet).to_contain_text("Camera unavailable")
+                    click("Open camera")
+                    click("Capture")
+                    self.assertEqual(wallet.evaluate("window.track.readyState"), "ended")
+                    click("Retake")
+                    expect(sheet.locator("video")).to_be_visible()
+                    click("Cancel")
+                    self.assertEqual(wallet.evaluate("window.track.readyState"), "ended")
+                    click("Verify payment")
+                    sheet.get_by_role("checkbox").check()
+                    click("Open camera")
+                    click("Capture")
+                    pixel = "c=>Array.from(c.getContext('2d').getImageData(1,1,1,1).data)"
+                    original = sheet.locator("canvas").evaluate(pixel)
+                    self.assertGreater(original[1], 100)
+                    wallet.route("**/v1/captures?*", lambda r: r.abort(), times=1)
+                    click("Submit photo")
+                    expect(sheet).to_contain_text("Upload could not be confirmed")
+                    click("Submit photo")
+                    expect(sheet).to_contain_text("Photo submitted")
+                    expect(wallet.locator(".incoming")).to_contain_text("Awaiting verification")
+                    expect(wallet.locator(".Receiver .funds strong")).to_have_text("₹10,000.00")
+                    admin.get_by_role("button", name="View Capture").click()
+                    chooser = admin.get_by_label("Investigator key file")
+                    chooser.set_input_files(public)
+                    expect(admin.locator(".photoEvidence")).to_contain_text("Cannot open")
+                    chooser.set_input_files(key)
+                    preview = admin.locator(".photoEvidence canvas")
+                    expect(preview).to_be_visible()
+                    self.assertEqual(
+                        preview.evaluate(
+                            "c=>Array.from(c.getContext('2d').getImageData(1,1,1,1).data)"
+                        ),
+                        original,
+                    )
+                    wallet.set_viewport_size({"width": 390, "height": 844})
+                    wallet.locator(".Sender").screenshot(path="test-results/submit.png")
+                    click("Confirm payment")
+                    expect(wallet.locator(".incoming")).to_contain_text("Payment received")
+                    expect(admin.locator(".photoEvidence")).to_contain_text("approved")
+                    admin.get_by_role("button", name="Close capture").click()
+                    expect(preview).to_have_count(0)
             finally:
                 browser.close()
 

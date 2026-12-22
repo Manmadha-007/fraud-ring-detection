@@ -35,6 +35,14 @@ export type Exposure = {
   strength: number;
 };
 export type Attempt = {
+  verification?: {
+    transaction_id: string;
+    account_id: string;
+    recorded_at: string;
+    expires_at: string | null;
+    capture_status: "submitted" | "removed" | "skipped";
+    outcome: string;
+  } | null;
   settled_at: string | null;
   id: string;
   payment: { request_id: string; sender: string; receiver: string; amount_paise: number };
@@ -53,6 +61,9 @@ export type Attempt = {
   };
 };
 export type State = {
+  capture_public?: string | null;
+  available_captures?: string[];
+  capture_eligible?: string[];
   revision: number;
   replay: Replay | null;
   can_replay: boolean;

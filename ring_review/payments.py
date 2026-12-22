@@ -51,7 +51,17 @@ class Assessment(Input):
     decision: Literal["allow", "verify", "hold"]
 
 
+class VerificationRecord(Input):
+    transaction_id: str
+    account_id: str
+    recorded_at: datetime
+    capture_status: Literal["submitted", "skipped", "removed"]
+    outcome: Literal["awaiting_confirmation", "approved", "declined"]
+    expires_at: datetime | None = None
+
+
 class Attempt(Input):
+    verification: VerificationRecord | None = None
     id: str
     payment: RequestPayment
     status: Literal["pending", "verification_required", "held", "settled", "declined", "failed"]
