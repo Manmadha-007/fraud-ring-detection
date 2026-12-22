@@ -6,11 +6,11 @@ httpx==0.28.1
 iniconfig==2.3.1
 librt==0.17.0
 mypy==1.19.1
-mypy_extensions==1.1.0
+mypy_extensions==1.2.0
 packaging==26.4
 pathspec==1.1.1
 playwright==1.62.0
-pluggy==1.6.0
+pluggy==1.7.0
 pyee==13.0.1
 pygments==2.21.0
 pytest==9.0.2
