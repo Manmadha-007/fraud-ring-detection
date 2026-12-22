@@ -1,5 +1,6 @@
 """Exercise a real local server in Chromium. No service or external network is required."""
 
+import asyncio
 import os
 import socket
 import time
@@ -22,7 +23,15 @@ def local_server(application: FastAPI = app) -> Iterator[str]:
     server = uvicorn.Server(config)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
-        worker = Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+
+        # The Windows proactor can lose connection_lost on a browser TCP reset.
+        # Scope the selector loop to the test server. Playwright needs subprocess support.
+        def serve() -> None:
+            asyncio.run(
+                server.serve(sockets=[listener]), loop_factory=asyncio.SelectorEventLoop
+            )
+
+        worker = Thread(target=serve, daemon=True)
         worker.start()
         try:
             deadline = time.monotonic() + 10
@@ -219,6 +228,16 @@ class BrowserCheck(unittest.TestCase):
                     )
                     expect(wallet.get_by_role("button", name="Verify payment")).to_be_visible()
                     dashboard.screenshot(path="test-results/recipient.png")
+                    dashboard.get_by_role("button", name="Isolate cycle").click()
+                    dashboard.get_by_role("button", name="Show neighborhood").click()
+                    picker = dashboard.get_by_label("Inspect a node or edge")
+                    picker.select_option(label="account · C · Recipient")
+                    detail = dashboard.get_by_test_id("element")
+                    expect(detail).to_contain_text("counterparties")
+                    detail.get_by_role("button", name="Expand neighbors").click()
+                    dashboard.locator(".stage").screenshot(path="test-results/neighbors.png")
+                    dashboard.get_by_role("button", name="Reset", exact=True).click()
+                    expect(detail).to_have_count(0)
                     wallet.screenshot(path="test-results/replay-wallet.png", full_page=True)
                     wallet.get_by_role("button", name="Verify payment").click()
                     expect(banner).to_have_attribute("data-phase", "settled")

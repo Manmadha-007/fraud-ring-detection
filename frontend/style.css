@@ -460,3 +460,68 @@ html:has(meta[name="ring-preview"]) .launch {
 .shell .canvas {
   height: clamp(390px, 52vh, 660px);
 }
+.shell .stage {
+  position: relative;
+  margin: 14px 0;
+  background: radial-gradient(ellipse at center, #1b2b39, #101821 70%);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.shell .stage .canvas {
+  margin: 0;
+  background: none;
+  height: clamp(430px, 57vh, 700px);
+}
+.stage .signals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.keyline {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.keyline span:nth-child(1) {
+  color: #4cdda6;
+}
+.keyline span:nth-child(2) {
+  color: #a6bed9;
+}
+.keyline span:nth-child(3) {
+  color: #ffc362;
+}
+.keyline span:nth-child(4) {
+  color: #ff7892;
+}
+.keyline span:nth-child(5) {
+  color: #49dfff;
+}
+.keyline span:nth-child(6) {
+  color: #ff946f;
+}
+.shell .network .legend {
+  margin-bottom: 14px;
+}
+.shell .network p.coral {
+  margin-top: 12px;
+  color: #ffb187;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .focusLine[data-phase="pending"] {
+    animation: assess 780ms ease-out;
+  }
+}
+@keyframes assess {
+  from {
+    box-shadow: inset 0 0 0 30px #ffbf4f30;
+  }
+  to {
+    box-shadow: inset 0 0 0 0 #ffbf4f00;
+  }
+}

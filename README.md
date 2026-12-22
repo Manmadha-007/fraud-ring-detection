@@ -152,3 +152,9 @@ Run `npm run prepare:replay` from the source checkout with Python 3.12 dependenc
 The replay uses a two-hop extract of 11 settled transfers in the last 24 hours of relay-v1 train world 04. If the observed file is absent, the preparation script reproduces that one synthetic development world using the existing generator. It checks the snapshot fingerprint before extracting. No labels, locked evaluation files, or fitted model are needed. This is a candidate discovered from observed activity. It is neither a confirmed case nor an evaluation sample.
 
 At default thresholds, the normal mock gives both accounts 10/100. The recipient appears in a time-ordered cycle and a corroborating converging group, so the payment requires at least verification (50/100). Approve the simulated verification to settle, or decline it. The critical mock demonstrates a hold. Changing the amount or an account label does not itself trigger this rule. The historical replay is local only and its data stays out of Git.
+
+### Explore the live network
+
+Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.
+
+The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Cyan X identifies the replay payer. The recipient halo and dashed line show the payment state separately. Amber means pending, red with a bar requires verification and red with a square means held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
