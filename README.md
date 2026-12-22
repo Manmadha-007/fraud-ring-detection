@@ -6,9 +6,18 @@ This project investigates whether several payments form a coordinated ring. A le
 
 **Free hosting** · [Deployment guide](DEPLOYMENT.md) for Vercel Hobby, Render Free and Supabase Free. Keep the repository root as the project directory.
 
-**Current build** · A read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. A separate local API simulates payments, graph evidence and reviews. Trained inference and evaluation are pending. All examples are synthetic. Do not use customer data.
+**Current build** · The React wallet and investigation dashboard share a FastAPI ledger and live payment events. An illustrated case remains available below the workspace links. Trained inference and evaluation are pending. All examples are synthetic. Do not use customer data.
 
 Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
+
+## Two-tab walkthrough
+
+With Python 3.12 dependencies installed and the virtual environment active, run npm ci under Node 24 and then npm start. The frontend bundles into the local Python assets. Run npm run bundle after editing frontend sources. Rebuild before packaging a wheel.
+
+1. Open http://127.0.0.1:8000/ and open Payment User (#/pay) and Fraud Investigator (#/investigate) in separate tabs.
+2. Under Scenario and risk settings select relay. Use the suspicious mock workflow and apply settings. At the default thresholds a new payment requests verification. Normal allows and critical holds. Existing decisions keep their original evidence.
+3. Send a synthetic payment, inspect the dashed attempt in the investigator tab, verify in the wallet and inspect the settled transfer. Record a review. Restart the server to check persistence.
+4. Open #/evaluation for metrics. Mock mode explicitly reports pending. The landing page also retains the original teaching illustration.
 
 ## What you can run today
 
@@ -50,28 +59,29 @@ Before fitting, revise the simulator, measure coverage after consolidation and f
 | Regular local use | Python and requirements.txt | Loopback UI and health check. No cloud account. |
 | Development and CI | requirements-dev.txt includes runtime pins. Node 24 and Chromium add build and browser checks. | Local tests with simulated provider responses and embedded Postgres. |
 | Vercel preview | Static build with VERCEL_ENV=preview | Illustration only. No API requests or sign-in. |
-| Live demo | Vercel static output, Render API with runtime pins and Supabase Free | Health is public. The configured session endpoint validates existing bearer tokens. Sign-in UI and case storage remain pending. |
+| Live demo | Vercel static output, Render API with runtime pins and Supabase Free | Health is public. The configured session endpoint validates existing bearer tokens. The hosted workspace requires a valid session token, migrations and backend configuration. |
 
 ## Run the workspace
 
-Use Python 3.12 and a modern browser. From a fresh checkout on Windows, run these commands in PowerShell. The PATH change applies to this terminal only.
+Use Python 3.12, Node 24 and a modern browser. From a fresh checkout on Windows, run these commands in PowerShell. The PATH change applies to this terminal only.
 
 ```powershell
 py -3.12 -m venv .venv
 $env:Path = "$PWD\.venv\Scripts;$env:Path"
 python -m pip install -r requirements.txt
-python -m ring_review
+npm ci
+npm start
 ```
 
 On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate` for the first two commands. Run the remaining commands from this directory.
 
 Open [the local workspace](http://127.0.0.1:8000/). Check for **Connected**, then expand **Follow the four transfers**. Stop the service with Ctrl+C. A missing connection can be retried after restarting the service. If port 8000 is occupied, close your own previous instance first. Keep the server on loopback.
 
-Install dependencies while online. After installation this demo needs no network, account, database, GPU, secrets or Node process. No .env file is required.
+Install dependencies while online. After bundling, run python -m ring_review offline. SQLite stores demo state locally. No .env file is required.
 
 ## Local payment simulation
 
-Run one loopback worker with `python -m ring_review`. The browser still shows the illustration. The following PowerShell example exercises the API from another terminal. It uses only synthetic IDs and integer INR paise.
+Run one loopback worker with `npm start`. The original illustration remains below the workspace links. The following PowerShell example exercises the API from another terminal. It uses only synthetic IDs and integer INR paise.
 
 ```powershell
 $site = 'http://127.0.0.1:8000'
@@ -86,7 +96,7 @@ if ($item.status -eq 'verification_required') {
 Invoke-RestMethod "$site/v1/ledger" -WebSession $jar
 ```
 
-Choose settings before starting the server. Restarting clears all simulated attempts and reviews.
+Choose settings before starting the server. The standard local server persists simulated attempts and reviews in SQLite. See the persistent simulation section in ARCHITECTURE.md.
 
 | Variable | Values |
 | --- | --- |
