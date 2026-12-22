@@ -1,13 +1,16 @@
 import "./landing.css";
 
 type Point = { x: number; y: number; id: number };
+type Lane = { left: number; right: number; top: number; bottom: number; nodes: Point[] };
 type Transfer = {
+  lane: Lane;
+  color: string;
+  label: string;
   from: Point;
   to: Point;
   start: number;
   duration: number;
   amount: string;
-  cycle: boolean;
 };
 const hero = document.querySelector<HTMLCanvasElement>(".launch canvas");
 if (hero && !document.querySelector('meta[name="ring-preview"]')) {
@@ -20,12 +23,17 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   const random = (low: number, high: number) => low + Math.random() * (high - low);
   const pick = <T>(values: T[]) => values[Math.floor(Math.random() * values.length)]!;
   const money = new Intl.NumberFormat("en-IN");
-  const teal = "#50ead5",
-    amber = "#ffb452";
+  const teal = "#087F72",
+    green = "#059669",
+    amber = "#D97706",
+    red = "#DC2626";
+  const intro = canvas.parentElement!.querySelector<HTMLElement>(".intro")!;
+  const roles = canvas.parentElement!.querySelector<HTMLElement>(".roles")!;
+  const label = (p: Point) => "Account " + String(p.id).padStart(2, "0");
   let w = 0,
     h = 0,
     compact = false,
-    lowerBound = 0,
+    nextHigh = 0,
     visible = false,
     frame = 0,
     last = 0,
@@ -36,24 +44,30 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     trips: Transfer[] = [],
     ring: Point[] = [];
   let ringStart = 0;
-  const lanes: Point[][] = [];
-  function transfer(from: Point, to: Point, start: number, cycle = false): Transfer {
+  const lanes: Lane[] = [];
+  function transfer(lane: Lane, from: Point, to: Point, start: number, cycle = false): Transfer {
+    const high = !cycle && time >= nextHigh;
+    if (high) nextHigh = time + random(29000, 42000);
     return {
+      lane,
+      label: label(from) + " → " + label(to),
+      color: cycle ? amber : high ? red : green,
       from,
       to,
       start,
-      cycle,
       duration: cycle ? 2300 : random(4400, 6400),
       amount: "₹" + money.format(Math.round(random(5, 350)) * 100),
     };
   }
-  function spawn(lane: Point[], start: number) {
+  function spawn(region: Lane, start: number) {
+    const lane = region.nodes;
     const a = pick(lane);
     const targets = lane.filter((b) => Math.hypot(a.x - b.x, a.y - b.y) > Math.min(120, w * 0.3));
     const b = pick(targets.length ? targets : lane.filter((b) => a !== b));
-    trips.push(transfer(a, b, start));
+    trips.push(transfer(region, a, b, start));
   }
-  function cycle(lane: Point[]) {
+  function cycle(region: Lane) {
+    const lane = region.nodes;
     const a = pick(lane);
     const b = lane.reduce((best, p) => (distance(a, p) > distance(a, best) ? p : best));
     const area = (p: Point) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
@@ -61,7 +75,7 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     ring = [a, b, c];
     ringStart = time;
     ring.forEach((node, i) =>
-      trips.push(transfer(node, ring[(i + 1) % 3]!, time + i * 2200, true)),
+      trips.push(transfer(region, node, ring[(i + 1) % 3]!, time + i * 2200, true)),
     );
     nextCycle = time + random(15500, 22000);
   }
@@ -71,43 +85,67 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
   function layout() {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
-    if (!width || !height || (width === w && height === h)) return;
+    if (!width || !height) return;
     w = width;
     h = height;
     compact = w <= 740;
-    const roles = canvas.parentElement!.querySelector<HTMLElement>(".roles")!;
-    lowerBound = roles.offsetTop + roles.offsetHeight + 8;
     const scale = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    const inset = Math.min(76, h * 0.12);
-    const cols = compact ? 6 : 8,
-      rows = 48 / cols;
-    nodes = Array.from({ length: 48 }, (_, i) => ({
-      x: (((i % cols) + random(0.14, 0.86)) * w) / cols,
-      y: inset + ((Math.floor(i / cols) + random(0.13, 0.87)) * (h - inset)) / rows,
-      id: i + 1,
-    }));
+    const top = intro.offsetTop - canvas.offsetTop - 12;
+    const bottom = roles.offsetTop + roles.offsetHeight - canvas.offsetTop + 12;
+    const side = (w - Math.max(intro.offsetWidth, roles.offsetWidth)) / 2 - 12;
+    nodes = [];
+    lanes.length = 0;
+    // Only route transfers through rectangles wholly outside the foreground.
+    function region(
+      left: number,
+      right: number,
+      top: number,
+      bottom: number,
+      cols: number,
+      rows: number,
+      active = true,
+    ) {
+      const group: Point[] = [];
+      // Leave room above each active path for its floating label.
+      const inset = active && bottom - top >= 112 ? (compact ? 63 : 71) : 14;
+      const space = Math.max(0, bottom - top - inset - 10);
+      const firstY = Math.min(top + inset, bottom - 12);
+      for (let i = 0; i < cols * rows; i++) {
+        const x = left + 14 + (((i % cols) + random(0.1, 0.9)) * (right - left - 28)) / cols;
+        const y = firstY + ((Math.floor(i / cols) + random(0.1, 0.9)) * space) / rows;
+        const point = { x, y, id: nodes.length + 1 };
+        nodes.push(point);
+        group.push(point);
+      }
+      if (active) lanes.push({ left, right, top, bottom, nodes: group });
+    }
+    if (side >= 186) {
+      for (const left of [0, w - side]) {
+        region(left, left + side, 0, h / 2, 3, 3);
+        region(left, left + side, h / 2, h, 3, 3);
+      }
+      region(side, w - side, 0, top, 6, 1, false);
+      region(side, w - side, bottom, h, 6, 1, false);
+    } else {
+      const cols = compact ? 5 : 8;
+      region(0, w, 0, top, cols, 2);
+      region(0, w, bottom, h, cols, 2);
+      for (const left of [0, w - Math.max(side, 28)])
+        region(left, left + Math.max(side, 28), top, bottom, 1, compact ? 3 : 5, false);
+    }
     links = [];
     for (const a of nodes) {
       const nearby = nodes.filter((b) => a !== b).sort((u, v) => distance(a, u) - distance(a, v));
       for (const b of nearby.slice(0, 3)) {
-        if (!links.some(([u, v]) => u === b && v === a)) links.push([a, b]);
+        if (distance(a, b) < Math.min(380, w * 0.5) && !links.some(([u, v]) => u === b && v === a))
+          links.push([a, b]);
       }
     }
-    lanes.length = 0;
-    // Route cards around the copy, with separate traffic above and below on phones.
-    for (let side = 0; side < 2; side++) {
-      const outer = nodes.filter((n) =>
-        compact ? (side ? n.y > h * 0.76 : n.y < h * 0.29) : side ? n.x > w * 0.74 : n.x < w * 0.26,
-      );
-      if (compact) lanes.push(outer);
-      else
-        for (let half = 0; half < 2; half++)
-          lanes.push(outer.filter((n) => (half ? n.y >= h / 2 : n.y < h / 2)));
-    }
     trips = [];
+    nextHigh = time + 11000;
     ring = [];
     nextCycle = time + 3200;
     lanes.forEach((lane, i) => spawn(lane, time - 900 - i * 700));
@@ -145,49 +183,61 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     const f = (time - t.start) / t.duration;
     if (f < 0 || f > 1) return;
     const k = f * f * (3 - 2 * f),
-      color = t.cycle ? amber : teal;
+      color = t.color;
     const opacity = Math.min(1, f * 7, (1 - f) * 7);
     const x = t.from.x + (t.to.x - t.from.x) * k,
       y = t.from.y + (t.to.y - t.from.y) * k;
-    line(t.from, t.to, color, opacity * 0.47, 1.3);
-    circle(t.from, 8, color, opacity * 0.4);
-    circle(t.to, 10, color, opacity * 0.45);
-    const width = compact ? 130 : 154,
-      height = compact ? 44 : 52;
-    const left = Math.max(6, Math.min(w - width - 6, x - width / 2));
-    const minTop = compact && y > h / 2 ? lowerBound : 58;
-    const top = Math.min(h - height - 6, Math.max(minTop, y - height - 9));
-    circle({ x, y }, 4, color, opacity, true);
-    circle({ x, y }, 9, color, opacity * 0.16, true);
-    ctx.globalAlpha = opacity * 0.94;
+    line(t.from, t.to, color, opacity * 0.76, 1.8);
+    const wave = ((time - t.start) % 2000) / 2000;
+    const glint = {
+      x: t.from.x + (t.to.x - t.from.x) * wave,
+      y: t.from.y + (t.to.y - t.from.y) * wave,
+    };
+    circle(glint, 2.4, color, opacity * Math.sin(Math.PI * wave), true);
+    for (const node of [t.from, t.to]) {
+      circle(node, 8, color, opacity * 0.18, true);
+      circle(node, 8, color, opacity);
+      circle(node, 9 + wave * 11, color, opacity * 0.45 * (1 - wave));
+    }
+    const width = compact ? 142 : 162,
+      height = compact ? 48 : 56;
+    const lane = t.lane;
+    const left = Math.max(lane.left + 8, Math.min(lane.right - width - 8, x - width / 2));
+    const top = Math.max(lane.top + 6, Math.min(lane.bottom - height - 6, y - height - 12));
+    circle({ x, y }, 8, color, opacity * 0.14, true);
+    circle({ x, y }, 3.5, color, opacity, true);
+    ctx.globalAlpha = opacity;
     ctx.beginPath();
-    ctx.roundRect(left, top, width, height, 9);
-    ctx.fillStyle = t.cycle ? "#302820f5" : "#0b2639f5";
+    ctx.roundRect(left, top, width, height, 10);
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 3;
+    ctx.shadowColor = "rgba(16,44,50,.09)";
+    ctx.fillStyle = "rgba(255,255,255,.95)";
     ctx.fill();
-    ctx.strokeStyle = color + "83";
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = "#DCE7E5";
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = "#d0e2ee";
-    ctx.font = (compact ? 10 : 12) + "px Segoe UI, sans-serif";
-    const label = (p: Point) => "Account " + String(p.id).padStart(2, "0");
-    ctx.fillText(label(t.from) + " → " + label(t.to), left + 10, top + height * 0.38, width - 20);
+    ctx.fillStyle = "#526375";
+    ctx.font = (compact ? 11 : 12) + "px Segoe UI, sans-serif";
+    ctx.fillText(t.label, left + 12, top + height * 0.38, width - 24);
     ctx.fillStyle = color;
-    ctx.font = "600 " + (compact ? 13 : 16) + "px Segoe UI, sans-serif";
-    ctx.fillText(t.amount, left + 10, top + height * 0.8);
+    ctx.font = "600 " + (compact ? 15 : 17) + "px Segoe UI, sans-serif";
+    ctx.fillText(t.amount, left + 12, top + height * 0.81);
   }
   function draw() {
     ctx.clearRect(0, 0, w, h);
     trips = trips.filter((t) => time < t.start + t.duration);
     for (const lane of lanes) {
-      if (trips.some((t) => lane.includes(t.from))) continue;
+      if (trips.some((t) => t.lane === lane)) continue;
       if (time >= nextCycle) cycle(lane);
       else spawn(lane, time);
     }
-    for (const [a, b] of links) line(a, b, "#61bbd8", 0.16);
+    for (const [a, b] of links) line(a, b, "#B4C7CC", 0.55);
     for (const n of nodes) {
-      circle(n, compact ? 3.5 : 5, "#081c2e", 1, true);
-      circle(n, compact ? 3.5 : 5, "#79d9df", 0.58);
-      if (n.id % 3 === 0) circle(n, 1.7, teal, 0.8, true);
+      circle(n, 6, "#F4F9F8", 1, true);
+      circle(n, 6, teal, 0.7);
+      circle(n, 3, teal, 0.22, true);
     }
     const elapsed = time - ringStart;
     if (elapsed < 8000)
@@ -212,10 +262,11 @@ function animate(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     cancelAnimationFrame(frame);
     last = 0;
     if (!visible || document.hidden) return;
-    layout();
+    if (!w) layout();
     if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
-  new ResizeObserver(layout).observe(canvas);
+  const resize = new ResizeObserver(layout);
+  for (const element of [canvas, intro, roles]) resize.observe(element);
   new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting;
     sync();
