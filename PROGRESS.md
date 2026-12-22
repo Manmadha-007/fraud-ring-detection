@@ -4,6 +4,8 @@
 
 The Signal landing page uses a five-transfer synthetic replay and links to the existing workspaces. Local review only. Authentication, scoring and hosted services are unchanged.
 
+The case opens with a selectable five-account thread, a synchronized timeline and an optional globe. Visitors can compare earlier activity before opening the queue. The display uses illustrative routes and supports reduced motion and manual pause.
+
 > **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
 >
 > Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.

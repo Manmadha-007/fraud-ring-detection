@@ -2,6 +2,8 @@
 
 Run npm start and open [Threadturn](http://127.0.0.1:8000/) for the local synthetic walkthrough. Replay the five transfers, or use the menu to enter the wallet, investigation or ring queue. The replay is a fixed World 038 example independent of the active session. The [service check](http://127.0.0.1:8000/#/status) retains the teaching illustration. Preview builds and browsers without JavaScript keep the offline illustration.
 
+The default view traces one continuous path through the five accounts. Select a node or play the sequence, then compare earlier activity. The optional dotted Earth uses a compact land mask sampled from [Natural Earth](https://www.naturalearthdata.com/) at 1:110m via world-atlas. Route coordinates are illustrative. Animation pauses offscreen and respects reduced motion.
+
 > **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
 >
 > Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.

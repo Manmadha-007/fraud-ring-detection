@@ -1,3 +1,5 @@
+import { Thread } from "./Thread";
+import { Globe } from "./Globe";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import "./landing.css";
 // Five settled transfers in the World 038 teaching example.
@@ -7,29 +9,25 @@ const transfers = [
     to: "A62A",
     time: "15:14",
     amount: "₹948",
-    lines: ["₹948 leaves", "account E714."],
   },
   {
     from: "A62A",
     to: "56AA",
     time: "16:36",
     amount: "₹740",
-    lines: ["A62A sends ₹740", "on to 56AA."],
   },
-  { from: "56AA", to: "5D42", time: "16:45", amount: "₹663", lines: ["₹663 moves", "to 5D42."] },
+  { from: "56AA", to: "5D42", time: "16:45", amount: "₹663" },
   {
     from: "5D42",
     to: "9E32",
     time: "16:56",
     amount: "₹406.19",
-    lines: ["9E32 receives", "₹406.19."],
   },
   {
     from: "9E32",
     to: "E714",
     time: "17:34",
     amount: "₹267",
-    lines: ["₹948 went out.", "₹267 came back."],
   },
 ];
 const arrows = {
@@ -87,6 +85,145 @@ function Waves() {
     </svg>
   );
 }
+// One fifth of the ring per transfer, read clockwise from the top.
+const thread = Array.from({ length: 32 }, (_, i) => {
+  const t = i / 31;
+  return (
+    <ellipse
+      key={i}
+      cx="300"
+      cy="300"
+      rx={161 + 61 * t}
+      ry={222 - 61 * t}
+      transform={"rotate(" + t * 150 + " 300 300)"}
+    />
+  );
+});
+function Loop({
+  step,
+  choose,
+  history,
+}: {
+  step: number;
+  choose: (i: number) => void;
+  history: boolean;
+}) {
+  const transfer = transfers[step]!;
+  return (
+    <div className="loop" data-history={history}>
+      <svg viewBox="0 0 600 600" aria-hidden="true" fill="none">
+        <g stroke="currentColor" strokeWidth="1.15">
+          {thread}
+        </g>
+        <g className="echo" stroke="currentColor" strokeDasharray="2 6">
+          <circle cx="300" cy="300" r="248" />
+          <circle cx="300" cy="300" r="276" />
+        </g>
+        <g transform={"rotate(" + (step * 72 - 90) + " 300 300)"}>
+          <circle
+            key={step}
+            className="segment"
+            cx="300"
+            cy="300"
+            r="193"
+            pathLength="100"
+            stroke="currentColor"
+            strokeWidth="8"
+            strokeDasharray="20 80"
+          />
+          <path
+            d="M 8 -16 L -4 0 L -16 -16"
+            transform="rotate(36 300 300) translate(497 303)"
+            stroke="currentColor"
+            strokeWidth="8"
+          />
+        </g>
+      </svg>
+      {transfers.map((row, i) => (
+        <button
+          key={row.from}
+          aria-label={"Show transfer from " + row.from}
+          aria-pressed={i === step}
+          onClick={() => choose(i)}
+        >
+          {row.from}
+        </button>
+      ))}
+      <div className="readout" key={step} aria-live="polite">
+        <small>{transfer.time} UTC</small>
+        <strong>{transfer.amount}</strong>
+        <span>
+          {transfer.from} → {transfer.to}
+        </span>
+      </div>
+    </div>
+  );
+}
+function Desks() {
+  return (
+    <section id="workspaces">
+      <h2>Choose a workspace.</h2>
+      <div className="desks">
+        <a href="#/pay">
+          <h3>Send a payment</h3>
+          <p>Pick a wallet and respond to verification requests.</p>
+          <Arrow direction="out" />
+          <div className="art" aria-hidden="true">
+            <div className="bankCard">
+              <Mark plain />
+              <Waves />
+              <b>₹10,000</b>
+              <small>DEMO WALLET</small>
+            </div>
+          </div>
+        </a>
+        <a href="#/investigate">
+          <h3>Investigate activity</h3>
+          <p>Inspect a payment network and review flagged transfers.</p>
+          <Arrow direction="out" />
+          <div className="art" aria-hidden="true">
+            <svg className="connections" viewBox="0 0 360 230">
+              {Array.from({ length: 28 }, (_, i) => {
+                const a = (i * Math.PI) / 14,
+                  r = 78 + ((i * 47) % 85),
+                  x = 180 + r * Math.sin(a),
+                  y = 118 + r * 0.63 * Math.cos(a);
+                return (
+                  <g key={i}>
+                    <path
+                      d={"M180 118Q" + (x - 28) + " 110 " + x + " " + y}
+                      fill="none"
+                      stroke="currentColor"
+                    />
+                    <circle cx={x} cy={y} r={i % 3 ? 4 : 9} />
+                  </g>
+                );
+              })}
+              <circle cx="180" cy="118" r="32" fill="#55f58a" />
+              <circle cx="180" cy="118" r="21" fill="#090b09" />
+            </svg>
+          </div>
+        </a>
+        <a href="#/cases">
+          <h3>Review a ring</h3>
+          <p>Compare candidate groups and check the underlying ledger.</p>
+          <Arrow direction="out" />
+          <div className="art" aria-hidden="true">
+            <div className="sheet">
+              <b>World 038</b>
+              {transfers.slice(0, 4).map((t) => (
+                <span key={t.time}>
+                  {t.time}　{t.from}
+                  <strong>{t.amount}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+  );
+}
 export function Landing() {
   useEffect(() => {
     const previous = document.title;
@@ -95,6 +232,8 @@ export function Landing() {
       document.title = previous;
     };
   }, []);
+  const [globe, setGlobe] = useState(false);
+  const [history, showHistory] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(4);
   const [playing, setPlaying] = useState(false);
@@ -113,7 +252,7 @@ export function Landing() {
     const timer = setTimeout(() => {
       setStep(step + 1);
       if (step === 3) stop();
-    }, 2000);
+    }, 2450);
     document.addEventListener("visibilitychange", stop);
     return () => {
       clearTimeout(timer);
@@ -124,6 +263,7 @@ export function Landing() {
     const link = (event.target as Element).closest("a");
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     menu.current?.close();
+    if (link.hasAttribute("data-history")) showHistory(true);
     if (!link.hash.startsWith("#/")) {
       event.preventDefault();
       const target = document.getElementById(link.hash.slice(1));
@@ -141,13 +281,16 @@ export function Landing() {
           <Mark />
           threadturn
         </a>
+        <nav aria-label="Page sections">
+          <a href="#compare">The case</a>
+          <a href="#workspaces">Workspaces</a>
+          <a href="#questions">FAQ</a>
+        </nav>
         <div className="right">
-          <a href="#/cases" className="pill green">
-            Explore case <Arrow direction="out" />
+          <a href="#/investigate" className="pill green">
+            Sign in <Arrow direction="out" />
           </a>
-          <a className="pill black" href="#/investigate">
-            Sign in
-          </a>
+
           <button
             className="toggle"
             aria-label="Open menu"
@@ -169,12 +312,10 @@ export function Landing() {
             threadturn
           </a>
           <div className="right">
-            <a href="#/cases" className="pill green">
-              Explore case <Arrow direction="out" />
+            <a href="#/investigate" className="pill green">
+              Sign in <Arrow direction="out" />
             </a>
-            <a className="pill black" href="#/investigate">
-              Sign in
-            </a>
+
             <button
               className="toggle"
               aria-label="Close menu"
@@ -211,16 +352,16 @@ export function Landing() {
             </a>
             <a className="tile tile2" href="#/cases">
               <span>
-                Open the
+                Review the
                 <br />
-                return path
+                ring queue
               </span>
               <div className="minipath">
                 <Waves />
               </div>
               <Arrow direction="out" />
             </a>
-            <a className="tile tile3" href="#history">
+            <a className="tile tile3" href="#compare" data-history="yes">
               <span>
                 Check earlier
                 <br />
@@ -232,11 +373,11 @@ export function Landing() {
               </div>
               <Arrow direction="out" />
             </a>
-            <a className="tile tile4" href="#/cases">
+            <a className="tile tile4" href="#/pay">
               <span>
-                Read the
+                Open the
                 <br />
-                ledger
+                wallet
               </span>
               <div className="minitable">
                 15:14　　 ₹948
@@ -262,7 +403,9 @@ export function Landing() {
           <div className="links">
             <small>Inside the case</small>
             <a href="#/cases">World 038　↗</a>
-            <a href="#history">Settlement history</a>
+            <a href="#compare" data-history="yes">
+              Settlement history
+            </a>
             <a href="#questions">Common questions</a>
             <small>Workspaces</small>
             <a href="#/pay">Payment User ↗</a>
@@ -271,85 +414,64 @@ export function Landing() {
           </div>
         </div>
       </dialog>
+
       <main className="signal">
-        <div className="title">
-          <h1>Where did the money go?</h1>
-          <span className="status">Synthetic replay · World 038</span>
-        </div>
         <div className="feature" id="story">
-          <section className="stage" data-playing={playing}>
-            <h2 aria-live="polite">
-              <span key={step}>
-                {current.lines[0]}
-                <br />
-                {current.lines[1]}
-              </span>
-            </h2>
-            <span className="counter">0{step + 1} / 05</span>
-            <Waves />
-            <div className="bills" aria-hidden="true">
-              <div className="slip back" hidden={step === 0}>
-                <div className="topline">
-                  <Mark plain />
-                  <span>
-                    Outgoing <Arrow direction="out" />
-                  </span>
-                </div>
-                <div className="money">₹948</div>
-                <div className="pairing">
-                  <span>E714</span>
-                  <Arrow direction="right" />
-                  <span>A62A</span>
-                </div>
-                <div className="stub">
-                  <span>15:14 UTC</span>
-                  <b>Settled</b>
-                </div>
-                <div className="bars"></div>
+          <section className="stage">
+            <div className="storyCopy">
+              <div className="world">
+                <i />
+                Fraud ring investigation
               </div>
-              <div key={step} className="slip front flash" data-long={current.amount.length > 5}>
-                <div className="topline">
-                  <Mark plain />
-                  <span>
-                    {step === 4 ? "Return" : step === 0 ? "Outgoing" : "Transfer"}{" "}
-                    {step === 4 && <Arrow direction="back" />}
-                  </span>
-                </div>
-                <div className="money">{current.amount}</div>
-                <div className="pairing">
-                  <span>{current.from}</span>
-                  <Arrow direction="right" />
-                  <span>{current.to}</span>
-                </div>
-                <div className="stub">
-                  <span>{current.time} UTC</span>
-                  <b>Settled</b>
-                </div>
-                <div className="bars"></div>
+              <h1>
+                Follow the <em>money.</em>
+              </h1>
+              <p>
+                Five accounts. Five transfers. What looks like a fraud ring could be a routine
+                settlement. Trace the payments and decide.
+              </p>
+              <div className="actions">
+                <a href="#compare" className="pill">
+                  Explore the case <Arrow direction="down" />
+                </a>
+                <button
+                  id="play"
+                  onClick={toggle}
+                  aria-label={playing ? "Pause transfer sequence" : "Play transfer sequence"}
+                >
+                  <i className={playing ? "pause" : ""} />
+                  {playing ? "Pause" : step === 4 ? "Replay" : "Play"} transfers
+                </button>
               </div>
             </div>
-            <div className="controls">
-              <button
-                id="play"
-                className={playing ? "playing" : ""}
-                onClick={toggle}
-                aria-label={playing ? "Pause transfer sequence" : "Play transfer sequence"}
-              >
-                <span className="playicon"></span>{" "}
-                <span id="playtxt">{playing ? "Pause" : step === 4 ? "Replay" : "Play"}</span>
-              </button>
-              <div className="track" data-step={step}>
-                <i></i>
+            <div className="visual">
+              {globe ? (
+                <Globe step={step} playing={playing} amount={current.amount} />
+              ) : (
+                <Thread rows={transfers} step={step} select={select} />
+              )}
+              <div className="caption">
+                <small>Synthetic case / 038</small>
+                <div role="group" aria-label="Visualization">
+                  <button aria-pressed={!globe} onClick={() => setGlobe(false)}>
+                    Ring
+                  </button>
+                  <button aria-pressed={globe} onClick={() => setGlobe(true)}>
+                    Globe
+                  </button>
+                </div>
               </div>
+            </div>
+          </section>
+          <section className="sequence" aria-label="Transfer sequence">
+            <div className="transfer" aria-live="polite" aria-atomic="true">
+              <small>0{step + 1} / 05</small>
+              <span key={step}>
+                <b>{current.amount}</b> {current.from} → {current.to}
+              </span>
               <button id="next" onClick={() => select((step + 1) % 5)} aria-label="Next transfer">
                 <Arrow direction="right" />
               </button>
-            </div>
-          </section>
-          <section className="rail">
-            <div>
-              <h2>Follow the loop</h2>
-              <p>Choose a transfer to see how five accounts connect.</p>
             </div>
             <div className="stepset">
               {transfers.map((row, i) => (
@@ -357,175 +479,118 @@ export function Landing() {
                   className="step"
                   key={row.time}
                   aria-pressed={step === i}
-                  onClick={() => {
-                    select(i);
-                    if (matchMedia("(max-width:720px)").matches) {
-                      document.querySelector(".edition .stage")?.scrollIntoView({
-                        block: "center",
-                        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                          ? "instant"
-                          : "smooth",
-                      });
-                    }
-                  }}
+                  onClick={() => select(i)}
                 >
-                  <span className="count">{i + 1}</span>
+                  <small>{row.time} UTC</small>
                   <span>
                     {row.from} → {row.to}
-                    <small>{row.time} UTC</small>
                   </span>
                   <b>{row.amount}</b>
                 </button>
               ))}
             </div>
-            <a href="#/cases" className="pill black">
-              Open ring queue <Arrow direction="out" />
-            </a>
           </section>
         </div>
         <section id="compare">
-          <div className="lead">
-            <h2>
-              One path.
-              <br />
-              Two explanations.
-            </h2>
-            <p>A loop can look suspicious. Earlier payments tell another part of the story.</p>
-          </div>
-          <div className="examples">
-            <a href="#/cases">
-              <div>
-                <div className="tinyReceipts">
-                  <i>₹948</i>
-                  <i>₹267</i>
-                </div>
-              </div>
-              Five linked transfers <Arrow direction="out" />
-            </a>
-            <a href="#history">
-              <div>
-                <div className="clock">
-                  <b>17</b>
-                  <b>34</b>
-                </div>
-              </div>
-              Two earlier days <Arrow direction="down" />
-            </a>
-            <a href="#/cases">
-              <div>
-                <div className="minitable">
-                  15:14　　 ₹948
-                  <hr />
-                  16:36　　 ₹740
-                  <hr />
-                  16:45　　 ₹663
-                </div>
-              </div>
-              Seven ledger entries <Arrow direction="out" />
-            </a>
+          <Loop step={step} choose={select} history={history} />
+          <div className="evidence">
+            <div className="switch" role="group" aria-label="Evidence view">
+              <button aria-pressed={!history} onClick={() => showHistory(false)}>
+                The loop
+              </button>
+              <button aria-pressed={history} onClick={() => showHistory(true)}>
+                Earlier activity
+              </button>
+            </div>
+            <div className="finding" key={Number(history)} aria-live="polite">
+              {history ? (
+                <>
+                  <h2>
+                    Same loop.
+                    <br />
+                    Two earlier days.
+                  </h2>
+                  <p>
+                    All five links appeared together twice before. A scheduled settlement could
+                    explain the pattern. Check the timing against invoices before escalating.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>
+                    ₹948 out.
+                    <br />
+                    ₹267 back.
+                  </h2>
+                  <p>
+                    At 15:14 UTC, E714 sent ₹948. Two hours and twenty minutes later, the fifth
+                    transfer brought ₹267 back to E714. Would you flag this loop?
+                  </p>
+                </>
+              )}
+            </div>
+            {history ? (
+              <a href="#/cases" className="pill black">
+                Open ring queue <Arrow direction="out" />
+              </a>
+            ) : (
+              <button className="pill black" onClick={() => showHistory(true)}>
+                Check earlier activity <Arrow direction="right" />
+              </button>
+            )}
           </div>
         </section>
-        <section id="history">
-          <h2>The same links showed up together on two earlier days.</h2>
-          <p>
-            Could this be a scheduled settlement? Check the transfer times and request invoices
-            before escalating.
-          </p>
-          <a href="#/cases" className="pill black">
-            Open ring queue <Arrow direction="out" />
-          </a>
-        </section>
+        <Desks />
         <section id="questions">
-          <h2>Common questions</h2>
-          <details>
-            <summary>Is a returning payment evidence of fraud?</summary>
-            <p>
-              A return path gives an investigator a reason to look closer. Here, all the links
-              appeared together on two earlier days. A routine settlement is a plausible
-              explanation.
-            </p>
-          </details>
-          <details>
-            <summary>Why does the ledger show seven transfers?</summary>
-            <p>
-              Five transfers form the loop. The ledger also shows ₹1,381 arriving before the loop
-              and ₹250.12 leaving afterward.
-            </p>
-          </details>
-          <details>
-            <summary>Does the demo move real money?</summary>
-            <p>
-              No. The wallet uses simulated balances. Its history is separate from these frozen case
-              records.
-            </p>
-          </details>
-          <details>
-            <summary>Who can record a decision?</summary>
-            <p>
-              Only an assigned investigator can save a reason in the live workspace. Judges have
-              read-only access to the case review.
-            </p>
-          </details>
-        </section>
-        <section className="more">
-          <h2>Choose a workspace</h2>
-          <div className="tiles">
-            <a className="tile tile0" href="#/pay">
-              <span>
-                Send a<br />
-                payment
-              </span>
-              <div className="bigMoney">
-                ₹948<span>.00</span>
-              </div>
-              <Arrow direction="out" />
-            </a>
-            <a className="tile tile2" href="#/investigate">
-              <span>
-                Investigate
-                <br />
-                payments
-              </span>
-              <div className="minipath">
-                <Waves />
-              </div>
-              <Arrow direction="out" />
-            </a>
-            <a className="tile tile4" href="#/cases">
-              <span>
-                Review the
-                <br />
-                ring queue
-              </span>
-              <div className="minitable">
-                15:14　　 ₹948
-                <hr />
-                16:36　　 ₹740
-                <hr />
-                16:45　　 ₹663
-              </div>
-              <Arrow direction="out" />
-            </a>
+          <h2>
+            Common
+            <br /> questions.
+          </h2>
+          <div>
+            <details>
+              <summary>Is a returning payment evidence of fraud?</summary>
+              <p>
+                A return path gives an investigator a reason to look closer. Here, all the links
+                appeared together on two earlier days. A routine settlement is a plausible
+                explanation.
+              </p>
+            </details>
+            <details>
+              <summary>Why does the ledger show seven transfers?</summary>
+              <p>
+                Five transfers form the loop. The ledger also shows ₹1,381 arriving before the loop
+                and ₹250.12 leaving afterward.
+              </p>
+            </details>
+            <details>
+              <summary>Does the demo move real money?</summary>
+              <p>
+                No. The wallet uses simulated balances. Its history is separate from these frozen
+                case records.
+              </p>
+            </details>
+            <details>
+              <summary>Who can record a decision?</summary>
+              <p>
+                Only an assigned investigator can save a reason in the live workspace. Judges have
+                read-only access to the case review.
+              </p>
+            </details>
           </div>
         </section>
       </main>
       <footer>
-        <a href="#top" className="siglogo">
-          <Mark />
+        <div className="footlinks">
+          <span>FraudShield · Synthetic data only</span>
+          <a href="#/pay">Payment User</a>
+          <a href="#/investigate">Fraud Investigator</a>
+          <a href="#/status">Service status</a>
+          <a href="#top">Back to top ↑</a>
+        </div>
+        <a className="word" href="#top">
+          <Mark plain />
           threadturn
         </a>
-        <div>
-          FraudShield · Payment investigations
-          <br />
-          Synthetic data only
-        </div>
-        <div>
-          <a href="#/pay">Payment User</a>
-          <br />
-          <a href="#/investigate">Fraud Investigator</a>
-          <br />
-          <a href="#/status">Service status</a>
-        </div>
       </footer>
     </div>
   );
