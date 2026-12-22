@@ -26,7 +26,7 @@ Build a dependable live and offline investigation journey on synthetic payments.
 
 ## Architecture checks
 
-- Keep the local loopback workspace self-contained. Render serves the API, Vercel serves the static frontend and Supabase supplies hosted Auth and Postgres. Check actual routes and environment names against ARCHITECTURE.md and DEPLOYMENT.md when changing any boundary.
+- Keep the local loopback workspace self-contained. Render serves the API, Vercel serves the static frontend and Supabase supplies hosted Auth and Postgres. Keep Vercel previews isolated from the API and require an explicit Render origin for production. Check actual routes and environment names against ARCHITECTURE.md and DEPLOYMENT.md when changing any boundary.
 - Temporal search proposes groups. A trained GraphSAGE GNN is mandatory for ranking. Label the formula as a comparator. Do not present the illustration or dataset statistics as predictions.
 - Distinguish observed transfers from generated associations. Read DATA.md before using source labels. Keep the teaching pair outside performance estimates.
 

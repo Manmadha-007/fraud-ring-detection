@@ -1,6 +1,6 @@
 # Free live demo and data plan
 
-The live HTTPS demo is required. The local install is a fallback. The current build serves only the illustrated workspace and health endpoint. No provider has been provisioned.
+The live HTTPS demo is required. The local install is a fallback. The current workspace displays an illustration and checks service health. Hosted mode can verify an existing bearer token. A Vercel integration is present on the repository. Production connectivity and live role checks remain unverified.
 
 ## Hosted request flow
 
@@ -39,9 +39,9 @@ Use a personal, noncommercial [Vercel Hobby](https://vercel.com/docs/plans/hobby
 
 ## First deployment from a reviewed revision
 
-1. Create a Vercel Hobby project name and reserve its production address. Import the repository root with the Other preset, Node 24 and the checked-in vercel.json. If the service address is unknown, defer the first build. The build intentionally rejects an absent API address. Use a personal Git repository eligible for Hobby. Disable unnecessary preview deployments.
+1. Create a Vercel Hobby project name and reserve its production address. Import the repository root with the Other preset, Node 24 and the checked-in vercel.json. If the service address is unknown, defer the first build. Production builds reject an absent API address. With VERCEL_ENV=preview the build ignores any API address, displays an illustration-only notice and blocks network connections through the page policy. Use a personal Git repository eligible for Hobby. Disable unnecessary preview deployments.
 2. Use the [Render Blueprint](https://render.com/docs/blueprint-spec) in render.yaml with the same revision. Confirm one free Python service. Enter RING_WEB_ORIGIN as the exact HTTPS production Vercel address without a trailing slash. No wildcard previews. Render supplies PORT and RENDER_EXTERNAL_HOSTNAME. The API starts one Uvicorn worker. Confirm GET /v1/health returns {"status":"ok","scope":"synthetic"} over HTTPS. Auto-deploy is off.
-3. Set RING_API_ORIGIN in Vercel production to the actual HTTPS Render service address without a trailing slash. Build with npm run build:web. Only web-dist is public. The build uses Node built-ins. It embeds the public origin and a matching connection policy. If the actual Vercel address differs, update Render and redeploy. Allow up to 90 seconds for a sleeping API. Web previews have no API access by default.
+3. Set RING_API_ORIGIN in Vercel production to the actual HTTPS Render service address without a trailing slash. Build with npm run build:web. Only web-dist is public. The build uses Node built-ins. It embeds the public origin and a matching connection policy. If the actual Vercel address differs, update Render and redeploy. Allow up to 90 seconds for a sleeping API. Preview builds never call the API.
 4. Create a dedicated Free Supabase project for the hosted demo. Enable email Auth with the exact Vercel site URL. Review the migration before applying. Using an authenticated Supabase CLI from the root, run the following only against the approved project.
 
 ```sh

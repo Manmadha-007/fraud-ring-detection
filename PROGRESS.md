@@ -17,7 +17,7 @@ The owner is the accountable work lane. These are proposed assignments for succe
 
 **Scope update** · The owner requires a trained GNN in the judge run. GraphSAGE is the selected architecture. F02 alone is an intermediate build. No training, inference or benchmark results exist yet.
 
-**F06 live deployment required** · Free hosting only. Render configuration prepared for the read-only shell. Provider provisioning, deployed URL, hosted Supabase Postgres, role checks, live GNN inference and cold-start rehearsal remain open. See [deployment plan](DEPLOYMENT.md).
+**F06 live deployment required** · Free hosting only. Render configuration prepared for the read-only shell. Production provider configuration, verified live URL, hosted Supabase Postgres, role checks, live GNN inference and cold-start rehearsal remain open. See [deployment plan](DEPLOYMENT.md).
 
 **Platform setup · F06** · Vercel Hobby frontend, Render Free API, Supabase Free Auth and Postgres. Scope includes build, origin restrictions, membership migration and deployment checks.
 
@@ -25,7 +25,7 @@ The owner is the accountable work lane. These are proposed assignments for succe
 
 ## Phase 0 · 22 December 2026
 
-Platform and data review on `feat/dataset-preparation`. The branch incorporates the hosted foundation at `cf2a697` and integrates the GitHub main baseline `92a372d` through `9bba469`. The [Phase 0 pull request history](https://github.com/Manmadha-007/fraud-ring-detection/pulls?q=is%3Apr+head%3Afeat%2Fdataset-preparation) records review, checks and merge status. Earlier entries below describe the revisions tested at the time.
+Platform and data review on `feat/dataset-preparation`. The branch incorporates the hosted foundation at `cf2a697` and integrates the GitHub main baseline `92a372d` through `9bba469`. The [Phase 0 PR #4](https://github.com/Manmadha-007/fraud-ring-detection/pull/4) records review, checks and merge status. Earlier entries below describe the revisions tested at the time.
 
 The snapshot validator now canonicalizes imported observations. Relay v1 validation checks complete independent paths, distinct roles, witness identity and strict timing through the collector exit. Aggregate inventory and split checks run in CI without data downloads. The system and journey diagrams distinguish implemented routes from proposed services.
 
@@ -39,7 +39,7 @@ The snapshot validator now canonicalizes imported observations. Relay v1 validat
 
 **Decision** · GraphSAGE ranking and both deployment modes remain mandatory. Training is paused. [F01](#next-thread--f01) is the next application task. Relay v2 and the [data readiness gate](DATA.md#training-readiness-gate) precede model fitting. No cloud resources are required for this phase.
 
-**Local verification** · The full suite passed with 15 Python tests, two aggregate checks, three browser tests, static build, embedded Postgres, wheel build, lint, formatting and types. All four EDA checks passed in the analytics environment. The IBM source audit and prepared pack verification passed. Relay v1 reproduced byte-for-byte. Browser checks covered 1440, 390 and 320 px with simulated hosted responses. No fitting, provisioning or live provider verification took place.
+**Local verification** · The full suite passed with 15 Python tests, two aggregate checks, four browser tests including the isolated preview, static build, embedded Postgres, wheel build, lint, formatting and types. All four EDA checks passed in the analytics environment. The IBM source audit and prepared pack verification passed. Relay v1 reproduced byte-for-byte. Browser checks covered 1440, 390 and 320 px with simulated hosted responses. No fitting, provisioning or live provider verification took place.
 
 ## Repository audit · Data and platform
 

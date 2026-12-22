@@ -34,7 +34,7 @@ flowchart TB
     end
 ```
 
-The browser issues the hosted API request directly using the origin embedded at build time. The current page never calls the session route. No data pack is mounted in either mode.
+A Vercel preview is illustration-only and blocks API connections even when an origin is configured. In production the browser issues the hosted API request directly using the origin embedded at build time. The current page never calls the session route. No data pack is mounted in either mode.
 
 ### Proposed investigation services
 

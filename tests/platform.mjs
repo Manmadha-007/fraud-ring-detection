@@ -4,15 +4,22 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const read = (path) => readFileSync(path, "utf8");
-const build = (origin) =>
+const build = (origin, environment = "production") =>
   spawnSync(process.execPath, ["scripts/build-web.mjs", "--test"], {
-    env: { ...process.env, RING_API_ORIGIN: origin },
+    env: { ...process.env, RING_API_ORIGIN: origin, VERCEL_ENV: environment },
   });
 const origin = "https://test-service.onrender.com";
 for (const bad of ["", "*", origin + ".evil.com", origin + "/path"]) {
   assert.equal(build(bad).status, 1);
 }
 assert.equal(build(origin).status, 0);
+for (const value of ["", origin]) {
+  assert.equal(build(value, "preview").status, 0);
+  const preview = read("test-results/preview/index.html");
+  assert.ok(preview.includes('name="ring-preview"'));
+  assert.ok(preview.includes("connect-src 'none'"));
+  assert.ok(!preview.includes(origin));
+}
 assert.deepEqual(readdirSync("test-results/web").sort(), ["assets", "index.html"]);
 assert.deepEqual(readdirSync("test-results/web/assets").sort(), [
   "status.js",

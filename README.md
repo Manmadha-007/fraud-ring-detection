@@ -49,6 +49,7 @@ Before fitting, revise the simulator, measure coverage after consolidation and f
 | --- | --- | --- |
 | Regular local use | Python and requirements.txt | Loopback UI and health check. No cloud account. |
 | Development and CI | requirements-dev.txt includes runtime pins. Node 24 and Chromium add build and browser checks. | Local tests with simulated provider responses and embedded Postgres. |
+| Vercel preview | Static build with VERCEL_ENV=preview | Illustration only. No API requests or sign-in. |
 | Live demo | Vercel static output, Render API with runtime pins and Supabase Free | Health is public. The configured session endpoint validates existing bearer tokens. Sign-in UI and case storage remain pending. |
 
 ## Run the workspace

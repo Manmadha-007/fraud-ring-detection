@@ -58,5 +58,11 @@ async function checkConnection() {
   }
 }
 
-retry.addEventListener("click", checkConnection);
-void checkConnection();
+if (document.querySelector('meta[name="ring-preview"]')) {
+  summary.textContent = "Illustration preview";
+  detail.textContent = "This preview has no API connection. Explore the example transfers below.";
+  retry.hidden = true;
+} else {
+  retry.addEventListener("click", checkConnection);
+  void checkConnection();
+}
