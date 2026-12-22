@@ -45,9 +45,20 @@ jobs:
         run: npm test
       - name: Build wheel
         if: "!cancelled() && steps.install.outcome == 'success'"
-        run: npm run build
+        run: |
+          npm run build
+          python -m pip install --no-deps --force-reinstall dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -m unittest discover -v -s "$GITHUB_WORKSPACE/tests"
       - name: Desktop and phone journey
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: |
           python -m playwright install --with-deps chromium
           npm run test:browser
+      - name: Save synthetic review screenshots
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: workspace-screens
+          path: test-results/workspace-*.png
+          if-no-files-found: error
+          retention-days: 7

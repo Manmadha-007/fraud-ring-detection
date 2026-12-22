@@ -30,9 +30,9 @@
       <div class="workspace">
         <section class="connection" aria-labelledby="connection-title">
           <h2 id="connection-title">Local service</h2>
-          <div role="status" aria-live="polite" aria-atomic="true" id="state" data-kind="pending">
-            <strong id="summary">Checking connection…</strong>
-            <p id="detail">Contacting the local review service.</p>
+          <div role="status" aria-live="polite" aria-atomic="true" id="state" data-kind="idle">
+            <strong id="summary">Connection unchecked</strong>
+            <p id="detail">The illustration is available offline.</p>
           </div>
           <button type="button" id="retry" disabled>Check again</button>
           <noscript>Enable JavaScript to check the local service.</noscript>
@@ -49,7 +49,7 @@
                   <path d="M0 0 L6 3 L0 6" />
                 </marker>
               </defs>
-              <g class="flow">
+              <g class="flow" marker-end="url(#tip)">
                 <path d="M75 48H179" />
                 <path d="M75 168H179" />
                 <path d="M231 48 C306 48 292 108 361 108" />

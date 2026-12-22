@@ -153,9 +153,6 @@ figure {
   stroke-width: 2;
   fill: none;
 }
-.flow {
-  marker-end: url("#tip");
-}
 .names {
   font: 700 18px var(--body);
 }

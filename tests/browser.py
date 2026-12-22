@@ -6,6 +6,7 @@ import time
 import unittest
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from threading import Thread
 
 import uvicorn
@@ -61,6 +62,11 @@ class BrowserCheck(unittest.TestCase):
         expect(page.get_by_role("table")).to_contain_text("09:29")
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
+        review = Path("test-results")
+        review.mkdir(exist_ok=True)
+        width = page.evaluate("innerWidth")
+        page.screenshot(path=review / f"workspace-{width}.png", full_page=True)
+
         waiting: list[Route] = []
         retry = page.get_by_role("button", name="Check again")
 
@@ -106,6 +112,19 @@ class BrowserCheck(unittest.TestCase):
             self.exercise(page, base)
         finally:
             page.close()
+
+    def test_without_script(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                page = browser.new_page(java_script_enabled=False)
+                page.goto(base)
+                expect(page.get_by_role("status")).to_contain_text("Connection unchecked")
+                expect(page.locator("noscript")).to_be_visible()
+                page.locator("summary").click()
+                expect(page.get_by_role("row")).to_have_count(5)
+            finally:
+                browser.close()
 
     def test_workspace(self) -> None:
         with local_server() as base, sync_playwright() as driver:
