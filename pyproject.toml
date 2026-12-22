@@ -30,7 +30,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["ring_review", "tests", "scripts/audit_ibm.py"]
+files = ["ring_review", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

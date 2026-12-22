@@ -2,6 +2,33 @@
 
 The live HTTPS demo is required. The local install is a fallback. The current build serves only the illustrated workspace and health endpoint. No provider has been provisioned.
 
+## Hosted request flow
+
+The following configuration has local simulation coverage. A public deployment, live sign-in and case writes remain unverified. Health alone cannot establish release readiness.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant V as Vercel
+    participant R as Render API
+    participant A as Supabase Auth
+    participant P as PostgREST
+    B->>V: Load static workspace
+    V-->>B: Assets and configured API origin
+    B->>R: GET /v1/health
+    R-->>B: Synthetic service status
+    opt Separate client request with an existing token
+        B->>R: GET /v1/session
+        R->>A: Verify bearer token
+        A-->>R: Authenticated user ID
+        R->>P: Read own membership under RLS
+        P-->>R: Visible membership or empty result
+        R-->>B: Investigator or judge
+    end
+```
+
+The current hosted API permits cross-origin GET only. Review methods, headers, authorization, idempotency and rejection tests before enabling run or decision writes. The local workspace uses neither hosted identity nor a network database.
+
 ## Data and runtime boundaries
 
 Follow the [source audit](DATA.md). Runtime installation uses requirements.txt only. Keep full datasets, development packages and training outside Render. Local mode serves the illustration and health route without Supabase. Render mode serves only API routes. GET / is intentionally unavailable there. Use the health endpoint for readiness. The frontend currently checks service availability only.

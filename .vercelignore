@@ -28,3 +28,5 @@ web-dist/**
 *_Patterns.txt
 test-results/**
 scripts/*.py
+analysis/**
+reports/**

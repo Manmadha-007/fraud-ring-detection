@@ -14,14 +14,90 @@
 
 The health payload is {"status":"ok","scope":"synthetic"}. It indicates API availability only. The wheel includes the browser assets for local use. No .env loader is installed. RING_BROWSER_PATH selects an existing test browser. See [deployment](DEPLOYMENT.md) and [verification](README.md).
 
+## System diagrams
+
+### Implemented boundaries
+
+```mermaid
+flowchart TB
+    subgraph Local["Offline after installation"]
+        B["Browser"] --> L["Loopback FastAPI"]
+        L --> W["Static assets and illustration"]
+        L --> H["GET /v1/health"]
+    end
+    subgraph Hosted["Configured topology tested with simulations"]
+        U["Browser"] --> V["Vercel static build"]
+        U --> R["Render API health"]
+        Client["Client with existing token"] --> S["Render session route"]
+        S --> Auth["Supabase Auth"]
+        S --> Membership["PostgREST membership under RLS"]
+    end
+```
+
+The browser issues the hosted API request directly using the origin embedded at build time. The current page never calls the session route. No data pack is mounted in either mode.
+
+### Proposed investigation services
+
+```mermaid
+flowchart LR
+    UI["Hosted or local UI"] --> Preview["Allowlisted scenario preview"]
+    Preview --> Snapshot["Observed snapshot at cutoff"]
+    Snapshot --> Search["Strict temporal search"]
+    Search --> Groups["Consolidated groups and witnesses"]
+    Snapshot --> Model["CPU GraphSAGE inference"]
+    Groups --> Rank["Pool top two core priorities"]
+    Model --> Rank
+    Rank --> Run["Complete immutable run"]
+    Run --> Inspect["Graph and linked ledger"]
+    Run --> Match["Threshold and matching"]
+    Inspect --> Decision["Authorized decision history"]
+    Model -->|Incompatible artifact| Error["Stop and offer retry"]
+```
+
+### Proposed training and evaluation boundaries
+
+```mermaid
+flowchart TB
+    Train["Training observations"] --> Features["Fit transforms on training only"]
+    Features --> Fit["Train relation-aware GraphSAGE"]
+    Targets["Private training targets"] --> Fit
+    Fit --> Select["Select checkpoint and threshold"]
+    Validation["Validation worlds"] --> Select
+    Select --> Artifact["Frozen CPU artifact and policy"]
+    Artifact --> Runtime["Label-free inference"]
+    Test["Locked test observations"] --> Runtime
+    Runtime --> Frozen["Frozen predictions"]
+    Frozen --> Eval["Offline comparison and one-to-one matching"]
+    Truth["Private test truth"] --> Eval
+```
+
+Training is blocked pending the [data readiness gate](DATA.md#training-readiness-gate) and owner approval. The judge service must never receive private targets. Publish only reviewed aggregates or evaluation results needed for the demo.
+
+### Persistence
+
+Only Auth users and investigator membership participate in the current hosted contract. The remaining entities describe future logical relationships. Physical schemas, tenant policies and migrations require review.
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o| INVESTIGATORS : authorizes
+    SNAPSHOTS ||--o{ RUNS : supplies
+    MODEL_VERSIONS ||--o{ RUNS : scores
+    RUNS ||--o{ ALERTS : produces
+    ALERTS ||--|{ WITNESSES : cites
+    ALERTS ||--o{ DECISIONS : records
+    INVESTIGATORS ||--o{ DECISIONS : submits
+```
+
 ## Target structure and reasoning
 
 Add modules only with the features that need them. Keep transport out of graph calculations.
 
 | Boundary | First responsibility | Reason for the choice |
 | --- | --- | --- |
-| `ring_review/scenarios/` | F01 typed observations, seeded generator, as-of projection and safe preview DTOs | A small, controlled pair makes timing and benign confounders testable. No opaque public labels or real bank data. |
-| `ring_review/evaluation/` | F01 private truth artifacts, F03 splits, comparators and matching | Training can access development targets only. Evaluation joins truth after predictions freeze. Detection must run without this package or its files. |
+| `ring_review/scenarios/` | F01 typed observations and as-of projection. Preview DTOs pending | A small, controlled pair makes timing and benign confounders testable. No opaque public labels or real bank data. |
+| `scripts/` | Local public data preparation, synthetic generation, training splits and private evaluation files | Exclude generator code and all data files from the shipped wheel. |
+| [analysis/eda/](analysis/eda/README.md) and [reports/eda/](reports/eda/README.md) | Offline data checks and aggregate findings | Separate analysis dependencies from the app. Exclude these directories from deployed builds. The path probe measures evidence availability before grouping and ranking. |
+| `ring_review/evaluation/` | F03 comparators and matching | Training can access development targets only. Evaluation joins truth after predictions freeze. Detection must run without this package or its files. |
 | `ring_review/detection/` | F02 indexed event adjacency, ordered witnesses, candidate roles and component scores | CPU-friendly bounded traversal preserves parallel transfers. A graph database adds an operational dependency without solving temporal correctness. |
 | `ring_review/model/` | F02G GraphSAGE features, versioned transforms and CPU inference | Separate offline fitting from the label-free runtime. |
 | `ring_review/storage/` | F02 immutable runs, F04 alert snapshots and decision events in Supabase Postgres online and SQLite locally | Scope hosted records to authorized users. Use one local SQLite writer. Use foreign keys, transactions, unique constraints and versioned SQL migrations. No shared network file. |
@@ -31,16 +107,18 @@ React is planned for interactive investigation. The connection probe and simple 
 
 ## Model and data flow
 
-1. Run [source checks](DATA.md) locally. Keep IBM AML transaction-level labels separate from the planned AMLSim training worlds and F01 illustration.
-2. Generate observable snapshots and isolated training or evaluation truth. Use the same as-of snapshot for temporal search and graph inference.
+1. Run [source checks](DATA.md) locally. Keep IBM AML transaction labels and AMLSim node flags in separate external benchmarks. Neither supplies verified ring membership.
+2. The local generator writes 30 INR populations with disjoint payment windows and private episode truth. The two teaching views are separate. Use the same as-of snapshot for temporal search and graph inference.
 3. Search for time-ordered evidence paths. Independently use trained GraphSAGE for account priorities. Aggregate qualifying core scores into candidate rankings.
-4. Publish only complete runs. Link the evidence ledger and thresholds to immutable predictions. Save authorized decisions separately. These steps are planned.
+4. Publish only complete runs. Link the evidence ledger and thresholds to immutable predictions. Save authorized decisions separately. Detection and persistence are planned.
 
 GraphSAGE is a graph neural network (GNN). No generative adversarial network (GAN) is part of the data pipeline or detection model.
 
 ## Observation and truth contracts
 
-All contracts below are proposed for reviewed feature PRs. Use strict immutable Pydantic records, reject unknown fields and version each schema. IDs are opaque and unique within their source. F01 uses UTC with source precision retained and synthetic INR in positive integer paise. The IBM benchmark is a separate multi-currency input. Preserve its raw timestamps and currency names outside the F01 schema until units and time zones have a reviewed mapping. Reject floats, booleans, malformed timestamps, unknown endpoints and conflicting duplicate IDs. Deduplicate identical observations.
+The observation subset is implemented in [records.py](ring_review/scenarios/records.py). Full run and decision contracts remain proposed. Use strict immutable Pydantic records, reject unknown fields and version each schema. IDs are opaque and unique within their source. F01 uses UTC with source precision retained and synthetic INR in positive integer paise. The IBM benchmark is a separate multi-currency input. Preserve its raw timestamps and currency names outside the F01 schema until units and time zones have a reviewed mapping. Reject floats and booleans for amounts, malformed timestamps, unknown endpoints and conflicting duplicate IDs. Projection deduplicates identical observations.
+
+Version 1 normalizes account order by ID and event order by occurrence time then ID during snapshot validation, including direct imports. The digest covers the normalized serialized snapshot. Equal-time IDs carry no causal meaning. Source version and per-feed availability still need a reviewed preview contract. Distinguish an absent feed from an available feed with zero matches.
 
 | Record | Required meaning |
 | --- | --- |

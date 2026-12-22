@@ -8,6 +8,13 @@ Build a dependable live and offline investigation journey on synthetic payments.
 2. Read [ARCHITECTURE.md](ARCHITECTURE.md) before touching data, types, interfaces or access, and [DESIGN.md](DESIGN.md) before UI work. Follow [README.md](README.md) for setup and verification. Use [DATA.md](DATA.md) for sources, limits and reproducibility.
 3. Check `git status -sb` and existing changes. Respect other work. Plan the smallest end-to-end slice, record the lane and scope in PROGRESS, and identify any changed contract. Resolve ordinary implementation details. Label assumptions. Stop and ask if directions conflict or data could be lost.
 
+## Keep sessions aligned
+
+- Before integration, fetch the remote when available. Compare `HEAD`, `origin/main` and any predecessor branch. Check tracked and untracked work before switching branches. Record stale references or unavailable remote checks.
+- Use [SPEC](SPEC.md) for acceptance, [ROADMAP](ROADMAP.md) for sequence, [PROGRESS](PROGRESS.md) for delivery and [ARCHITECTURE](ARCHITECTURE.md) for interfaces. Keep the current and proposed diagrams separate. Update the relevant flow and requirement evidence when behavior changes.
+- Record decisions, branch or PR, tested revision, verification limits and next action in PROGRESS. Use the merged PR as the authoritative commit record. Never assume that a local result is available on main.
+- Training remains paused until the [readiness gate](DATA.md#training-readiness-gate) is satisfied and the owner explicitly authorizes fitting. Keep data version, observation contract, model version and evaluation policy traceable. Do not regenerate the locked evaluation split to improve results.
+
 ## Engineering workflow
 
 - Branch from current `main` into short-lived `feat/...` or `fix/...`. Use Conventional Commits. Open a small PR with journey, test results, risks and rollback. Shared schema, API shapes and types change only through reviewed PRs. Squash after explicit approval to merge. Never push directly to main.

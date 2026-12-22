@@ -21,6 +21,18 @@ Use a quiet paper background, fine dividers, generous margins and a single stron
 
 Use smaller case titles when space is needed for evidence. Use tabular numbers, right-align amounts and always state currency and time zone. Display paise as rupees with exact decimals when needed. Do not round a comparison before thresholding. Show priority as “76 of 100” with an explanation of the scale. Never call the value a probability. Show the GraphSAGE version and the two core scores used to calculate priority. Label temporal witnesses separately from model contributions. Clearly identify comparator scores.
 
+## Screen handoff
+
+| Stage | Visible evidence | Recovery |
+| --- | --- | --- |
+| Current workspace | Connection status and four illustrative transfers | Keep the illustration available on failure and offer retry |
+| F01 preview | Selected view, UTC cutoff, feed coverage, totals and bounded ledger | Discard stale responses and distinguish empty from unavailable |
+| F02 and F02G investigation | Run status, model version, core and context, dated witnesses | Label the prior complete run during retry and block partial rankings |
+| F03 comparison | Matching unit, denominators, threshold and workload | Explain undefined metrics and missing truth |
+| F04 review | Actor, reason, decision and original evidence | Preserve the draft and offer reload on conflict |
+
+Follow the [investigation flow](SPEC.md#investigation-flow). Use the ledger as a keyboard-accessible alternative for every graph action.
+
 ## Components and behaviour
 
 - **Scope label and service status** · A label states data provenance. A polite atomic status region announces meaningful changes. “Connected” refers only to the service. A busy button prevents duplicate requests and retains a useful label.

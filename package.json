@@ -6,6 +6,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "prepare:public": "python -m scripts.prepare_public",
+    "prepare:synthetic": "python -m scripts.prepare_synthetic",
+    "verify:data": "python -m scripts.verify_datasets",
     "audit:data": "python scripts/audit_ibm.py",
     "build:web": "node scripts/build-web.mjs",
     "test:platform": "node tests/platform.mjs",
@@ -15,7 +18,7 @@
     "typecheck": "python -m mypy && tsc -p tsconfig.json",
     "format": "python -m ruff format . && prettier --write ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
     "format:check": "python -m ruff format --check . && prettier --check ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
-    "test": "python -m pytest -q",
+    "test": "python -m pytest -q tests scripts && python analysis/eda/checks.py AggregateChecks",
     "test:browser": "npm run test:platform && python -m tests.browser",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
   },

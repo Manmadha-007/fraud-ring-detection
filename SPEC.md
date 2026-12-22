@@ -13,6 +13,28 @@ The numbered requirements below come from the challenge. The worked scenarios, s
 | J3 · Challenge | An evaluator asks what extra value the graph adds and how much review work it creates. | Compare identical populations, vary the threshold, see matched and missed groups, hard negatives and counts behind every metric. |
 | J4 · Resolve | The investigator confirms or dismisses a review and returns later. | Save a reason, actor and timestamp. Reopening the record reproduces the original score and evidence after threshold or model changes. |
 
+## Investigation flow
+
+This is the release journey. Today only the connection check and static teaching ledger run in the browser. [Progress](PROGRESS.md) records implementation and test evidence.
+
+```mermaid
+flowchart TD
+    Select["F01 Choose a teaching view"] --> Ledger["Review coverage, cutoff and ledger"]
+    Ledger --> Detect["F02 Find ordered paths"]
+    Detect --> Complete{"Complete run with compatible model?"}
+    Complete -->|No| Retry["Explain failure and allow retry"]
+    Retry --> Ledger
+    Complete -->|Yes| Alerts["F02G Rank groups with GraphSAGE"]
+    Alerts --> Trace["Inspect core, context and original evidence"]
+    Trace --> Compare["F03 Adjust threshold on frozen results"]
+    Compare --> Role{"Authorized investigator?"}
+    Role -->|No| Read["Read-only review"]
+    Role -->|Yes| Save["F04 Save reason and decision"]
+    Save --> History["Reopen original evidence after restart"]
+```
+
+Use the teaching pair to demonstrate mechanics. Report comparative performance only on eligible independent populations. A failed run must never display zero suspected groups as a successful result.
+
 ## Must ship for the judge demonstration
 
 | ID | Observable release condition | Work |

@@ -1,6 +1,25 @@
 # From four transfers to a defensible case
 
-**Finish line.** At the live HTTPS URL and again with Wi-Fi off on the fallback laptop, a judge chooses a synthetic payment scenario, runs a trained GraphSAGE GNN on the laptop, follows a suspected ring to the original transfers, compares it with legitimate activity, changes the review threshold and reopens a saved decision after restart.
+**Finish line.** A judge chooses a synthetic scenario, runs GraphSAGE, traces the transfers and compares legitimate activity at different thresholds. An authorized investigator records and reopens a decision. Rehearse inference on Render and again on the fallback laptop with Wi-Fi off.
+
+## Phase 0 and the training gate
+
+Phase 0 reconciles the hosted foundation, local data preparation, EDA, validation tests and diagrams. F01 remains the next application milestone. No model training or deployment belongs to Phase 0.
+
+```mermaid
+flowchart LR
+    P["Phase 0 foundation"] --> F["F01 teaching preview"]
+    F --> G["F02 temporal search"]
+    P --> V["Relay v2 and repeat EDA"]
+    V --> A["F03a coverage and frozen policy"]
+    G --> A
+    A -->|Owner approval| M["F02G training and inference"]
+    M --> E["F03 comparison"]
+    E --> D["F04 decisions"]
+    D --> R["F06 live and offline rehearsal"]
+```
+
+Keep F05 optional. Follow the [training readiness gate](DATA.md#training-readiness-gate) before any fitting.
 
 Use [PROGRESS.md](PROGRESS.md) for current status, [SPEC.md](SPEC.md) for the nine requirements, [ARCHITECTURE.md](ARCHITECTURE.md) for the data and evaluation contracts and [DESIGN.md](DESIGN.md) for screen behaviour. This roadmap proposes an order of work. All examples below are synthetic design checks.
 
@@ -18,7 +37,7 @@ Follow [deployment instructions](DEPLOYMENT.md). If a free limit is reached, red
 
 ## Source readiness
 
-The [IBM AML v8 audit](DATA.md) is complete for two public synthetic HI-Small files. This is an external transaction benchmark. For F03a prepare independent synthetic worlds with validated episode labels and a documented role mapping. Verify AMLSim output before adopting it. Keep transaction labels and incomplete pattern coverage separate from group evaluation.
+The [data inventory](DATA.md) covers five external benchmarks, two teaching views and 30 labelled INR populations. Use IBM AML v8 HI-Small and LI-Small for transaction comparisons. The three published AMLSim samples provide account flags only. The INR populations provide explicit roles and witnesses. The [exploratory analysis](reports/eda/README.md) found systematic differences in rounding, reporting delays and device timing. Before fitting, revise those simulation processes in a separate data version, confirm the eligible account window, recheck evidence coverage after limiting and merging candidate groups, and freeze proposals and comparison policy.
 
 ## The case we should be able to explain
 
@@ -43,7 +62,7 @@ Each row is a suggested Codex thread and reviewable PR. Split a row further if i
 | 2 · F02a | Graph | Build a time-ordered graph from the observations. Return proposed members, contextual accounts and exact events for each group. | The worked case yields A, B and C. Moving the forwarding payment before its receipt breaks that path. Report which planted episodes have no candidate. |
 | 3 · F02b | Graph and platform | Compute preliminary comparator scores, store versioned runs in Supabase Postgres online and SQLite locally and expose run status, alerts and evidence through FastAPI. | Hand-check the score. Repeated submission returns the same run. Deny invalid sessions and cross-origin writes. Interrupted runs cannot appear as zero alerts. |
 | 4 · F02c | Investigation UI | Let the judge run detection, open an alert and follow the same event in the graph and ledger. | Trace each leg and the withdrawal on desktop and phone. Offer keyboard navigation, visible limitations, retry and a genuine no-results state. |
-| 5 · F03a | Evaluation | Generate separate, varied synthetic populations for development and evaluation. Freeze the splits, candidate set and comparison policy. | Remove identifiers and future observations from features. Confirm that the detector runs without the truth files. Keep the teaching pair out of reported performance. |
+| 5 · F03a | Evaluation | Verify the prepared 18/6/6 world split. Freeze the candidate set and comparison policy. | Remove identifiers and future observations from features. Confirm that the detector runs without the truth files. Keep the teaching pair out of reported performance. |
 | 6 · F02G | ML and platform | Train GraphSAGE, package the selected checkpoint and run inference on the chosen snapshot. Connect its priorities to the alert list and evidence view. | Verify offline scoring without truth files, model-dependent ordering on a controlled fixture, reproducibility and a recoverable error for invalid weights. |
 | 7 · F03b | Evaluation | Compare account methods, then rank identical proposed groups. Implement one-to-one group matching and benign-account counts. | Check duplicates, merged rings, missed groups, innocent members, ties and empty denominators against examples calculated by hand. |
 | 8 · F03c | Evaluation and UI | Show a threshold slider, alert workload, precision, recall, F1 and false positives by legitimate cohort. | Moving across a stored score changes inclusion and rematches the groups. Returning to the original threshold restores the same counts. |
@@ -59,7 +78,7 @@ For planning, start with 15% of the available effort for F01, 20% for F02, 20% f
 
 ### F01 · Produce a replay the detector can trust
 
-Start on `feat/scenario-preview`. Follow the [worked pair](SPEC.md) using seed 17 and the 10:00 UTC cutoff on 15 January 2026. Give the generator a private answer key containing planted episodes, core accounts, contextual payers, event IDs and legitimate cohorts. Decide those roles before generating payments. The detector receives only observable records. A separate training process uses development labels as targets.
+Use [the local generator](scripts/prepare_synthetic.py) and its separate truth files. Follow the [worked pair](SPEC.md) using seed 17 and the 10:00 UTC cutoff on 15 January 2026. Give the generator a private answer key containing planted episodes, core accounts, contextual payers, event IDs and legitimate cohorts. Decide those roles before generating payments. The detector receives only observable records. A separate training process uses development labels as targets.
 
 The first useful test is a payment made at 09:50 and first reported at 10:05. A 10:00 replay must exclude it. A later replay can use it. Check exact retransmissions, conflicting IDs, unknown endpoints, positive integer paise and tied timestamps. Serve a bounded preview through the two read-only scenario routes. Keep the starter illustration visibly separate.
 

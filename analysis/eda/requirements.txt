@@ -1,0 +1,5 @@
+# Local EDA only. The service and CI do not need these packages.
+numpy==2.5.1
+scipy==1.18.1
+matplotlib==3.11.2
+markdown-it-py==4.2.0
