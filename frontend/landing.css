@@ -1218,8 +1218,6 @@ body:has(.edition #menu[open]) {
   }
   .visual {
     min-width: 0;
-    /* Reserve the control's hit area below the lowest account amount. */
-    padding-bottom: clamp(0px, 86px - 7vw, 40px);
     position: relative;
   }
   .thread {
@@ -1298,7 +1296,6 @@ body:has(.edition #menu[open]) {
     }
     .visual {
       margin-top: calc(3 * var(--space));
-      padding-bottom: clamp(0px, 92px - 15vw, 48px);
     }
     .thread {
       width: 108%;
@@ -1323,7 +1320,6 @@ body:has(.edition #menu[open]) {
   background: var(--green);
 }
 .edition .thread button:focus-visible,
-.edition #play:focus-visible,
 .edition .storyCopy :focus-visible,
 .edition > header :focus-visible {
   outline: 3px solid #086f47;
@@ -1347,33 +1343,6 @@ body:has(.edition #menu[open]) {
     margin-top: 0;
   }
 
-  #play {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    width: 48px;
-    height: 48px;
-    border: 0;
-    background: transparent;
-    color: #101510;
-    transition:
-      color 0.18s,
-      transform 0.22s;
-  }
-  #play svg {
-    width: clamp(22px, 1.7vw, 28px);
-    height: auto;
-  }
-  #play:hover {
-    color: #087344;
-    transform: scale(1.1);
-  }
-  #play:active {
-    transform: scale(0.94);
-  }
   .thread button[aria-pressed="true"] strong {
     position: absolute;
     top: 90%;
@@ -1390,41 +1359,27 @@ body:has(.edition #menu[open]) {
   .thread button:hover span {
     scale: 1.08;
   }
-  .thread .traceLeg polyline:last-child {
-    animation: ringTransfer 2500ms linear both !important;
-  }
-  .thread[data-running="false"] .traceLeg polyline:last-child {
-    animation-play-state: paused !important;
-  }
-  .thread .traceLeg polyline:nth-child(2) {
-    animation: ringFill 2500ms linear both !important;
-  }
-  .thread[data-running="false"] .traceLeg polyline:nth-child(2) {
-    animation-play-state: paused !important;
-  }
-}
-@keyframes ringTransfer {
-  0% {
-    stroke-dashoffset: 0.055;
-  }
-  85%,
-  100% {
-    stroke-dashoffset: -1;
+
+  @media (prefers-reduced-motion: no-preference) {
+    .route [data-complete="false"] {
+      visibility: hidden;
+    }
+    .currentLeg {
+      stroke-dasharray: 1 1;
+      animation: drawTransfer 2.25s linear both;
+    }
+    .thread[data-running="false"] .currentLeg {
+      animation-play-state: paused;
+    }
   }
 }
-@keyframes ringFill {
-  0% {
-    stroke-dasharray: 0 1;
-    opacity: 0.38;
+@keyframes drawTransfer {
+  from {
+    stroke-dashoffset: 1;
   }
-  85%,
-  94% {
-    stroke-dasharray: 1 1;
-    opacity: 1;
-  }
+  88%,
   100% {
-    stroke-dasharray: 1 1;
-    opacity: 0.45;
+    stroke-dashoffset: 0;
   }
 }
 

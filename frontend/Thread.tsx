@@ -1,3 +1,4 @@
+import { useState } from "react";
 // A continuous five-leg path. Draw the lower passes before the bridges.
 const stops = [0, 4, 10.6, 13.4, 20, 24];
 const paper = "#f7f6ef";
@@ -59,20 +60,32 @@ export function Thread({
   running: boolean;
   advance: () => void;
 }) {
+  const [completed, setCompleted] = useState<ReadonlySet<number>>(() => new Set());
+  function finish() {
+    if (!completed.has(step)) setCompleted((previous) => new Set(previous).add(step));
+    advance();
+  }
   return (
     <div className="thread" data-running={running}>
       <svg viewBox="0 0 700 540" fill="none" aria-hidden="true">
         {passes}
-        <g key={step} className="traceLeg" strokeLinejoin="round" strokeLinecap="round">
-          <polyline points={legs[step]} stroke="#102318" strokeWidth="11" />
-          <polyline points={legs[step]} stroke="#4eff87" strokeWidth="7" pathLength="1" />
+        <g
+          className="route"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="8"
+          stroke="#42f786"
+        >
+          {legs.map((points, i) => (
+            <polyline key={i} points={points} data-complete={completed.has(i)} />
+          ))}
           <polyline
+            key={"active" + step}
+            className="currentLeg"
             points={legs[step]}
-            stroke="white"
-            strokeWidth="4"
-            strokeDasharray=".055 1"
-            onAnimationEnd={advance}
             pathLength="1"
+            stroke={completed.has(step) ? "#00c965" : "#42f786"}
+            onAnimationEnd={finish}
           />
         </g>
       </svg>

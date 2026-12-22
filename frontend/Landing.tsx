@@ -289,17 +289,10 @@ export function Landing() {
   const [history, showHistory] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(
-    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const [visible, setVisible] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const visual = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const respectMotion = () => {
-      if (motion.matches) setPlaying(false);
-    };
     let onScreen = true;
     const update = () => setVisible(onScreen && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => {
@@ -308,15 +301,12 @@ export function Landing() {
     });
     observer.observe(visual.current!);
     document.addEventListener("visibilitychange", update);
-    motion.addEventListener("change", respectMotion);
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
-      motion.removeEventListener("change", respectMotion);
     };
   }, []);
   function select(i: number) {
-    setPlaying(false);
     setStep(i);
   }
   function navigate(event: MouseEvent<HTMLDivElement>) {
@@ -497,22 +487,9 @@ export function Landing() {
                 rows={transfers}
                 step={step}
                 select={select}
-                running={playing && visible && !menuOpen}
+                running={visible && !menuOpen}
                 advance={() => setStep((i) => (i + 1) % transfers.length)}
               />
-              <button
-                id="play"
-                onClick={() => setPlaying((active) => !active)}
-                aria-label={playing ? "Pause transfers" : "Resume transfers"}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                  {playing ? (
-                    <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
-                  ) : (
-                    <path d="M6 3.5 21 12 6 20.5Z" />
-                  )}
-                </svg>
-              </button>
             </div>
           </section>
         </div>

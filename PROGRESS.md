@@ -4,7 +4,7 @@
 
 The Signal landing page uses a five-transfer synthetic replay and links to the existing workspaces. Local review only. Authentication, scoring and hosted services are unchanged.
 
-The ring replays five synthetic transfers automatically. Use the icon at the lower right of the ring to pause and resume at any point, or select an account to inspect its transfer. Playback starts paused with reduced motion and suspends offscreen.
+The hero draws five synthetic transfers in sequence and keeps each completed segment green. Subsequent laps highlight the active transfer over the complete ring. Reduced motion shows the full path immediately.
 
 > **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
 >
