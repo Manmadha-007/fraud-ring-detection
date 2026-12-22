@@ -19,12 +19,24 @@ const target = process.argv.includes("--test")
 const html = readFileSync(source + "/index.html", "utf8");
 const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src " + (origin ?? "'none'");
+const auth = preview ? "" : process.env.SUPABASE_URL || "";
+const key = preview ? "" : process.env.SUPABASE_PUBLISHABLE_KEY || "";
+if (
+  (auth || key) &&
+  (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(auth) ||
+    !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key))
+)
+  throw Error("Invalid public Auth configuration");
 const sockets = origin ? " " + origin.replace("https://", "wss://") : "";
 const config =
   '<meta http-equiv="Content-Security-Policy" content="' +
   policy +
   sockets +
+  (auth ? " " + auth : "") +
   '" />\n    ' +
+  (auth
+    ? '<meta name="ring-auth" content="' + auth + '"/><meta name="ring-key" content="' + key + '"/>'
+    : "") +
   (preview
     ? '<meta name="ring-preview" content="offline" />'
     : '<meta name="ring-api" content="' + origin + '" />');

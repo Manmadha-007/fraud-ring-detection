@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     autoDeployTrigger: "off"
-    buildCommand: python -m pip install -r requirements.txt && python -m pip check
+    buildCommand: python -m pip install -r requirements.txt -r requirements-graph.txt && python -m pip check && python -m analysis.phase7.export install
     startCommand: python -m uvicorn ring_review.app:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
     healthCheckPath: /v1/health
     envVars:
@@ -17,4 +17,10 @@ services:
       - key: RING_STORAGE_PROOF
         sync: false
       - key: RING_MODEL
-        value: mock
+        value: graphsage
+      - key: RING_RELEASE_URL
+        sync: false
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"

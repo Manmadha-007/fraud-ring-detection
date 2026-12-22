@@ -32,3 +32,8 @@ analysis/**
 reports/**
 
 .local/**
+
+**/*.npz
+**/*.zip
+**/*.ipynb
+**/*.sqlite*

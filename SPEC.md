@@ -1,5 +1,8 @@
 # Product specification · Ring review
 
+> **Phase 7 · Local integration**
+> The additional acceptance path uses the same synthetic payment across two tabs, then opens an independent development case, traces transfers and records a reason. See [local evidence and remaining gates](reports/phase7/README.md).
+
 A payment provider sees several ordinary-looking credits, fast transfers through separate intermediaries and an eventual cash-out. An investigator needs to decide whether these events belong in one case, which connections support that interpretation and who may be an innocent bystander. One shared destination is weak evidence. A legitimate settlement service may look very similar.
 
 The numbered requirements below come from the challenge. The worked scenarios, scoring policy and performance budgets are proposed implementation choices. [Progress](PROGRESS.md) records what exists. The illustration in the starter is never a detection result.

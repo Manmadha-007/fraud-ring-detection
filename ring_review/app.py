@@ -15,6 +15,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from ring_review import hosted, investigate
+from ring_review.adapter import load
 from ring_review.api import attach
 from ring_review.model import Loader
 from ring_review.session import session
@@ -94,10 +96,18 @@ def create_app(
     attach(application, hostname is not None, loader, database, origin)
     application.get("/v1/health")(health)
     if hostname is None:
+        application.include_router(investigate.router)
+
+        @application.get("/review")
+        def fallback() -> FileResponse:
+            return FileResponse(WEB / "review.html")
+
         application.mount("/assets", StaticFiles(directory=WEB), name="assets")
         application.get("/")(workspace)
     else:
         configure_web_origin(application, origin)
+        if os.getenv("RING_STORAGE_PROOF"):
+            application.include_router(hosted.router)
         application.get("/v1/session")(session)
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts(hostname))
     application.add_middleware(ResponsePolicy)
@@ -107,5 +117,6 @@ def create_app(
 app = create_app(
     os.getenv("RENDER_EXTERNAL_HOSTNAME"),
     os.getenv("RING_WEB_ORIGIN"),
+    loader=load if os.getenv("RING_MODEL") == "graphsage" else None,
     database=Path(os.getenv("RING_DB", ".local/fraudshield.sqlite3")),
 )

@@ -13,7 +13,7 @@ Follow [DATA.md](../../DATA.md) to prepare the local files. In the development e
 Use a separate Python 3.12 environment for the analytics dependencies. In PowerShell run
 
 ```powershell
-py -3.12 -m venv .cache/eda-venv
+python -m venv .cache/eda-venv
 $eda = ".cache/eda-venv/Scripts/python.exe"
 & $eda -m pip install -r analysis/eda/requirements.txt
 & $eda analysis/eda/public.py
@@ -23,13 +23,13 @@ $eda = ".cache/eda-venv/Scripts/python.exe"
 & $eda analysis/eda/report.py
 ```
 
-On Linux and macOS use `python3.12 -m venv .cache/eda-venv` and replace `& $eda` with `.cache/eda-venv/bin/python`. Stop on any failed command. The analysis writes to `reports/eda/`. Do not add source files, raw records or private labels to this directory.
+On Linux and macOS use `python3.12 -m venv .cache/eda-venv` and replace `& $eda` with `.cache/eda-venv/bin/python`. Stop on any failed command. Regeneration replaces tracked aggregates, figures and HTML in `reports/eda/`. Check `git status --short` before starting and use a separate clean worktree if that directory contains work in progress. The four checks read existing aggregates and can run without the raw packs. The public scan additionally reads the two original IBM pattern files. Do not add source files, raw records or private labels to this directory.
 
 ## What each step measures
 
 - [public.py](public.py) scans the public benchmarks, saves the two IBM summaries and their account overlap, and compares the AMLSim variants.
 - [relay.py](relay.py) profiles all 32 snapshots. It reads episode truth for training and teaching only. It enumerates candidate paths from the observed ledger before checking coverage. Validation and test receive descriptive and structural checks only.
-- [checks.py](checks.py) tests graph and path calculations on small examples and reconciles release-specific totals. It checks the split boundary in saved outputs. Run it against the checked-in aggregates without raw data if needed.
+- [checks.py](checks.py) tests graph and path calculations on small examples and reconciles release-specific totals. It checks the split boundary in saved outputs. It does not repeat the source scans or verify dataset checksums.
 - [figures.py](figures.py) redraws the three figures. [report.py](report.py) combines the reviewed Markdown narrative with those images and aggregate tables. The narrative and release-specific checks require review when the input version changes.
 
 No thresholds, feature transformations or model parameters are fitted. These dependencies stay outside the application and CI.

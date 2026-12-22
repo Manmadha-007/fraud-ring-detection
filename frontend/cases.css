@@ -1,0 +1,193 @@
+.cases section,
+.login form {
+  width: min(94%, 1220px);
+  padding: 32px 0;
+  margin: auto;
+}
+.cases nav,
+.cases .actions,
+.accountBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.cases nav,
+.accountBar {
+  background: #113735;
+  color: white;
+  padding: 14px 4%;
+}
+.cases nav a {
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+.cases nav a:first-child {
+  margin-right: auto;
+  font-size: 19px;
+}
+.cases small {
+  font-size: 12px;
+  letter-spacing: 1.4px;
+  color: #056c61;
+}
+.cases .sheet,
+.login form,
+.cases .scroll {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  min-width: 0;
+  padding: 20px;
+  margin: 16px 0;
+}
+.cases .actions {
+  align-items: flex-end;
+  margin: 16px 0;
+}
+.cases label,
+.login label {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.cases :is(input, select, button),
+.accountBar button,
+.login :is(input, button) {
+  font: inherit;
+  background: white;
+  color: #11554f;
+  padding: 10px 12px;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid #a7c7c2;
+  min-height: 40px;
+}
+.cases input,
+.login input,
+.cases select {
+  display: block;
+  margin-top: 4px;
+}
+.cases button,
+.login button,
+.accountBar button,
+.cases summary {
+  cursor: pointer;
+}
+.cases button.action,
+.cases button:hover,
+.login button {
+  background: #07665c;
+  color: white;
+}
+.cases .scroll {
+  padding: 0;
+  overflow: auto;
+}
+.cases table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 14px/1.5 var(--mono, monospace);
+  white-space: nowrap;
+}
+.cases :is(th, td) {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid #dcece7;
+}
+.cases th {
+  background: #e9f4ef;
+  font: 600 13px system-ui;
+}
+.cases tbody tr:hover,
+.cases tr.marked {
+  background: #d3f1e7;
+}
+.cases details,
+.cases .run {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 18px;
+}
+.cases .caseNet {
+  width: 100%;
+  height: 390px;
+  background: #f5fbfa;
+  margin: 12px 0;
+}
+.cases .evidenceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.cases .member {
+  font: 13px monospace;
+  margin: 3px;
+}
+.cases h2 {
+  margin-top: 18px;
+}
+.login {
+  padding: 9vh 0;
+}
+.login form {
+  width: min(92%, 450px);
+  margin: auto;
+}
+.login input {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.login button {
+  margin: 6px;
+}
+.accountBar {
+  justify-content: flex-end;
+  font: 14px system-ui;
+}
+.cases [role="alert"] {
+  color: #9a341e;
+}
+@media (max-width: 800px) {
+  .cases .evidenceGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .cases nav {
+    font-size: 13px;
+  }
+  .cases .sheet {
+    padding: 12px;
+  }
+  .cases .caseNet {
+    height: 300px;
+  }
+  .cases input {
+    width: 100%;
+  }
+  .cases section {
+    padding: 16px 0;
+  }
+}
+
+.cases .evidenceGrid label {
+  min-width: 130px;
+  flex: 1;
+}
+.cases .evidenceGrid input[type="range"] {
+  width: 100%;
+  padding: 0;
+}
+.cases .actions label {
+  min-width: min(140px, 100%);
+}
+@media (max-width: 500px) {
+  .cases .actions label {
+    width: 100%;
+  }
+  .cases .actions select {
+    width: 100%;
+  }
+}

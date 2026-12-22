@@ -1,0 +1,18 @@
+{
+ "HI-Small": {
+  "all_rows": 482773,
+  "transfers": 17741,
+  "proposals": {
+   "distribution": 10
+  },
+  "omitted": {}
+ },
+ "LI-Small": {
+  "all_rows": 657938,
+  "transfers": 32242,
+  "proposals": {
+   "distribution": 28
+  },
+  "omitted": {}
+ }
+}

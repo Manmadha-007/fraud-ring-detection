@@ -1,5 +1,8 @@
 # Delivery board
 
+> **Phase 7 · Local integration**
+> Local lane feat/phase7-integration builds on main 9996072. The wallet uses P5-recent-six-v1. The native review queue supports local inference and authenticated hosted replay. See [verification](reports/phase7/README.md). Review the new schema, SDK and model adapter before pushing or deploying. Hosted proof and rollback remain open.
+
 **Backend · feat/backend · 22 December 2026** — Local only, base f0b43f4, tested code 1659246. Reused observed Snapshot v1. Added account provider contracts, explicit mock modes, temporal NetworkX evidence, a simulated payment ledger, verification, one investigator review per alert and live events. No ML, data or migration changes.
 
 **Verification** — npm run verify passed. Strict mypy covered 26 files under Ubuntu because Windows Application Control blocked native mypy modules on ARM64 and x64. Other checks ran under Windows x64 and Edge. Formatting, lint, TypeScript, 28 pytest tests with 13 subtests, two aggregate checks, wheel build, static and embedded Postgres checks and four browser tests passed at 1440, 390 and 320 px. Starlette warns about the pinned httpx test client. A separate Uvicorn smoke check matched a settled payment to its WebSocket event. The mixed and settlement teaching views yielded two candidates and one candidate respectively. These counts do not measure accuracy.

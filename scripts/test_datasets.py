@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from collections import Counter
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -13,9 +14,31 @@ from ring_review.scenarios.records import Payment, Snapshot, project
 from scripts.audit_ibm import bank_key
 from scripts.pack import build, dump
 from scripts.prepare_synthetic import DAY, MIN, TEACHING, export, population, teaching_views
+from scripts.verify_datasets import check_inventory
 
 
 class DatasetTests(unittest.TestCase):
+    def test_inventory_rejects_swapped_splits_even_with_correct_total(self) -> None:
+        totals = {
+            "validation": Counter(
+                worlds=1, accounts=1000, payments=6, episodes=1, core_accounts=4
+            ),
+            "test": Counter(worlds=1, accounts=1000, payments=5, episodes=1, core_accounts=3),
+        }
+        table = (
+            "| Total | 20 | 40 | 60 | 80 | 100 | 120 |\n\n"
+            "<!-- relay-v1-inventory -->\n\n"
+            "| Validation | 1 | 1,000 | 6 | 0 | 1 | 4 |\n"
+            "| Test | 1 | 1,000 | 5 | 0 | 1 | 3 |\n"
+            "| Total | 2 | 2,000 | 11 | 0 | 2 | 7 |"
+        )
+        check_inventory(table, totals)
+        swapped = table.replace("1 | 4 |", "1 | 3 |", 1).replace(
+            "5 | 0 | 1 | 3 |", "5 | 0 | 1 | 4 |"
+        )
+        with self.assertRaisesRegex(ValueError, "validation"):
+            check_inventory(swapped, totals)
+
     def test_direct_snapshot_import_is_canonical(self) -> None:
         original = teaching_views()[0].snapshot()
         raw = original.model_dump()

@@ -1,12 +1,15 @@
 # Financial fraud ring detection
 
+> **Phase 7 · Local integration**
+> Run `./Start-Phase7.ps1` in PowerShell here for the frozen GraphSAGE demo. Open Payments and Investigation in the same browser, then Ring queue and Model comparison. Use `-Judge` for read-only case review. Standard development startup still uses mock scoring. See the [integration report](reports/phase7/README.md) and [setup and hosting checklist](reports/phase7/operations.md). Private artifacts are required.
+
 This project investigates whether several payments form a coordinated ring. A legitimate settlement service can look similar, so the intended workflow shows both the evidence and a plausible benign explanation.
 
 **Release goal** · A trained GraphSAGE graph neural network (GNN) ranks suspected rings on a free live service and in an offline fallback. Temporal search supplies candidate groups and traceable transfers. The release requires both stages and a comparison against simpler methods.
 
 **Free hosting** · [Deployment guide](DEPLOYMENT.md) for Vercel Hobby, Render Free and Supabase Free. Keep the repository root as the project directory.
 
-**Current build** · The React wallet and investigation dashboard share a FastAPI ledger and live payment events. An illustrated case remains available below the workspace links. Trained inference and evaluation are pending. All examples are synthetic. Do not use customer data.
+**Current build** · The React wallet and investigation dashboard share a FastAPI ledger and live payment events. An illustrated case remains available below the workspace links. The frozen integration is available through the launcher. All examples are synthetic. Do not use customer data.
 
 Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
 

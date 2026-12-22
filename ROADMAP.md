@@ -1,5 +1,8 @@
 # From four transfers to a defensible case
 
+> **Phase 7 · Local integration**
+> The local integration milestone is complete. Next gates are review, permission to publish, isolated staging, cross-user and recovery checks, and rollback rehearsal. See the [release plan](reports/phase7/operations.md).
+
 **Finish line.** A judge chooses a synthetic scenario, runs GraphSAGE, traces the transfers and compares legitimate activity at different thresholds. An authorized investigator records and reopens a decision. Rehearse inference on Render and again on the fallback laptop with Wi-Fi off.
 
 ## Phase 0 and the training gate
