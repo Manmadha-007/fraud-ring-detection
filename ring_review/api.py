@@ -27,6 +27,8 @@ from ring_review.payments import (
     RequestPayment,
     Review,
 )
+from ring_review.replay import REPLAY_PATH
+from ring_review.replay import fresh as create_replay
 from ring_review.scenarios.records import Snapshot
 from ring_review.session import identity
 from ring_review.storage import Book, Store, Workspace, balances
@@ -84,15 +86,22 @@ def attach(
     cookie = secrets.token_urlsafe()
     csrf = secrets.token_urlsafe()
     listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
+    phases: set[asyncio.Queue[dict[str, str]]] = set()
+    in_flight: set[str] = set()
     local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
-    def publish(ctx: Context, kind: str, key: str, state: str) -> None:
+    def publish(
+        ctx: Context, kind: str, key: str, state: str, decision: str | None = None
+    ) -> None:
         for queue, owner in listeners.items():
-            if owner != ctx.uid:
+            if owner != ctx.uid or (kind in {"attempt", "assessment"} and queue not in phases):
                 continue
             if queue.full():
                 queue.get_nowait()
-            queue.put_nowait({"event": kind, "id": key, "status": state})
+            event = {"event": kind, "id": key, "status": state}
+            if decision:
+                event["decision"] = decision
+            queue.put_nowait(event)
 
     if not hosted:
 
@@ -129,6 +138,12 @@ def attach(
         if (
             request.method == "POST"
             and request.headers.get("x-view", state.active) != state.active
+        ):
+            raise Conflict
+        if (
+            request.method == "POST"
+            and request.url.path != "/v1/payments"
+            and any(a.status == "pending" for a in state.books[state.active].attempts)
         ):
             raise Conflict
         return Context(uid, auth, admin, revision, state, state.open(model))
@@ -168,6 +183,8 @@ def attach(
         return {
             "admin": ctx.admin,
             "active": s.active,
+            "replay": s.books[s.active].replay,
+            "can_replay": not hosted and REPLAY_PATH.is_file(),
             "choices": choices,
             "model": ctx.ledger.model.info,
             "policy": s.policy,
@@ -193,16 +210,38 @@ def attach(
         if fresh and balances(ledger).get(payment.sender, 0) < payment.amount_paise:
             raise HTTPException(422, "Invalid account or insufficient demo funds")
         try:
-            item = ledger.initiate(payment)
+            item = ledger.begin(payment)
         except ValueError:
             raise HTTPException(422, "Invalid endpoints") from None
-        if fresh:
-            ctx.state.capture(ledger)
-            await save(ctx)
-            prediction = ledger.prediction
-            publish(ctx, "payment", item.id, item.status)
-            if item.id in ledger.alerts():
-                publish(ctx, "alert", item.id, "open")
+        if item.status == "pending":
+            if item.id in in_flight:
+                return item
+            in_flight.add(item.id)
+            try:
+                if fresh:
+                    ctx.state.capture(ledger)
+                    await save(ctx)
+                    ctx.revision += 1
+                publish(ctx, "attempt", item.id, "pending")
+                # The local walkthrough reserves a visible interval for the pending event.
+                if not hosted and ctx.state.books[ctx.state.active].replay:
+                    await asyncio.sleep(1.5)
+                item = await asyncio.to_thread(ledger.complete, item)
+                ctx.state.capture(ledger)
+                await save(ctx)
+                prediction = ledger.prediction
+                publish(ctx, "payment", item.id, item.status)
+                publish(
+                    ctx,
+                    "assessment",
+                    item.id,
+                    item.status,
+                    item.assessment.decision if item.assessment else "failed",
+                )
+                if item.id in ledger.alerts():
+                    publish(ctx, "alert", item.id, "open")
+            finally:
+                in_flight.discard(item.id)
         if item.status == "failed":
             raise HTTPException(503, {"message": "Inference failed", "id": item.id})
         return item
@@ -285,6 +324,22 @@ def attach(
         publish(ctx, "settings", ctx.state.active, "updated")
         return body.policy
 
+    @router.post("/scenarios/replay")
+    async def replay(ctx: Annotated[Context, Depends(access)]) -> str:
+        ctx.require_admin()
+        if hosted or not REPLAY_PATH.is_file():
+            raise HTTPException(404, "Prepare the local historical replay first")
+        source = Snapshot.model_validate_json(REPLAY_PATH.read_bytes())
+        if (
+            source.fingerprint()
+            != "49c70dbabc88f33c42e30eec6357e50158d382030095a1406e65171e0809086e"
+        ):
+            raise HTTPException(409, "Unexpected historical data version")
+        view, meta = create_replay(source)
+        name = "history-" + meta.payer[:12]
+        ctx.state.books[name] = Book(view=view, replay=meta)
+        return await select(Selection(name=name), ctx)
+
     @router.post("/scenarios/select")
     async def select(body: Selection, ctx: Annotated[Context, Depends(access)]) -> str:
         ctx.require_admin()
@@ -317,7 +372,7 @@ def attach(
             raise HTTPException(422, "Expected 2-100 accounts and at most 300 observations")
         if (
             name in {"mixed", "settlement-only", "empty", "relay", *ctx.state.books}
-            or len(ctx.state.books) >= 8
+            or sum(book.replay is None for book in ctx.state.books.values()) >= 8
         ):
             raise Conflict
         ctx.state.books[name] = Book(view=view)
@@ -365,6 +420,8 @@ def attach(
             except WebSocketDisconnect:
                 return
 
+        if socket.query_params.get("phases") == "1":
+            phases.add(queue)
         listeners[queue] = uid
         try:
             async with asyncio.TaskGroup() as tasks:
@@ -376,3 +433,4 @@ def attach(
                     sender.cancel()
         finally:
             listeners.pop(queue, None)
+            phases.discard(queue)

@@ -14,10 +14,12 @@ from pydantic import BaseModel, Field
 from ring_review.demo import scenario
 from ring_review.model import MockModelProvider, ModelProvider
 from ring_review.payments import Attempt, Conflict, Ledger, Policy, Review
+from ring_review.replay import Replay
 from ring_review.scenarios.records import Snapshot
 
 
 class Book(BaseModel):
+    replay: Replay | None = None
     view: Snapshot
     attempts: list[Attempt] = Field(default_factory=list)
     reviews: dict[str, Review] = Field(default_factory=dict)
@@ -43,7 +45,10 @@ class Workspace(BaseModel):
 
     def capture(self, ledger: Ledger) -> None:
         self.books[self.active] = Book(
-            view=ledger.view, attempts=list(ledger.attempts.values()), reviews=ledger.reviews
+            replay=self.books[self.active].replay,
+            view=ledger.view,
+            attempts=list(ledger.attempts.values()),
+            reviews=ledger.reviews,
         )
 
 

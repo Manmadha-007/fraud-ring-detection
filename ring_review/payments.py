@@ -86,6 +86,25 @@ def assess(
     if any(any(e.sender == payment.sender for e in cycle) for cycle in evidence.cycles):
         priority = max(priority, float(policy.verify))
         reason = "ordered cycle involving sender requires verification"
+    # Score the attempt, never reassign a recipient's risk to the payer.
+    for cycle in evidence.cycles:
+        members = {edge.sender for edge in cycle}
+        if payment.receiver not in members or len(members) < 3:
+            continue
+        if not any(
+            payment.receiver in group and len(members.intersection(group)) >= 2
+            for group in evidence.candidates
+        ):
+            continue
+        recipient_priority = max(scores[payment.receiver], float(policy.verify))
+        if recipient_priority >= priority:
+            priority = recipient_priority
+            contributors = (payment.receiver,)
+            reason = (
+                "Recipient appears in a time-ordered cycle and converging transfers. "
+                "The payment requires at least verification."
+            )
+        break
     return Assessment(
         model=model.info,
         policy=policy,
@@ -141,6 +160,9 @@ class Ledger:
         return item.model_copy(update={"status": "settled", "settled_at": at})
 
     def initiate(self, p: RequestPayment) -> Attempt:
+        return self.complete(self.begin(p))
+
+    def begin(self, p: RequestPayment) -> Attempt:
         if p.request_id in self.requests:
             prior = self.attempts[self.requests[p.request_id]]
             if prior.payment != p:
@@ -150,11 +172,20 @@ class Ledger:
             a.id for a in self.view.accounts
         }:
             raise ValueError("Invalid endpoints")
+        if any(attempt.status == "pending" for attempt in self.attempts.values()):
+            raise Conflict
         if len(self.requests) >= 200:
             raise Conflict
         item = Attempt(id=uuid4().hex, payment=p, status="pending")
         self.attempts[item.id] = item
         self.requests[p.request_id] = item.id
+        return item
+
+    def complete(self, item: Attempt) -> Attempt:
+        item = self.attempts[item.id]
+        if item.status != "pending":
+            return item
+        p = item.payment
         try:
             result = assess(self.view, p, self.model, self.policy)
         except Exception:

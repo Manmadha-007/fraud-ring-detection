@@ -6,6 +6,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "prepare:replay": "python -m scripts.prepare_replay",
     "prepare:public": "python -m scripts.prepare_public",
     "prepare:synthetic": "python -m scripts.prepare_synthetic",
     "verify:data": "python -m scripts.verify_datasets",
