@@ -7,12 +7,33 @@
 | Boundary | Development and offline | Hosted demo |
 | --- | --- | --- |
 | Browser | Python serves / and /assets on 127.0.0.1:8000. Local health timeout is five seconds. | Vercel Hobby serves web-dist. RING_API_ORIGIN selects one HTTPS Render service at build time. Timeout is 90 seconds for cold starts. |
-| API | No Render hostname. Same-origin GET /v1/health. No session route or Supabase connection. | Render Free sets RENDER_EXTERNAL_HOSTNAME. Require RING_WEB_ORIGIN. Only the API is served. Public health and bearer-authenticated GET /v1/session are the current routes. |
+| API | No Render hostname. Same-origin GET /v1/health. Local simulation routes with a demo cookie. No Supabase connection. | Render Free sets RENDER_EXTERNAL_HOSTNAME. Require RING_WEB_ORIGIN. Only the API is served. Public health and model status plus bearer-authenticated GET /v1/session. |
 | Identity | No accounts. Browser tests intercept hosted requests. PGlite emulates Auth IDs for RLS tests. | [Session check](ring_review/session.py) calls Supabase Auth then PostgREST with the caller token and publishable key. Only the current user's membership is visible. |
-| Persistence | No case store yet. SQLite is planned. | Only the investigators migration exists. Runs, decisions and tenant scoping are planned in Supabase Postgres. |
+| Persistence | In-memory attempts and reviews. SQLite is planned. | Only the investigators migration exists. Runs, decisions and tenant scoping are planned in Supabase Postgres. |
 | Data and ML | [Source audit](DATA.md) runs separately. The UI shows a synthetic teaching example. | No source files, labels or training job. Model inference and scenario selection are pending. |
 
 The health payload is {"status":"ok","scope":"synthetic"}. It indicates API availability only. The wheel includes the browser assets for local use. No .env loader is installed. RING_BROWSER_PATH selects an existing test browser. See [deployment](DEPLOYMENT.md) and [verification](README.md).
+
+## Local simulation contract
+
+One process represents one simulated investigator. GET /v1/demo requires X-Demo local and issues an HttpOnly SameSite Strict cookie plus a CSRF value. Send that cookie on local data requests. Writes need the matching HTTP Origin, X-CSRF-Token and JSON with Content-Length up to 4096 bytes. Hosted mode exposes only model status in addition to the existing health and Supabase session routes. Never put the demo behind a public proxy.
+
+| Endpoint | Behavior |
+| --- | --- |
+| GET /v1/model | Reports provider, version, optional digest, availability and last prediction state. Startup rejects unknown providers and unavailable exports. |
+| GET /v1/ledger | Current validated Snapshot of a selected teaching view or the six-account sandbox. |
+| POST /v1/payments | See README. Retry with identical request_id and payload for the same attempt. Conflicting reuse returns 409. Limit 200 attempts per process. Inference failure records failed and returns 503 with the attempt ID. |
+| GET /v1/payments/{id} | Returns status, assessment and settlement time when applicable. Only settled transfers enter the next snapshot. Each settlement advances synthetic time one microsecond. |
+| POST /v1/payments/{id}/verify | A single boolean approve settles or declines a verification request. Other transitions return 409. No OTP. |
+| GET /v1/alerts and GET /v1/alerts/{id}/evidence | Verify and hold attempts use the payment ID as alert ID. Evidence includes the cutoff, snapshot fingerprint, original transfers, contextual associations, model and policy. |
+| POST /v1/alerts/{id}/decisions and GET /v1/alerts/{id}/history | One immutable review per alert. Send disposition confirm or dismiss and reason ordered_transfers, expected_activity or insufficient_evidence. Identical repeats are safe. Conflicts return 409. Review never moves funds. |
+| WS /v1/events | Same-origin cookie required. Receive event, id and status for payment, alert and review changes. Up to 16 listeners with 32 recent messages each. Refresh via HTTP after reconnect or missed messages. |
+
+The payment policy starts with the sender score. For converging groups containing that sender as core, take the higher of that score and each top-two core mean. An observed sender cycle raises priority to at least the verification threshold. Connections and shared associations alone add no points. This is provisional simulation logic. Legitimate settlement activity also generates candidates. Avoid interpreting a candidate as fraud or these scores as calibrated probabilities.
+
+NetworkX preserves parallel settled transfers. Search covers the last 24 hours, up to three strictly ordered hops, 4096 edge visits and 4096 branch pairs. The response flags truncation. This initial search deduplicates identical core sets only. Full F02 consolidation, comparator evaluation and durable case storage remain open.
+
+The model boundary accepts only Snapshot and returns one finite probability per account. The GraphSAGEProvider constructor calls a trusted loader once per application. The ML integration must supply that loader to create_app and validate weights, transforms, feature schema, relation map, configuration, digest and versions before returning Export. No training, export reader or fallback inference is included.
 
 ## System diagrams
 
@@ -23,7 +44,10 @@ flowchart TB
     subgraph Local["Offline after installation"]
         B["Browser"] --> L["Loopback FastAPI"]
         L --> W["Static assets and illustration"]
-        L --> H["GET /v1/health"]
+        L --> H["Health and model status"]
+        L --> D["Local payment simulation and events"]
+        D --> G["Settled graph and account predictions"]
+        G --> A["Verification and review history"]
     end
     subgraph Hosted["Configured topology tested with simulations"]
         U["Browser"] --> V["Vercel static build"]

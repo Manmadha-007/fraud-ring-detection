@@ -1,5 +1,11 @@
 # Delivery board
 
+**Backend · feat/backend · 22 December 2026** — Local only, base f0b43f4, tested code 1659246. Reused observed Snapshot v1. Added account provider contracts, explicit mock modes, temporal NetworkX evidence, a simulated payment ledger, verification, one investigator review per alert and live events. No ML, data or migration changes.
+
+**Verification** — npm run verify passed. Strict mypy covered 26 files under Ubuntu because Windows Application Control blocked native mypy modules on ARM64 and x64. Other checks ran under Windows x64 and Edge. Formatting, lint, TypeScript, 28 pytest tests with 13 subtests, two aggregate checks, wheel build, static and embedded Postgres checks and four browser tests passed at 1440, 390 and 320 px. Starlette warns about the pinned httpx test client. A separate Uvicorn smoke check matched a settled payment to its WebSocket event. The mixed and settlement teaching views yielded two candidates and one candidate respectively. These counts do not measure accuracy.
+
+**Handoff** — See README for startup and ARCHITECTURE for API shapes. Demo state resets on restart and only one simulated investigator exists. Shared links are context. The UI remains illustrative. Next coordinate the trusted ML export loader, implement scoped durable cases with tested RLS and connect the payment UI. Full candidate consolidation, locked evaluation, live deployment and real inference remain open. No PR or release.
+
 Use the [end-to-end roadmap](ROADMAP.md) for the recommended thread sequence, worked examples and timed judge rehearsal. This board tracks actual delivery.
 
 The owner is the accountable work lane. These are proposed assignments for successive feature threads. The active thread claims one row, records its branch and coordinates shared contracts by reviewed PR. The repository owner decides product scope and approves merges. No outside team members are assumed.

@@ -6,7 +6,7 @@ This project investigates whether several payments form a coordinated ring. A le
 
 **Free hosting** · [Deployment guide](DEPLOYMENT.md) for Vercel Hobby, Render Free and Supabase Free. Keep the repository root as the project directory.
 
-**Current build** · A read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. Detection, evaluation and case decisions are planned. All examples are synthetic. Do not use customer data.
+**Current build** · A read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. A separate local API simulates payments, graph evidence and reviews. Trained inference and evaluation are pending. All examples are synthetic. Do not use customer data.
 
 Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
 
@@ -68,6 +68,34 @@ On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate`
 Open [the local workspace](http://127.0.0.1:8000/). Check for **Connected**, then expand **Follow the four transfers**. Stop the service with Ctrl+C. A missing connection can be retried after restarting the service. If port 8000 is occupied, close your own previous instance first. Keep the server on loopback.
 
 Install dependencies while online. After installation this demo needs no network, account, database, GPU, secrets or Node process. No .env file is required.
+
+## Local payment simulation
+
+Run one loopback worker with `python -m ring_review`. The browser still shows the illustration. The following PowerShell example exercises the API from another terminal. It uses only synthetic IDs and integer INR paise.
+
+```powershell
+$site = 'http://127.0.0.1:8000'
+$demo = Invoke-RestMethod "$site/v1/demo" -Headers @{'X-Demo'='local'} -SessionVariable jar
+$headers = @{Origin=$site; 'X-CSRF-Token'=$demo.csrf}
+$body = @{request_id='demo1'; sender='a'; receiver='b'; amount_paise=15000} | ConvertTo-Json
+$item = Invoke-RestMethod "$site/v1/payments" -Method Post -ContentType 'application/json' -Headers $headers -WebSession $jar -Body $body
+$item.assessment
+if ($item.status -eq 'verification_required') {
+    Invoke-RestMethod "$site/v1/payments/$($item.id)/verify" -Method Post -ContentType 'application/json' -Headers $headers -WebSession $jar -Body '{"approve":true}'
+}
+Invoke-RestMethod "$site/v1/ledger" -WebSession $jar
+```
+
+Choose settings before starting the server. Restarting clears all simulated attempts and reviews.
+
+| Variable | Values |
+| --- | --- |
+| RING_VIEW | `empty` starts with a through f. After local preparation, `mixed` and `settlement-only` read the observed teaching files. Use IDs from GET /v1/ledger for these views. |
+| RING_MOCK_SCENARIO | `normal`, `suspicious`, `critical` assign every account 10, 60 or 95 respectively for workflow tests. |
+| RING_VERIFY and RING_HOLD | Inclusive integer thresholds. Defaults are 50 and 85. Require 1 ≤ verify < hold ≤ 100. |
+| RING_MODEL | Defaults to `mock`. Selecting `graphsage` requires the ML export adapter and bundle under RING_BUNDLE (default models/graphsage). Startup fails without them. |
+
+Use GET /v1/model to check the provider and last prediction status. See the [API contract](ARCHITECTURE.md#local-simulation-contract) for alerts, events and limitations.
 
 ## Develop and verify
 
