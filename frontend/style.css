@@ -270,88 +270,8 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.launch {
-  background: #edf6f2;
-  min-height: 84vh;
-  padding-bottom: 70px;
-}
-.launch nav {
-  color: #155c53;
-}
-.launch .intro {
-  max-width: 1010px;
-  margin: auto;
-  padding: clamp(30px, 7vw, 96px) 5% 24px;
-}
-.launch h1 {
-  font-size: clamp(39px, 7vw, 75px);
-  line-height: 1.03;
-  letter-spacing: -0.055em;
-  font-weight: 700;
-  max-width: 720px;
-}
-.launch p {
-  font-size: 17px;
-  color: #4d6963;
-}
-.launch .roles {
-  max-width: 1010px;
-  margin: auto;
-  padding: 0 5%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-.launch .roles a {
-  padding: 32px;
-  background: #fff;
-  border: 1px solid #cededb;
-  border-radius: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-.launch .roles a:last-child {
-  background: #102938;
-  color: white;
-}
-.launch .roles a:last-child p {
-  color: #bfdbdf;
-}
-.launch .roles a:hover {
-  outline: 3px solid #119b87;
-  outline-offset: 2px;
-}
-.launch h2 {
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-}
-.launch .roles b {
-  display: inline-block;
-  margin-top: auto;
-  background: #096d61;
-  color: white;
-  border-radius: 9px;
-  padding: 12px 18px;
-}
-.launch .roles a:last-child b {
-  background: #89ebd3;
-  color: #103734;
-}
-.launch svg {
-  stroke: currentColor;
-  stroke-width: 1.6;
-  fill: none;
-  width: 48px;
-  height: 48px;
-  color: #13ab91;
-  margin-bottom: 14px;
-}
 @media (max-width: 800px) {
-  .shell .desk,
-  .launch .roles {
+  .shell .desk {
     grid-template-columns: minmax(0, 1fr);
   }
   .shell .stats {
@@ -372,23 +292,12 @@
   .shell nav {
     padding: 15px 12px;
   }
-  .launch .roles a {
-    padding: 23px;
-  }
-  .launch nav {
-    font-size: 12px;
-  }
-  .launch .intro {
-    padding-top: 35px;
-  }
 }
 
 html:has(meta[name="ring-preview"]) .launch {
   display: none;
 }
-.launch {
-  min-height: 100vh;
-}
+
 .shell *:focus-visible,
 .launch a:focus-visible {
   outline: 3px solid #16ae93;

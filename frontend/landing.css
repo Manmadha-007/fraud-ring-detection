@@ -1,0 +1,202 @@
+.launch {
+  --mint: #67efce;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 76px 4vw 50px;
+  background:
+    radial-gradient(ellipse at 50% 102%, #0d3343, transparent 62%),
+    radial-gradient(ellipse at 78% 0%, #102a42, transparent 55%), #050f20;
+  color: #f5faff;
+}
+.launch canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 43% 38% at 50% 52%, #0001 28%, #000 100%);
+}
+.launch nav {
+  position: absolute;
+  inset: 0 0 auto;
+  border: 0;
+  padding: clamp(16px, 3vh, 32px) 4.4%;
+  justify-content: space-between;
+}
+.launch nav b,
+.launch nav span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.launch nav b {
+  font-size: 22px;
+}
+.launch nav span {
+  color: #a9c5d0;
+  font-size: 13px;
+}
+.launch nav span:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 12px #54ffcc99;
+}
+.launch svg {
+  stroke: var(--mint);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 28px;
+  height: 32px;
+}
+.launch .intro {
+  text-align: center;
+}
+.launch h1 {
+  font-size: clamp(36px, 5.15vw, 88px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1.09;
+  margin: 0;
+}
+.launch h1 span {
+  display: block;
+  color: var(--mint);
+}
+.launch .intro p {
+  margin: clamp(16px, 3vh, 28px) auto 0;
+  font-size: clamp(15px, 1.3vw, 20px);
+  color: #bed0de;
+  line-height: 1.55;
+}
+.launch .roles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: clamp(26px, 5vh, 56px);
+  width: min(100%, 602px);
+}
+.launch .roles a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 21px 23px 23px;
+  border-radius: 16px;
+  background: #102639e8;
+  border: 1px solid #a3d9ed38;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.launch .roles a:hover,
+.launch .roles a:focus-visible {
+  background: #103345;
+  border-color: #67efcead;
+}
+.launch .roles b {
+  grid-area: 1/2;
+  font:
+    24px/1 "Segoe UI Symbol",
+    sans-serif;
+  color: #bcdae4;
+}
+.launch .roles h2,
+.launch .roles p {
+  grid-column: 1/-1;
+}
+.launch .roles h2 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  margin: 16px 0 4px;
+}
+.launch .roles p {
+  color: #b1c7d6;
+  font-size: 14px;
+  margin: 0;
+}
+@media (max-width: 740px) {
+  .launch h1 {
+    font-size: clamp(30px, 7.6vw, 48px);
+  }
+  .launch h1 span {
+    max-width: 15ch;
+    margin: auto;
+    text-wrap: balance;
+  }
+  .launch .intro p {
+    max-width: 34ch;
+  }
+  .launch .roles {
+    grid-template-columns: 1fr;
+    max-width: 368px;
+    gap: 10px;
+  }
+  .launch .roles a {
+    grid-template-columns: 32px 1fr 20px;
+    column-gap: 12px;
+    padding: 16px;
+  }
+  .launch .roles svg {
+    grid-row: 1/3;
+  }
+  .launch .roles b {
+    grid-area: 1/3/3;
+  }
+  .launch .roles h2,
+  .launch .roles p {
+    grid-column: 2;
+    margin: 0;
+  }
+  .launch .roles h2 {
+    font-size: 17px;
+  }
+  .launch .roles p {
+    font-size: 12px;
+  }
+  .launch nav b {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .launch nav span {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .launch nav {
+    gap: 4px;
+  }
+  .launch canvas {
+    mask-image: linear-gradient(#000 18%, #0002 37%, #0002 68%, #000 85%);
+  }
+}
+@media (max-height: 600px) {
+  .launch {
+    padding-block: 58px 15px;
+  }
+  .launch nav {
+    padding-block: 10px;
+  }
+  .launch h1 {
+    font-size: clamp(26px, 5.3vh, 33px);
+  }
+  .launch .intro p {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .launch .roles {
+    margin-top: 14px;
+  }
+  .launch .roles a {
+    padding: 10px 14px;
+  }
+}

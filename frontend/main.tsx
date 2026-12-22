@@ -1,4 +1,5 @@
 import "./style.css";
+import "./landing";
 import { Wallet } from "./Wallet";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
