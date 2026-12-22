@@ -16,20 +16,20 @@ export function mount(
       {
         selector: "node",
         style: {
-          shape: "round-rectangle",
+          shape: "ellipse",
           width: 45,
           height: 45,
-          "background-color": "#192430",
+          "background-color": "data(fill)",
           "border-width": 1.7,
           "border-color": "data(tint)",
           label: "data(title)",
           "text-valign": "bottom",
           "text-margin-y": 8,
-          "font-size": 14,
+          "font-size": 15,
           "font-family": "Segoe UI",
           "font-weight": 600,
-          color: "#edf4ff",
-          "text-background-color": "#101821",
+          color: "#183442",
+          "text-background-color": "#f7fafc",
           "text-background-opacity": 0.92,
           "text-background-padding": "2px",
         },
@@ -62,15 +62,17 @@ export function mount(
         selector: "edge.held",
         style: { "target-arrow-shape": "square", "arrow-scale": 1.35, "line-dash-pattern": [3, 7] },
       },
+      { selector: "node.above", style: { "text-valign": "top", "text-margin-y": -7 } },
       { selector: "node.hot", style: { "border-width": 3 } },
-      { selector: ".dim", style: { opacity: 0.18 } },
+      { selector: ".dim", style: { opacity: 0.32 } },
+      { selector: ".isolated", style: { opacity: 0.075 } },
       {
         selector: ".picked",
-        style: { "overlay-color": "#fff", "overlay-opacity": 0.18, "overlay-padding": 7 },
+        style: { "overlay-color": "#236c92", "overlay-opacity": 0.18, "overlay-padding": 7 },
       },
       {
         selector: "node.picked",
-        style: { "outline-width": 2, "outline-color": "white", "outline-offset": 5 },
+        style: { "outline-width": 2, "outline-color": "#122f47", "outline-offset": 5 },
       },
     ],
   });
@@ -97,12 +99,14 @@ export function mount(
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const still = reduced();
+    const hasActive = cy.$(".active").length > 0;
     cy.edges().forEach((e, i) => {
       if (
         e.hasClass("context") ||
         e.hasClass("dim") ||
+        e.hasClass("isolated") ||
         still ||
-        (!e.hasClass("trace") && !e.hasClass("active") && i % 3)
+        (!e.hasClass("trace") && !e.hasClass("active") && (i % 5 || hasActive))
       )
         return;
       const a = e.renderedSourceEndpoint(),
@@ -126,7 +130,7 @@ export function mount(
       const p = point(f),
         q = point(Math.max(0, f - 0.22));
       if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
-      const color = e.hasClass("active") || e.hasClass("trace") ? e.data("tint") : "#98cbff";
+      const color = e.hasClass("active") || e.hasClass("trace") ? e.data("tint") : "#216d90";
       const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
       g.addColorStop(0, "transparent");
       g.addColorStop(1, color);
@@ -152,26 +156,35 @@ export function mount(
       ctx.translate(p.x, p.y);
       ctx.scale(zoom, zoom);
       ctx.globalAlpha = Number(n.style("opacity"));
-      if (n.hasClass("hot")) {
-        const halo = n.data("halo") || tint;
+      if (n.hasClass("hot") || n.data("risk") === "high") {
+        const halo = n.data("risk") === "high" ? tint : n.data("halo") || tint;
         ctx.strokeStyle = halo;
         ctx.lineWidth = 3;
         ctx.shadowColor = halo;
-        ctx.shadowBlur = 15;
+        ctx.shadowBlur = 6;
         ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
         ctx.beginPath();
-        ctx.roundRect(-27, -27, 54, 54, 10);
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = Number(n.style("opacity"));
         ctx.shadowBlur = 0;
       }
-      ctx.fillStyle = tint;
+      ctx.fillStyle = n.data("ink");
       ctx.font = "bold 18px Segoe UI";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(n.data("symbol"), 0, 0);
+      if (n.data("risk") && n.data("risk") !== "unknown") {
+        ctx.fillStyle = tint;
+        ctx.beginPath();
+        ctx.arc(18, 17, 9, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px Segoe UI";
+        ctx.fillText(n.data("badge"), 18, 17);
+      }
       if (n.hasClass("member")) {
-        ctx.fillStyle = "#ffc974";
+        ctx.fillStyle = "#e0d5ff";
         ctx.beginPath();
         ctx.arc(20, -20, 8, 0, 7);
         ctx.fill();
@@ -189,7 +202,16 @@ export function mount(
   observer.observe(root);
   const resize = new ResizeObserver(() => {
     cy.resize();
-    cy.fit(undefined, 34);
+    const narrow = cy.width() < 500;
+    if (cy.scratch("_narrow") !== undefined && cy.scratch("_narrow") !== narrow) {
+      cy.nodes().forEach((n) => {
+        const { x, y } = n.position();
+        n.stop(true).removeStyle("opacity").position({ x: y, y: x });
+      });
+    }
+    cy.scratch("_narrow", narrow);
+    positionLabels(cy);
+    cy.stop().fit(undefined, 18);
   });
   resize.observe(root);
   frame = requestAnimationFrame(draw);
@@ -207,7 +229,13 @@ export function mount(
 // Relax a bounded neighborhood with damped springs and a short-range collision force.
 function settle(cy: Core) {
   const nodes = cy.nodes().toArray();
-  const pts = nodes.map((n) => ({ ...n.position(), vx: 0, vy: 0 }));
+  const narrow = cy.width() < 500;
+  const pts = nodes.map((n) => ({
+    x: n.position(narrow ? "y" : "x") / 1.14,
+    y: n.position(narrow ? "x" : "y") / 0.66,
+    vx: 0,
+    vy: 0,
+  }));
   const index = new Map(nodes.map((n, i) => [n.id(), i]));
   const pairs = cy
     .edges()
@@ -235,6 +263,24 @@ function settle(cy: Core) {
         if (d < 145) push(a, b, 145, 0.18);
       }
     });
+    // Keep unrelated account centers clear of long transfer segments.
+    for (const [i, j] of pairs) {
+      const a = pts[i]!,
+        b = pts[j]!,
+        dx = b.x - a.x,
+        dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 160) continue;
+      for (const p of pts) {
+        if (p === a || p === b) continue;
+        const along = ((p.x - a.x) * dx + (p.y - a.y) * dy) / length;
+        const offset = ((p.y - a.y) * dx - (p.x - a.x) * dy) / length;
+        if (along < 30 || along > length - 30 || Math.abs(offset) > 62) continue;
+        const push = (62 - Math.abs(offset)) * Math.sign(offset || 1) * 0.1;
+        p.vx -= (dy / length) * push;
+        p.vy += (dx / length) * push;
+      }
+    }
     for (const a of pts) {
       a.vx = (a.vx - a.x * 0.0015) * 0.74;
       a.vy = (a.vy - a.y * 0.003) * 0.74;
@@ -244,16 +290,34 @@ function settle(cy: Core) {
   }
   nodes.forEach((n, i) => {
     const { x, y } = pts[i]!;
-    n.position({ x, y });
+    n.position(narrow ? { x: y * 0.66, y: x * 1.14 } : { x: x * 1.14, y: y * 0.66 });
   });
 }
 
+// Use the clearer side of each account for its label after layout settles.
+function positionLabels(cy: Core) {
+  const segments = cy.edges().map((e) => [e.source().position(), e.target().position()] as const);
+  cy.nodes().forEach((node) => {
+    const { x, y } = node.position();
+    function crossings(offset: number) {
+      return segments.filter(([a, b]) => {
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
+        const t = Math.max(
+          0,
+          Math.min(1, ((x - a.x) * dx + (y + offset - a.y) * dy) / (dx * dx + dy * dy || 1)),
+        );
+        return Math.abs(x - a.x - t * dx) < 42 && Math.abs(y + offset - a.y - t * dy) < 12;
+      }).length;
+    }
+    node.toggleClass("above", crossings(-38) < crossings(38));
+  });
+}
 export const palette = {
-  normal: ["#4cdda6", "✓"],
-  unknown: ["#8ba6c5", "○"],
-  review: ["#ffc362", "!"],
-  high: ["#ff5873", "!!"],
-  payer: ["#49dfff", "X"],
+  normal: ["#008765", "✓"],
+  unknown: ["#8293a7", "○"],
+  review: ["#b57003", "!"],
+  high: ["#d12c44", "!!"],
 } as const;
 export function rating(id: string, item?: Attempt) {
   const a = item?.assessment,
@@ -272,6 +336,8 @@ export function update(
   cycle: Set<string>,
   selection: string,
   focus: boolean,
+  explicit: boolean,
+  isolate: boolean,
 ) {
   const ids = new Set([...nodes, ...edges].map((n) => n.id));
   const initial = !cy
@@ -294,28 +360,49 @@ export function update(
     }
   }
   const colors: Record<string, string> = {
-    pending: "#ffbf4f",
-    held: "#ff506d",
-    verification_required: "#ff506d",
+    pending: "#c18006",
+    held: "#d53951",
+    verification_required: "#d53951",
     device: "#a490cc",
     beneficiary: "#a490cc",
   };
   const fade = marked.size > 0;
+  const traceOrder = new Map([...marked].map((id, i) => [id, i]));
   cy.batch(() => {
     cy.elements()
       .filter((el) => !ids.has(el.id()))
       .remove();
     for (const [i, n] of nodes.entries()) {
       const key = n.id.slice(8),
-        payer = key === replay?.payer;
-      const [tint, symbol] = palette[payer ? "payer" : rating(key, item)];
+        account = n.kind === "account";
+      const payer = account && key === (item?.payment.sender ?? replay?.payer),
+        recipient = account && key === (item?.payment.receiver ?? replay?.recipient);
+      const risk = account ? rating(key, item) : "unknown";
+      const [tint, badge] = palette[risk];
+      const score = item?.assessment?.account_scores[key];
       const title = n.label ?? key;
       const props = {
+        fill: payer ? "#07665d" : recipient ? "#6552a3" : account ? "#ffffff" : "#eee9fb",
+        ink: payer || recipient ? "#ffffff" : "#314b61",
+        risk,
+        badge,
+        info: account
+          ? title +
+            " · " +
+            (score === undefined ? "Unscored" : risk + " " + score.toFixed(1) + "/100") +
+            " · " +
+            edges.filter((e) => e.source === n.id || e.target === n.id).length +
+            " visible links"
+          : title,
         id: n.id,
         halo: key === item?.payment.receiver ? colors[item.status] : undefined,
         title: title.length > 14 ? title.slice(0, 10) + "…" : title,
-        tint: n.kind === "account" ? tint : "#c6a9ff",
-        symbol: n.kind === "account" ? symbol : n.kind === "device" ? "▣" : "◇",
+        tint: account ? tint : "#9777bc",
+        symbol: account
+          ? (title.match(/^Account (\d+|[A-Z])$/)?.[1] ?? title.slice(0, 1).toUpperCase())
+          : n.kind === "device"
+            ? "▣"
+            : "◇",
       };
       let el = cy.getElementById(n.id);
       if (el.empty()) {
@@ -333,9 +420,10 @@ export function update(
       el.data(props);
       el.classes(
         [
+          el.hasClass("above") ? "above" : "",
           members.has(n.id) ? "member" : "",
           selection === n.id ? "picked" : "",
-          fade && !affected.has(n.id) && selection !== n.id ? "dim" : "",
+          fade && !affected.has(n.id) && selection !== n.id ? (isolate ? "isolated" : "dim") : "",
           item?.payment.receiver === key &&
           item.status !== "settled" &&
           item.status !== "declined" &&
@@ -352,12 +440,12 @@ export function update(
       const tint =
         colors[e.kind] ??
         (isActive
-          ? "#48e8b2"
+          ? "#078669"
           : cycle.has(e.id)
-            ? "#ff946f"
+            ? "#8051be"
             : marked.has(e.id)
-              ? "#ffd081"
-              : "#486078");
+              ? "#bc7808"
+              : "#8193a6");
       let el = cy.getElementById(e.id);
       if (el.empty()) {
         el = cy.add({
@@ -369,7 +457,7 @@ export function update(
       if (marked.has(e.id) && !el.hasClass("trace")) {
         el.scratch("_trace", {
           start: performance.now(),
-          rank: [...marked].indexOf(e.id),
+          rank: traceOrder.get(e.id),
           length: marked.size,
         });
       } else if (!marked.has(e.id)) el.removeScratch("_trace");
@@ -382,7 +470,11 @@ export function update(
           isActive ? "active" : "",
           marked.has(e.id) ? "trace" : "",
           selection === e.id ? "picked" : "",
-          fade && !affected.has(e.id) && selection !== e.id ? "dim" : "",
+          fade && !affected.has(e.id) && selection !== e.id && !isActive
+            ? isolate
+              ? "isolated"
+              : "dim"
+            : "",
         ].join(" "),
       );
     }
@@ -417,6 +509,7 @@ export function update(
   const group = cy.elements().filter((e) => affected.has(e.data("id")));
   const target =
     group.length &&
+    (cy.nodes().length > 14 || explicit) &&
     item?.status !== "pending" &&
     (marked.size > 0 || cy.nodes().length > 8 || item?.status !== "settled")
       ? group
@@ -425,11 +518,13 @@ export function update(
   if (added.some((id) => cy.getElementById(id).isNode())) {
     const old = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }] as const));
     settle(cy);
+    positionLabels(cy);
     box = target.boundingBox();
     if (!initial && !reduced())
       cy.nodes().forEach((n) => {
         const target = { ...n.position() };
-        n.stop()
+        n.stop(true)
+          .removeStyle("opacity")
           .position(old.get(n.id())!)
           .animate({ position: target }, { duration: 420, easing: "ease-out" });
       });
@@ -438,16 +533,16 @@ export function update(
     for (const id of added) {
       const el = cy.getElementById(id);
       el.style("opacity", 0).animate(
-        { style: { opacity: el.hasClass("dim") ? 0.18 : 1 } },
+        { style: { opacity: el.hasClass("dim") ? 0.32 : 1 } },
         { duration: 320, queue: false, complete: () => el.removeStyle("opacity") },
       );
     }
-  if (initial) cy.stop().fit(undefined, 36);
+  if (initial) cy.stop().fit(undefined, 18);
   else if (focus && target.length) {
     const zoom = Math.min(
       1.65,
       (cy.width() - 70) / Math.max(1, box.w),
-      (cy.height() - 76) / Math.max(1, box.h),
+      (cy.height() - 38) / Math.max(1, box.h),
     );
     const pan = {
       x: cy.width() / 2 - (zoom * (box.x1 + box.x2)) / 2,

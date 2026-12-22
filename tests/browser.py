@@ -279,9 +279,54 @@ class BrowserCheck(unittest.TestCase):
                     expect(incoming).to_contain_text("Awaiting verification")
                     expect(credit).to_have_text("₹10,000.00")
                     expect(wallet.locator(".parcel.deliver")).to_have_count(0)
+                    # Capture the real canvas after the live pending-to-verify transition.
+                    dashboard.wait_for_function(
+                        """() => {
+                          const canvas = document.querySelector('.signals');
+                          const pixels = canvas.getContext('2d').getImageData(
+                            0, 0, canvas.width, canvas.height).data;
+                          let badges = 0;
+                          for (let i=0; i<pixels.length; i+=4)
+                            if (pixels[i] === 0 && pixels[i+1] === 135 &&
+                                pixels[i+2] === 101 && pixels[i+3] === 255) badges++;
+                          // Both returned account scores must have rendered green markers.
+                          return badges > 260;
+                        }"""
+                    )
+                    for width, height in ((1366, 768), (1440, 900), (1536, 864), (1920, 1080)):
+                        dashboard.set_viewport_size({"width": width, "height": height})
+                        self.assertTrue(
+                            dashboard.evaluate(
+                                """() => document.documentElement.scrollHeight <= innerHeight &&
+                                document.documentElement.scrollWidth <= innerWidth &&
+                                ['.score', '.network', '.amountRow', '.floatTools'].every(s =>
+                                  document.querySelector(s).getBoundingClientRect().bottom
+                                  <= innerHeight)"""
+                            )
+                        )
+                        dashboard.screenshot(path=f"test-results/desk-{width}.png")
+                    dashboard.set_viewport_size({"width": 1440, "height": 900})
+                    dashboard.locator(".cycle summary").click()
+                    cycle = dashboard.locator(".cycle button").first
+                    cycle.click()
+                    expect(cycle).to_have_attribute("aria-pressed", "true")
+                    network = dashboard.locator(".network")
+                    expect(network).to_have_attribute("data-trace", "3")
+                    dashboard.get_by_role("button", name="Fullscreen graph").click()
+                    expect(
+                        dashboard.get_by_role("button", name="Exit fullscreen")
+                    ).to_be_visible()
+                    dashboard.keyboard.press("Escape")
+                    expect(
+                        dashboard.get_by_role("button", name="Fullscreen graph")
+                    ).to_be_visible()
+                    dashboard.get_by_role("button", name="Reset", exact=True).click()
+                    expect(network).to_have_attribute("data-trace", "0")
                     dashboard.screenshot(path="test-results/recipient.png")
                     dashboard.get_by_role("button", name="Isolate cycle").click()
+                    expect(network).to_have_attribute("data-isolate", "true")
                     dashboard.get_by_role("button", name="Show neighborhood").click()
+                    expect(network).to_have_attribute("data-isolate", "false")
                     picker = dashboard.get_by_label("Inspect a node or edge")
                     picker.select_option(label="account · C · Recipient")
                     detail = dashboard.get_by_test_id("element")

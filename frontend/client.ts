@@ -11,7 +11,7 @@ export type Evidence = {
   paths: Transfer[][];
   cycles: Transfer[][];
   candidates: string[][];
-  shared: { kind: string; reference: string }[];
+  shared: { id: string; account: string; provider: string; kind: string; reference: string }[];
   truncated: boolean;
 };
 type Model = { provider: "mock" | "graphsage"; version: string };
@@ -23,10 +23,12 @@ export type Replay = {
   fingerprint: string;
 };
 export type Attempt = {
+  settled_at: string | null;
   id: string;
   payment: { request_id: string; sender: string; receiver: string; amount_paise: number };
   status: "pending" | "declined" | "settled" | "verification_required" | "held" | "failed";
   assessment: null | {
+    cutoff: string;
     model: Model;
     priority: number;
     account_scores: Record<string, number>;
@@ -210,3 +212,6 @@ export function useWorkspace(inspect: boolean) {
   return { state, graph, live, error, setError, busy, run, retry: () => restart((n) => n + 1) };
 }
 export type Client = ReturnType<typeof useWorkspace> & { state: State };
+export function displayName(id: string, replay: Replay | null) {
+  return replay?.names[id] ?? (id.length === 1 ? "Account " + id.toUpperCase() : id);
+}
