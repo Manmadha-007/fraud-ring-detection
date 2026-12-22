@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 export type Transfer = {
   id: string;
@@ -121,11 +122,16 @@ export function useWorkspace(inspect: boolean) {
       window.clearTimeout(timer);
       timer = window.setTimeout(connect, 3000);
     };
+    let view = "";
+    let entrance: Promise<unknown> | undefined;
     const load = async () => {
       const i = ++sequence;
       const current = await api<State>("workspace");
-      const network = inspect && current.admin ? await api<Graph>("graph") : undefined;
       if (closed || i !== sequence) return;
+      const network = inspect && current.admin ? await api<Graph>("graph") : undefined;
+      if (entrance && !document.hidden) await entrance;
+      if (closed || i !== sequence) return;
+      view = current.active;
       setState(current);
       setGraph(network);
     };
@@ -136,7 +142,9 @@ export function useWorkspace(inspect: boolean) {
         await load();
         if (closed) return;
         socket = new WebSocket(
-          (origin || location.origin).replace(/^http/, "ws") + "/v1/events?phases=1",
+          (origin || location.origin).replace(/^http/, "ws") +
+            "/v1/events?phases=1" +
+            (inspect ? "&snapshot=1" : ""),
         );
         socket.onopen = () => {
           if (origin) socket?.send(bearer);
@@ -144,7 +152,35 @@ export function useWorkspace(inspect: boolean) {
           setError("");
           load().catch((e) => setError(String(e)));
         };
-        socket.onmessage = () => load().catch((e) => setError(String(e)));
+        socket.onmessage = ({ data }) => {
+          if (closed) return;
+          const event = JSON.parse(data);
+          if (event.attempt && event.view === view && inspect) {
+            // Fetching after the event can skip pending on fast inference.
+            const item: Attempt = JSON.parse(event.attempt);
+            const edge = {
+              id: "attempt:" + item.id,
+              kind: item.status,
+              source: "account:" + item.payment.sender,
+              target: "account:" + item.payment.receiver,
+              record: item.payment,
+            };
+            ++sequence;
+            flushSync(() => {
+              setState(
+                (s) =>
+                  s && { ...s, payments: [item, ...s.payments.filter((x) => x.id !== item.id)] },
+              );
+              setGraph(
+                (g) => g && { ...g, edges: [edge, ...g.edges.filter((x) => x.id !== edge.id)] },
+              );
+            });
+            const banner = document.querySelector('.focusLine[data-phase="pending"]');
+            entrance = Promise.allSettled((banner?.getAnimations() ?? []).map((a) => a.finished));
+            return;
+          }
+          load().catch((e) => setError(String(e)));
+        };
         socket.onclose = () => recover(null);
       } catch (e) {
         recover(e);

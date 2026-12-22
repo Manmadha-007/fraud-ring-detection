@@ -87,6 +87,7 @@ def attach(
     csrf = secrets.token_urlsafe()
     listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
     phases: set[asyncio.Queue[dict[str, str]]] = set()
+    snapshots: set[asyncio.Queue[dict[str, str]]] = set()
     in_flight: set[str] = set()
     local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
@@ -99,6 +100,9 @@ def attach(
             if queue.full():
                 queue.get_nowait()
             event = {"event": kind, "id": key, "status": state}
+            if kind == "attempt" and queue in snapshots:
+                event["view"] = ctx.state.active
+                event["attempt"] = ctx.ledger.attempts[key].model_dump_json()
             if decision:
                 event["decision"] = decision
             queue.put_nowait(event)
@@ -223,9 +227,6 @@ def attach(
                     await save(ctx)
                     ctx.revision += 1
                 publish(ctx, "attempt", item.id, "pending")
-                # The local walkthrough reserves a visible interval for the pending event.
-                if not hosted and ctx.state.books[ctx.state.active].replay:
-                    await asyncio.sleep(1.5)
                 item = await asyncio.to_thread(ledger.complete, item)
                 ctx.state.capture(ledger)
                 await save(ctx)
@@ -422,6 +423,8 @@ def attach(
 
         if socket.query_params.get("phases") == "1":
             phases.add(queue)
+            if socket.query_params.get("snapshot") == "1":
+                snapshots.add(queue)
         listeners[queue] = uid
         try:
             async with asyncio.TaskGroup() as tasks:
@@ -433,4 +436,5 @@ def attach(
                     sender.cancel()
         finally:
             listeners.pop(queue, None)
+            snapshots.discard(queue)
             phases.discard(queue)
