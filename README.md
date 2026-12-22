@@ -157,7 +157,7 @@ At default thresholds, the normal mock gives both accounts 10/100. The recipient
 
 Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.
 
-The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Cyan X identifies the replay payer. The recipient halo and dashed line show the payment state separately. Amber means pending, red with a bar requires verification and red with a square means held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
+The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Teal identifies the payer and slate the recipient. Dashed attempts use gray for pending, amber for verification required and red with a square for held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
 
 ### Demonstrate the paired wallets
 
@@ -171,7 +171,7 @@ The amount and animation follow the individual request ID. Retrying an unchanged
 
 ### Present the investigation workspace
 
-Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. The graph uses teal for the sender and purple for the receiver. The separate ring and small status marker use the selected assessment’s account scores. Unscored neighbors stay neutral. The purple cycle marker describes a historical relationship.
+Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. The account ring and status marker use the selected assessment’s account scores. Unscored neighbors stay neutral. Thick slate arrows and ↻ identify candidate cycles independently of account risk. Gray arrows show historical transfers and dotted gray lines show shared connections.
 
 The side panel keeps the current payment status separate from the original decision and its thresholds. It shows settlement time when available and otherwise labels the assessment snapshot cutoff. The cutoff is not the payment initiation time. Expand a cycle, path, shared observation or candidate group to trace evidence. **Isolate cycle** dims unrelated activity in place. Use the fullscreen control to fill the workspace with the graph and Escape to return. **Live transactions** and **Scenario and risk settings** are below the evidence.
 

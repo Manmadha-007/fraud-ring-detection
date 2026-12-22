@@ -519,9 +519,9 @@ html:has(meta[name="ring-preview"]) .launch {
 }
 @keyframes assess {
   from {
-    box-shadow: inset 0 0 0 30px #ffbf4f30;
+    box-shadow: inset 0 0 0 30px #64748b30;
   }
   to {
-    box-shadow: inset 0 0 0 0 #ffbf4f00;
+    box-shadow: inset 0 0 0 0 #64748b00;
   }
 }

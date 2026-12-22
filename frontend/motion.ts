@@ -47,10 +47,10 @@ export function mount(
         },
       },
       { selector: "edge.context", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
-      { selector: "edge.cycleEdge", style: { width: 3.1 } },
       { selector: "node.member", style: { width: 52, height: 52 } },
       { selector: "node.endpoint", style: { width: 58, height: 58 } },
       { selector: "edge.trace", style: { width: 3.4 } },
+      { selector: "edge.cycleEdge", style: { width: 4, "arrow-scale": 1.32 } },
       { selector: "edge.active", style: { width: 4.3, "z-index": 10 } },
       {
         selector: "edge.attempt",
@@ -71,7 +71,7 @@ export function mount(
       { selector: ".isolated", style: { opacity: 0.075 } },
       {
         selector: ".picked",
-        style: { "overlay-color": "#236c92", "overlay-opacity": 0.18, "overlay-padding": 7 },
+        style: { "overlay-color": "#64748b", "overlay-opacity": 0.18, "overlay-padding": 7 },
       },
       {
         selector: "node.picked",
@@ -139,7 +139,7 @@ export function mount(
       const p = point(f),
         q = point(Math.max(0, f - 0.22));
       if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
-      const color = e.hasClass("active") || e.hasClass("trace") ? e.data("tint") : "#216d90";
+      const color = e.data("tint");
       const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
       g.addColorStop(0, "transparent");
       g.addColorStop(1, color);
@@ -168,10 +168,9 @@ export function mount(
         badge = radius * 0.75;
       ctx.globalAlpha = Number(n.style("opacity"));
       if (n.hasClass("hot") || n.data("risk") === "high") {
-        const halo = n.data("risk") === "high" ? tint : n.data("halo") || tint;
-        ctx.strokeStyle = halo;
+        ctx.strokeStyle = tint;
         ctx.lineWidth = 3;
-        ctx.shadowColor = halo;
+        ctx.shadowColor = tint;
         ctx.shadowBlur = 6;
         ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
         ctx.beginPath();
@@ -195,11 +194,11 @@ export function mount(
         ctx.fillText(n.data("badge"), badge, badge);
       }
       if (n.hasClass("member")) {
-        ctx.fillStyle = "#e0d5ff";
+        ctx.fillStyle = "#334155";
         ctx.beginPath();
         ctx.arc(badge, -badge, 8, 0, 7);
         ctx.fill();
-        ctx.fillStyle = "#132332";
+        ctx.fillStyle = "#fff";
         ctx.font = "bold 12px Segoe UI";
         ctx.fillText("↻", badge, -badge);
       }
@@ -407,8 +406,8 @@ function positionLabels(cy: Core) {
 export const palette = {
   normal: ["#008765", "✓"],
   unknown: ["#8293a7", "○"],
-  review: ["#b57003", "!"],
-  high: ["#d12c44", "!!"],
+  review: ["#a16207", "!"],
+  high: ["#be2540", "!!"],
 } as const;
 export function rating(id: string, item?: Attempt) {
   const a = item?.assessment,
@@ -451,11 +450,11 @@ export function update(
     }
   }
   const colors: Record<string, string> = {
-    pending: "#c18006",
-    held: "#d53951",
-    verification_required: "#d53951",
-    device: "#a490cc",
-    beneficiary: "#a490cc",
+    pending: "#64748b",
+    held: "#be2540",
+    verification_required: "#a16207",
+    device: "#64748b",
+    beneficiary: "#64748b",
   };
   const fade = marked.size > 0;
   const traceOrder = new Map([...marked].map((id, i) => [id, i]));
@@ -473,7 +472,7 @@ export function update(
       const score = item?.assessment?.account_scores[key];
       const title = n.label ?? key;
       const props = {
-        fill: payer ? "#07665d" : recipient ? "#6552a3" : account ? "#ffffff" : "#eee9fb",
+        fill: payer ? "#006b60" : recipient ? "#475569" : account ? "#ffffff" : "#f1f5f9",
         ink: payer || recipient ? "#ffffff" : "#314b61",
         risk,
         badge,
@@ -486,9 +485,8 @@ export function update(
             " visible links"
           : title,
         id: n.id,
-        halo: key === item?.payment.receiver ? colors[item.status] : undefined,
         title: title.length > 14 ? title.slice(0, 10) + "…" : title,
-        tint: account ? tint : "#9777bc",
+        tint: account ? tint : "#64748b",
         symbol: account
           ? (title.match(/^Account (\d+|[A-Z])$/)?.[1] ?? title.slice(0, 1).toUpperCase())
           : n.kind === "device"
@@ -531,11 +529,11 @@ export function update(
       const tint =
         colors[e.kind] ??
         (isActive
-          ? "#078669"
+          ? "#006b60"
           : cycle.has(e.id)
-            ? "#8051be"
+            ? "#334155"
             : marked.has(e.id)
-              ? "#bc7808"
+              ? "#64748b"
               : "#8193a6");
       let el = cy.getElementById(e.id);
       if (el.empty()) {

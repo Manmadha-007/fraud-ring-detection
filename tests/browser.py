@@ -285,6 +285,13 @@ class BrowserCheck(unittest.TestCase):
                     expect(incoming).to_contain_text("Awaiting verification")
                     expect(credit).to_have_text("₹10,000.00")
                     expect(wallet.locator(".parcel.deliver")).to_have_count(0)
+                    for selector in (".focusLine", ".amountRow .pill", ".graphKey .verify"):
+                        expect(dashboard.locator(selector).first).to_have_css(
+                            "color", "rgb(161, 98, 7)"
+                        )
+                    expect(dashboard.locator(".graphKey .settledEdge")).to_have_css(
+                        "background-color", "rgba(0, 0, 0, 0)"
+                    )
                     # Capture the real canvas after the live pending-to-verify transition.
                     dashboard.wait_for_function(
                         """() => {

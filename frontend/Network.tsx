@@ -161,7 +161,11 @@ export function Network({
       alert,
       replay,
       marked,
-      historical,
+      new Set(
+        [...evidence.cycles, ...(alert?.assessment?.evidence.cycles ?? [])]
+          .flat()
+          .map((e) => "event:" + e.id),
+      ),
       selection,
       previous.current !== focusKey,
       path.length > 0,
@@ -266,15 +270,17 @@ export function Network({
       </div>
       <div className="graphBottom">
         <div className="graphKey">
-          <span>✓ Normal</span>
+          <span className="normal">✓ Normal</span>
           <span>○ Unscored</span>
-          <span>! Review</span>
-          <span>!! High</span>
-          <span>↻ Cycle</span>
-          <span>→ Settled</span>
-          <span>┄⊣ Attempt</span>
-          <span>┄■ Held</span>
-          <span>··· Context</span>
+          <span className="verify">! Verify range</span>
+          <span className="high">!! High risk</span>
+          <span className="candidate">↻ Candidate cycle</span>
+          <span>→ History</span>
+          <span className="settledEdge">→ Settled</span>
+          <span>┄⊣ Pending</span>
+          <span className="verify">┄⊣ Verify</span>
+          <span className="high">┄■ Held</span>
+          <span>··· Shared</span>
         </div>
         <div className="graphOptions">
           <label>
@@ -306,11 +312,12 @@ export function Network({
                 Close
               </button>
               <p>
-                Up to 24 nodes · 60 links. Teal identifies the sender and purple the receiver. Amber
-                dashed lines indicate pending attempts and red indicates elevated risk.
+                Up to 24 nodes · 60 links. Teal identifies the sender and slate the receiver. Dashed
+                lines are unsettled attempts. Thick slate arrows and ↻ mark candidate cycles.
+                Account badges reflect individual scores only.
               </p>
               {cycle && alert?.assessment && (
-                <p>Suspicious network detected · {cycle.length} ordered transfers</p>
+                <p>Candidate cycle · {cycle.length} ordered transfers</p>
               )}
               <h3>Candidate rings · {evidence.candidates.length}</h3>
               {evidence.candidates.map((group) => (

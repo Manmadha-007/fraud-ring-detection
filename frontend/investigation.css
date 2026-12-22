@@ -3,11 +3,12 @@
   --rule: #dee7e9;
   --muted: #526772;
   --paper: #fff;
-  --purple: #604aa4;
+  --teal: #006b60;
+  --gray: #64748b;
+  --verify: #a16207;
+  --high: #be2540;
   --shadow: 0 3px 10px #21395008, 0 1px 2px #21395005;
-  background:
-    radial-gradient(ellipse at 6% 45%, #daf3ee, transparent 55%),
-    radial-gradient(ellipse at 97% 45%, #ebe5fb, transparent 60%), #f5f7fc;
+  background: #f8fafc;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -70,9 +71,12 @@
   font:
     500 12px "Segoe UI",
     sans-serif;
-  color: #4c4277;
+  color: var(--muted);
 }
 .lab [role="alert"] {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--gray);
   position: fixed;
   bottom: 12px;
   left: 5%;
@@ -116,20 +120,7 @@
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: #edf2f8;
-  color: #435d77;
-}
-.summaryStrip > div:nth-child(2) i {
-  background: #dcf7ee;
-  color: #06755e;
-}
-.summaryStrip > div:nth-child(3) i {
-  background: #fff1d8;
-  color: #9a5b07;
-}
-.summaryStrip > div:nth-child(4) i {
-  background: #eee9fe;
-  color: var(--purple);
+  color: var(--teal);
 }
 .summaryStrip strong {
   margin-left: auto;
@@ -173,7 +164,7 @@
   font-weight: 550;
 }
 .lab.shell :is(button, select):hover {
-  background: #eff8f6;
+  background: #f8fafc;
 }
 .lab.shell .network {
   position: relative;
@@ -255,26 +246,30 @@
   padding: 7px 11px;
   background: #fffffff5;
   border: 1px solid var(--rule);
-  border-left: 3px solid #13836e;
+  border-left: 3px solid currentColor;
   border-radius: 8px;
   box-shadow: var(--shadow);
   max-width: 95%;
   pointer-events: none;
 }
-.lab .stage .focusLine[data-phase="pending"] {
-  color: #865000;
-  border-left-color: #db9008;
+.lab .stage .focusLine {
+  color: var(--muted);
 }
-.lab
-  .stage
-  .focusLine:is(
-    [data-phase="held"],
-    [data-phase="verification_required"],
-    [data-phase="declined"],
-    [data-phase="failed"]
-  ) {
-  color: #9e2e42;
-  border-left-color: #cb3a51;
+.lab .stage .focusLine[data-phase="settled"],
+.graphKey .settledEdge {
+  color: var(--teal);
+}
+.lab .stage .focusLine[data-phase="verification_required"],
+.graphKey .verify,
+.lab .amountRow .pill.verification_required,
+.risk[data-decision="verify"] .score b {
+  color: var(--verify);
+}
+.lab .stage .focusLine[data-phase="held"],
+.graphKey .high,
+.lab .amountRow .pill.held,
+.risk[data-decision="hold"] .score b {
+  color: var(--high);
 }
 .lab .hoverTip {
   background: #152e3b;
@@ -296,20 +291,16 @@
 .graphKey {
   font-size: 12px;
   font-weight: 550;
-  color: #43556c;
+  color: var(--gray);
+  column-gap: 10px;
   margin-bottom: 8px;
 }
-.graphKey span:first-child {
-  color: #00765a;
+.graphKey .normal {
+  color: #008765;
 }
-.graphKey span:nth-child(3) {
-  color: #895500;
-}
-.graphKey span:nth-child(4) {
-  color: #aa273e;
-}
-.graphKey span:nth-child(5) {
-  color: var(--purple);
+.graphKey .candidate {
+  color: #334155;
+  font-weight: 700;
 }
 .lab .graphOptions label {
   display: flex;
@@ -360,8 +351,8 @@
 .lab aside {
   min-height: 0;
   overflow: auto;
-  --panel-accent: #006b60;
-  --panel-muted: #64748b;
+  --panel-accent: var(--teal);
+  --panel-muted: var(--gray);
   --muted: var(--panel-muted);
   padding: 0 clamp(14px, 1.1vw, 20px) 12px;
   font-variant-numeric: tabular-nums;
@@ -412,7 +403,7 @@
 .identities b {
   display: grid;
   place-items: center;
-  background: #e6f3f1;
+  background: #f8fafc;
   color: var(--panel-accent);
   width: 34px;
   height: 34px;
@@ -449,7 +440,7 @@
   letter-spacing: 0;
 }
 .lab .amountRow .pill.settled {
-  background: #e6f3f1;
+  background: #f8fafc;
   color: var(--panel-accent);
 }
 .reference {
@@ -568,8 +559,8 @@
 }
 .lab .proof [aria-pressed="true"],
 .lab .follow {
-  background: #eae6fa;
-  color: #513f90;
+  background: #f1f5f9;
+  color: var(--teal);
 }
 .lab .follow {
   margin-bottom: 10px;

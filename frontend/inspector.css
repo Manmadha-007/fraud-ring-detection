@@ -110,22 +110,13 @@
   background: currentColor;
 }
 .inspectState:is([data-state="settled"], [data-state="normal"]) {
-  color: #057255;
+  color: var(--teal);
 }
-.inspectState:is(
-  [data-state="pending"],
-  [data-state="verification_required"],
-  [data-state="review"]
-) {
-  color: #925808;
+.inspectState:is([data-state="verification_required"], [data-state="review"]) {
+  color: var(--verify);
 }
-.inspectState:is(
-  [data-state="held"],
-  [data-state="declined"],
-  [data-state="failed"],
-  [data-state="high"]
-) {
-  color: #af3547;
+.inspectState:is([data-state="held"], [data-state="high"]) {
+  color: var(--high);
 }
 .inspector .parties {
   display: grid;
