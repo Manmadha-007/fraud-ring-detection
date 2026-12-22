@@ -62,6 +62,14 @@ class BrowserCheck(unittest.TestCase):
         expect(page.get_by_role("table")).to_contain_text("09:29")
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
+        labels = page.locator(".trace text")
+        expect(labels).to_have_count(9)
+        for label in labels.all():
+            size = label.evaluate(
+                "(el) => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a"
+            )
+            self.assertGreaterEqual(size, 12, label.text_content())
+
         review = Path("test-results")
         review.mkdir(exist_ok=True)
         width = page.evaluate("innerWidth")
