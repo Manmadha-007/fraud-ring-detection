@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Ring review · Investigation workspace</title>
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/workspace.css" />
+    <script type="module" src="/assets/status.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="frame masthead">
+        <strong class="wordmark">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 5v22m0-22 21 11L5 27" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="5" cy="5" r="4" />
+            <circle cx="5" cy="27" r="4" />
+            <circle cx="26" cy="16" r="5" />
+          </svg>
+          Ring review
+        </strong>
+        <span class="scope">Synthetic data only</span>
+      </div>
+    </header>
+    <main class="frame">
+      <p class="eyebrow">Investigation workspace</p>
+      <h1>Case review</h1>
+      <div class="workspace">
+        <section class="connection" aria-labelledby="connection-title">
+          <h2 id="connection-title">Local service</h2>
+          <div role="status" aria-live="polite" aria-atomic="true" id="state" data-kind="idle">
+            <strong id="summary">Connection unchecked</strong>
+            <p id="detail">The illustration is available offline.</p>
+          </div>
+          <button type="button" id="retry" disabled>Check again</button>
+          <noscript>Enable JavaScript to check the local service.</noscript>
+        </section>
+        <section class="example" aria-labelledby="example-title">
+          <div class="heading">
+            <h2 id="example-title">Reading a transfer path</h2>
+            <span class="label">Illustration</span>
+          </div>
+          <figure>
+            <svg viewBox="0 0 440 216" aria-hidden="true" class="trace">
+              <defs>
+                <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0 L6 3 L0 6" />
+                </marker>
+              </defs>
+              <g class="flow" marker-end="url(#tip)">
+                <path d="M75 48H179" />
+                <path d="M75 168H179" />
+                <path d="M231 48 C306 48 292 108 361 108" />
+                <path d="M231 168 C306 168 292 108 361 108" />
+              </g>
+              <g class="nodes">
+                <circle cx="50" cy="48" r="22" />
+                <circle cx="50" cy="168" r="22" />
+                <circle cx="205" cy="48" r="22" />
+                <circle cx="205" cy="168" r="22" />
+                <circle class="terminal" cx="390" cy="108" r="25" />
+              </g>
+              <g class="names">
+                <text x="50" y="54">X</text>
+                <text x="50" y="174">Y</text>
+                <text x="205" y="54">A</text>
+                <text x="205" y="174">B</text>
+                <text x="390" y="114" class="inverse">C</text>
+              </g>
+              <g class="times">
+                <text x="126" y="37">09:00</text>
+                <text x="126" y="157">09:02</text>
+                <text x="294" y="44">09:06</text>
+                <text x="294" y="181">09:29</text>
+              </g>
+            </svg>
+            <figcaption>
+              Two payments reach account C through different intermediaries. A shared destination
+              alone cannot establish fraud.
+            </figcaption>
+          </figure>
+          <details>
+            <summary>Follow the four transfers</summary>
+            <table>
+              <caption>Illustrative transfers in Indian rupees</caption>
+              <thead>
+                <tr>
+                  <th scope="col">UTC</th>
+                  <th scope="col">From</th>
+                  <th scope="col">To</th>
+                  <th scope="col">INR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">09:00</th>
+                  <td>X</td>
+                  <td>A</td>
+                  <td>480</td>
+                </tr>
+                <tr>
+                  <th scope="row">09:02</th>
+                  <td>Y</td>
+                  <td>B</td>
+                  <td>520</td>
+                </tr>
+                <tr>
+                  <th scope="row">09:06</th>
+                  <td>A</td>
+                  <td>C</td>
+                  <td>440</td>
+                </tr>
+                <tr>
+                  <th scope="row">09:29</th>
+                  <td>B</td>
+                  <td>C</td>
+                  <td>460</td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

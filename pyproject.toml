@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-ring-detection"
+version = "0.1.0"
+description = "Local review workspace for synthetic payment networks"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.141.1",
+  "pydantic==2.13.4",
+  "uvicorn==0.52.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["ring_review*"]
+
+[tool.setuptools.package-data]
+ring_review = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["ring_review", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers"

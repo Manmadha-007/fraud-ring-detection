@@ -1,0 +1,24 @@
+:root {
+  --paper: #f7f7f2;
+  --surface: #ffffff;
+  --ink: #142e34;
+  --muted: #45606a;
+  --action: #08655a;
+  --action-hover: #014a43;
+  --tint: #e3f2eb;
+  --error: #9a341e;
+  --focus: #165bba;
+  --rule: #c5d3d0;
+  --body: "Segoe UI", system-ui, sans-serif;
+  --display: Georgia, "Times New Roman", serif;
+  --mono: Consolas, "Liberation Mono", monospace;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --corner: 8px;
+  --quick: 140ms;
+}
