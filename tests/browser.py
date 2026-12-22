@@ -50,6 +50,7 @@ class BrowserCheck(unittest.TestCase):
         page.goto(base)
         expect(page.get_by_role("heading", name="Case review")).to_be_visible()
         expect(page.get_by_role("status")).to_contain_text("Connected")
+        expect(page.get_by_role("status")).to_contain_text("No investigation is open")
         expect(page.get_by_text("Illustration", exact=True)).to_be_visible()
         page.keyboard.press("Tab")
         expect(page.get_by_role("button", name="Check again")).to_be_focused()
@@ -61,32 +62,38 @@ class BrowserCheck(unittest.TestCase):
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
         waiting: list[Route] = []
-        page.route("**/v1/health", waiting.append)
+        retry = page.get_by_role("button", name="Check again")
+
+        def hold_health(route: Route) -> None:
+            waiting.append(route)
+
+        page.route("**/v1/health", hold_health)
         with page.expect_request("**/v1/health"):
-            page.get_by_role("button").click()
-        expect(page.get_by_role("button")).to_be_disabled()
+            retry.click()
+        expect(retry).to_be_disabled()
         expect(page.get_by_role("status")).to_contain_text("Checking connection")
-        page.wait_for_function("document.querySelector('#retry').disabled")
         self.assertEqual(len(waiting), 1)
         waiting[0].continue_()
-        expect(page.get_by_role("button")).to_be_enabled()
+        expect(retry).to_be_enabled()
         page.unroute("**/v1/health")
 
         def unavailable(route: Route) -> None:
             route.fulfill(status=503, body="internal detail")
 
         page.route("**/v1/health", unavailable)
-        page.get_by_role("button").click()
+        retry.click()
         expect(page.get_by_role("status")).to_contain_text("Connection unavailable")
         expect(page.locator("body")).not_to_contain_text("internal detail")
         expect(page.get_by_role("table")).to_be_visible()
         page.unroute("**/v1/health", unavailable)
+        retry = page.get_by_role("button", name="Retry connection")
         page.route("**/v1/health", lambda route: route.fulfill(json={"scope": "real"}))
-        page.get_by_role("button").click()
-        expect(page.get_by_role("button", name="Retry connection")).to_be_enabled()
+        with page.expect_response("**/v1/health"):
+            retry.click()
+        expect(retry).to_be_enabled()
         expect(page.get_by_role("status")).to_contain_text("Connection unavailable")
         page.unroute("**/v1/health")
-        page.get_by_role("button").click()
+        retry.click()
         expect(page.get_by_role("status")).to_contain_text("Connected")
         self.assertEqual(external, [])
         self.assertEqual(errors, [])
