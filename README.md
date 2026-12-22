@@ -4,6 +4,8 @@ Trace small payments through intermediary accounts, inspect shared devices and b
 
 **Current build** · A local, read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. Detection, evaluation and case decisions are planned. All examples are synthetic. Do not use customer data.
 
+Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
+
 ## Run the workspace
 
 Use Python 3.12 and a modern browser. From a fresh checkout on Windows, run these commands in PowerShell. The PATH change applies to this terminal only.
