@@ -211,6 +211,7 @@ export function Investigate({ client: c }: { client: Client }) {
           <Network
             key={c.state.active}
             data={c.graph}
+            payments={payments}
             alert={item}
             replay={replay}
             trace={trace}

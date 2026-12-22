@@ -1,0 +1,283 @@
+.lab .inspector {
+  padding: 0;
+  position: absolute;
+  z-index: 9;
+  bottom: 65px;
+  left: 14px;
+  width: min(394px, calc(100% - 28px));
+  max-height: calc(100% - 121px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #182538;
+  border: 1px solid #d9e0e8;
+  border-radius: 16px;
+  box-shadow:
+    0 6px 22px #17284012,
+    0 1px 4px #17284009;
+  font:
+    13px/1.45 "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.inspector
+  :is(
+    .inspectHead,
+    .inspectMain,
+    .refValue,
+    .inspectLinks > div,
+    .inspectLinks > button,
+    dl > div
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inspector :is(.inspectMain, .inspectLinks > div, dl > div) {
+  justify-content: space-between;
+}
+.lab .inspector button {
+  color: #52647a;
+  background: transparent;
+  border: 0;
+  min-height: 28px;
+  border-radius: 7px;
+  padding: 4px 6px;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.lab .inspector button:hover {
+  background: #f1f5f9;
+  color: #172434;
+}
+.inspector svg {
+  flex: none;
+  display: block;
+}
+.inspectHead {
+  border-bottom: 1px solid #e6ebf0;
+  padding: 11px 14px 11px 20px;
+}
+.inspectHead > svg {
+  color: #52647a;
+  width: 19px;
+  height: 19px;
+}
+.inspectHead button {
+  margin-left: auto;
+}
+.lab .inspector .inspectHead button svg {
+  width: 19px;
+  height: 19px;
+}
+.inspectBody {
+  padding: 16px 20px 13px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ced7e1 transparent;
+  overscroll-behavior: contain;
+}
+.inspectMain {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.inspectMain > strong {
+  letter-spacing: -0.8px;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.inspectMain > strong.inr {
+  font-size: 32px;
+  letter-spacing: -1.1px;
+}
+.inspectState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #53637a;
+  font-weight: 600;
+}
+.inspectState:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.inspectState:is([data-state="settled"], [data-state="normal"]) {
+  color: #057255;
+}
+.inspectState:is(
+  [data-state="pending"],
+  [data-state="verification_required"],
+  [data-state="review"]
+) {
+  color: #925808;
+}
+.inspectState:is(
+  [data-state="held"],
+  [data-state="declined"],
+  [data-state="failed"],
+  [data-state="high"]
+) {
+  color: #af3547;
+}
+.inspector .parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid #e6ebf0;
+}
+.parties > div {
+  position: relative;
+}
+.parties > div > svg {
+  position: absolute;
+  top: 24px;
+  left: -26px;
+  color: #8695a9;
+  width: 19px;
+  height: 19px;
+}
+.parties > div > span:first-of-type,
+.inspector dt,
+.inspectLinks small {
+  color: #617187;
+  font-size: 12px;
+}
+.parties strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector .refValue {
+  gap: 2px;
+  min-width: 0;
+  color: #526176;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+  position: relative;
+}
+.refValue > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inspector .refValue svg {
+  width: 14px;
+  height: 14px;
+}
+.lab .inspector .refValue button {
+  padding: 5px;
+}
+.refValue [role="status"]:not(:empty) {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  background: #233347;
+  color: white;
+  border-radius: 5px;
+  padding: 4px 8px;
+  font:
+    12px "Segoe UI",
+    sans-serif;
+  z-index: 1;
+}
+.lab .refValue input {
+  min-width: 0;
+  font-size: 12px;
+  margin: 0;
+  padding: 3px;
+}
+.lab .inspector dl {
+  margin: 8px 0 0;
+  padding: 0;
+}
+.inspector dl > div {
+  min-height: 30px;
+  padding: 1px 0;
+}
+.inspector dt {
+  flex: none;
+}
+.inspector dd {
+  margin: 0;
+  text-align: right;
+  color: #27384c;
+  font-weight: 500;
+  min-width: 0;
+}
+.inspectLinks {
+  border-top: 1px solid #e6ebf0;
+  margin-top: 13px;
+  padding-top: 10px;
+}
+.lab .inspector .inspectLinks > div button {
+  font-size: 12px;
+  color: #0c655b;
+}
+.lab .inspector .inspectLinks > button {
+  width: 100%;
+  text-align: left;
+  padding: 9px 4px;
+  line-height: 1.4;
+  color: #28394e;
+}
+.inspectLinks > button span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.lab .inspectLinks small {
+  margin: 2px 0 0;
+  font-weight: 400;
+  font-size: 12px;
+}
+.inspectLinks b {
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .lab .inspector {
+    bottom: 108px;
+    left: 6px;
+    width: calc(100% - 12px);
+    max-height: calc(100% - 210px);
+  }
+  .inspectBody {
+    padding: 13px;
+  }
+  .inspector dl > div {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .inspector dd {
+    margin-left: auto;
+  }
+  .inspectMain > strong.inr {
+    font-size: 26px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inspector {
+    animation: inspectIn 0.18s ease-out;
+  }
+}
+@keyframes inspectIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

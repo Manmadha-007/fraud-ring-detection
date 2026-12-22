@@ -1,5 +1,6 @@
+import { Inspector } from "./Inspector";
 import { displayName } from "./client";
-import { mount, update, rating } from "./motion";
+import { mount, update } from "./motion";
 import type cytoscape from "cytoscape";
 import { useEffect, useRef, useState } from "react";
 import { api, type Graph, type Element, type Attempt, type Replay } from "./client";
@@ -8,11 +9,13 @@ export function Network({
   data,
   alert,
   replay,
+  payments,
   trace,
   clearTrace,
   onClear,
   onInspect,
 }: {
+  payments: Attempt[];
   trace: string[];
   clearTrace: () => void;
   onClear: () => void;
@@ -73,10 +76,7 @@ export function Network({
   const layer = useRef<HTMLCanvasElement>(null);
   const previous = useRef("");
   const focusKey = [alert?.id, phase, path.join(), isolate, extra.join()].join("|");
-  const key = selected?.id.slice(8) ?? "";
   const selection = selected?.id ?? "";
-  const scores = alert?.assessment?.account_scores;
-  const related = linked?.filter((e) => e.kind === "transfer" || e.kind === "exit") ?? [];
   const pick = useRef((id: string) => {});
   pick.current = (id) => {
     if (!id) {
@@ -350,53 +350,23 @@ export function Network({
       </div>
       {error && <p>{error}</p>}
       {selected && (
-        <div className="detail popover" data-testid="element">
-          <button onClick={reset}>Clear selection</button>
-          <b>
-            {selected.kind} · {selected.id}
-          </b>
-          {selected.kind === "account" && (
-            <>
-              <h3>
-                {name(key)} · {rating(key, alert)} · {scores?.[key]?.toFixed(1) ?? "No score"}{" "}
-                {scores?.[key] !== undefined && alert?.assessment?.model.provider}
-              </h3>
-              <p>
-                {related.filter((e) => e.target === selection).length} incoming ·{" "}
-                {related.filter((e) => e.source === selection).length} outgoing ·{" "}
-                {new Set(related.map((e) => (e.target === selection ? e.source : e.target))).size}{" "}
-                counterparties
-              </p>
-              <p>
-                {evidence.cycles.filter((p) => p.some((e) => e.sender === key)).length} cycles ·{" "}
-                {evidence.candidates.filter((p) => p.includes(key)).length} candidate groups
-              </p>
-              <button
-                onClick={() => {
-                  const ids = linked?.map((e) => e.id) ?? [];
-                  expand(ids);
-                  choose(ids);
-                  only(false);
-                }}
-              >
-                Expand neighbors
-              </button>
-            </>
-          )}
-          {linked?.map((edge) => (
-            <button key={edge.id} onClick={() => inspect(edge.id, "edges")}>
-              {name(edge.source!.replace(/^account:/, ""))} →{" "}
-              {name(edge.target!.replace(/^account:/, ""))} · {edge.kind}{" "}
-              {typeof edge.record.amount_paise === "number" &&
-                " ₹" + (edge.record.amount_paise / 100).toFixed(2)}
-            </button>
-          ))}
-          {Object.entries(selected.record).map(([k, v]) => (
-            <div key={k}>
-              {k} <strong>{String(v ?? "—")}</strong>
-            </div>
-          ))}
-        </div>
+        <Inspector
+          key={selected.id}
+          selected={data.edges.find((e) => e.id === selected.id) ?? selected}
+          graph={data}
+          payments={payments}
+          replay={replay}
+          alert={alert}
+          linked={linked ?? []}
+          close={reset}
+          inspect={(id) => inspect(id, "edges")}
+          expand={() => {
+            const ids = linked?.map((e) => e.id) ?? [];
+            expand(ids);
+            choose(ids);
+            only(false);
+          }}
+        />
       )}
     </section>
   );
