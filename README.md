@@ -157,7 +157,7 @@ At default thresholds, the normal mock gives both accounts 10/100. The recipient
 
 Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.
 
-The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Teal arrows indicate the selected settled transfer outside candidate cycles. Dashed attempts use gray for pending, amber for verification required and red with a square for held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
+The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Green arrows show assessed Allow payments that settled. Amber arrows show candidate cycles or settlements after additional verification. Unscored history stays gray unless identified as a candidate cycle. Dashed attempts use gray for pending, amber for verification required and red with a square for held. Only settled transfers have directional arrowheads. Held attempts have no moving particles. A circular badge marks a historical cycle. The dashboard honors reduced motion.
 
 ### Demonstrate the paired wallets
 

@@ -1,7 +1,8 @@
 import cytoscape, { type Core } from "cytoscape";
 import type { Element, Attempt, Replay } from "./client";
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = () => motionPreference.matches;
 export function mount(
   root: HTMLDivElement,
   canvas: HTMLCanvasElement,
@@ -109,7 +110,7 @@ export function mount(
     visible = true;
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
-    if (!visible || document.hidden || now - last < 30) return;
+    if (!visible || document.hidden || now - last < 16) return;
     last = now;
     const ratio = Math.min(devicePixelRatio, 2),
       zoom = cy.zoom();
@@ -122,56 +123,58 @@ export function mount(
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const still = reduced();
-    const hasActive = cy.$(".active").length > 0;
-    cy.edges().forEach((e, i) => {
-      if (
-        e.hasClass("context") ||
-        e.hasClass("dim") ||
-        e.hasClass("isolated") ||
-        still ||
-        (!e.hasClass("trace") && !e.hasClass("active") && (i % 5 || hasActive))
-      )
-        return;
-      const a = e.renderedSourceEndpoint(),
-        b = e.renderedTargetEndpoint();
-      const cp = e.controlPoints()?.[0];
-      const control = cp
-        ? { x: cp.x * zoom + cy.pan().x, y: cp.y * zoom + cy.pan().y }
-        : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const stop = e.hasClass("attempt");
-      const trace = e.scratch("_trace") as
-        | { start: number; rank: number; length: number }
-        | undefined;
-      const progress = trace ? ((now - trace.start) / 1750) * trace.length - trace.rank : 0;
-      if (trace && progress < 0) return;
-      const t = trace && progress < 1 ? progress : (now / (stop ? 1380 : 2350) + i * 0.237) % 1;
-      const f = stop ? t * 0.67 : t;
-      const point = (v: number) => ({
-        x: (1 - v) ** 2 * a.x + 2 * v * (1 - v) * control.x + v * v * b.x,
-        y: (1 - v) ** 2 * a.y + 2 * v * (1 - v) * control.y + v * v * b.y,
+    const pan = cy.pan();
+    if (!still)
+      cy.edges().forEach((e, i) => {
+        if (!e.data("flow") || e.hasClass("isolated")) return;
+        const a = e.renderedSourceEndpoint(),
+          b = e.renderedTargetEndpoint();
+        const cp = e.controlPoints()?.[0];
+        const control = cp
+          ? { x: cp.x * zoom + pan.x, y: cp.y * zoom + pan.y }
+          : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const stop = e.hasClass("attempt");
+        const trace = e.scratch("_trace") as
+          | { start: number; rank: number; length: number }
+          | undefined;
+        const progress = trace ? ((now - trace.start) / 1750) * trace.length - trace.rank : 0;
+        if (trace && progress < 0) return;
+        const duration = stop ? 1700 : 2600;
+        const t = trace
+          ? progress < 1
+            ? progress
+            : (((progress - 1) * 1750) / trace.length / duration) % 1
+          : (now / duration + i * 0.237) % 1;
+        const f = stop ? t * 0.67 : t;
+        const point = (v: number) => ({
+          x: (1 - v) ** 2 * a.x + 2 * v * (1 - v) * control.x + v * v * b.x,
+          y: (1 - v) ** 2 * a.y + 2 * v * (1 - v) * control.y + v * v * b.y,
+        });
+        const p = point(f),
+          q = point(Math.max(0, f - 0.22));
+        if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
+        const color = e.data("tint");
+        const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
+        g.addColorStop(0, "transparent");
+        g.addColorStop(1, color);
+        ctx.globalAlpha = Math.min(1, 6 * t, 6 * (1 - t)) * Number(e.style("opacity"));
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y);
+        // Restrict the original quadratic curve to the short trail behind the particle.
+        const start = Math.max(0, f - 0.22);
+        const mid = point((start + f) / 2);
+        ctx.quadraticCurveTo(2 * mid.x - (q.x + p.x) / 2, 2 * mid.y - (q.y + p.y) / 2, p.x, p.y);
+        ctx.lineWidth = 2 * zoom;
+        ctx.strokeStyle = g;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.3 * zoom, 0, 7);
+        ctx.fill();
+        ctx.lineWidth = 1.25 * zoom;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
       });
-      const p = point(f),
-        q = point(Math.max(0, f - 0.22));
-      if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
-      const color = e.data("tint");
-      const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
-      g.addColorStop(0, "transparent");
-      g.addColorStop(1, color);
-      ctx.globalAlpha = Math.min(1, 6 * t, 6 * (1 - t)) * Number(e.style("opacity"));
-      ctx.beginPath();
-      ctx.moveTo(q.x, q.y);
-      for (let k = 1; k <= 8; k++) {
-        const r = point(Math.max(0, f - 0.22 * (1 - k / 8)));
-        ctx.lineTo(r.x, r.y);
-      }
-      ctx.lineWidth = 2 * zoom;
-      ctx.strokeStyle = g;
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.6 * zoom, 0, 7);
-      ctx.fill();
-    });
     cy.nodes().forEach((n) => {
       const p = n.renderedPosition(),
         tint = n.data("tint");
@@ -181,13 +184,13 @@ export function mount(
       const radius = n.width() / 2,
         badge = radius * 0.75;
       ctx.globalAlpha = Number(n.style("opacity"));
-      if (n.hasClass("hot") || n.data("risk") === "high") {
-        const halo = n.hasClass("member") ? graphColors.candidate : tint;
+      if (n.hasClass("member") || n.data("risk") === "high" || n.data("risk") === "review") {
+        const halo = n.data("risk") === "high" ? tint : graphColors.candidate;
         ctx.strokeStyle = halo;
         ctx.lineWidth = 3;
         ctx.shadowColor = halo;
         ctx.shadowBlur = 6;
-        ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
+        ctx.globalAlpha *= still ? 0.24 : 0.26 + 0.13 * Math.sin(now / 500);
         ctx.beginPath();
         ctx.arc(0, 0, radius + 5, 0, Math.PI * 2);
         ctx.stroke();
@@ -420,6 +423,7 @@ function positionLabels(cy: Core) {
 }
 export const graphColors = {
   normal: "#0D9488",
+  allowed: "#16A34A",
   candidate: "#D97706",
   high: "#DC2626",
   history: "#CBD5E1",
@@ -442,6 +446,7 @@ export function update(
   cy: Core,
   nodes: Element[],
   edges: Element[],
+  payments: Attempt[],
   item: Attempt | undefined,
   replay: Replay | null,
   marked: Set<string>,
@@ -471,13 +476,7 @@ export function update(
       affected.add(e.target!);
     }
   }
-  const colors: Record<string, string> = {
-    pending: graphColors.pending,
-    held: graphColors.high,
-    verification_required: graphColors.candidate,
-    device: graphColors.history,
-    beneficiary: graphColors.history,
-  };
+  const byId = new Map(payments.map((payment) => [payment.id, payment]));
   const fade = marked.size > 0;
   const traceOrder = new Map([...marked].map((id, i) => [id, i]));
   cy.batch(() => {
@@ -547,15 +546,33 @@ export function update(
       const isActive = e.id === active;
       const context = ["device", "beneficiary"].includes(e.kind);
       const attempt = e.id.startsWith("attempt:");
-      const tint =
-        colors[e.kind] ??
-        (attempt
-          ? graphColors.pending
-          : cycle.has(e.id)
+      const payment = byId.get(e.id.slice(e.id.indexOf(":") + 1));
+      const status = payment?.status ?? e.kind;
+      const decision = payment?.assessment?.decision;
+      const high = status === "held" || decision === "hold";
+      const candidate = cycle.has(e.id);
+      const normal = !attempt && status === "settled" && decision === "allow";
+      const verify = status === "verification_required" || decision === "verify";
+      const tint = context
+        ? graphColors.history
+        : high
+          ? graphColors.high
+          : candidate || verify
             ? graphColors.candidate
-            : isActive
-              ? graphColors.normal
-              : graphColors.history);
+            : normal
+              ? graphColors.allowed
+              : attempt
+                ? graphColors.pending
+                : graphColors.history;
+      // Only live attempts may approach the stop bar. Never animate a blocked transfer.
+      const flow =
+        !context &&
+        !high &&
+        status !== "blocked" &&
+        (attempt
+          ? status === "pending" || status === "verification_required"
+          : (!payment || status === "settled") &&
+            (candidate || normal || verify || marked.has(e.id)));
       let el = cy.getElementById(e.id);
       if (el.empty()) {
         el = cy.add({
@@ -571,12 +588,12 @@ export function update(
           length: marked.size,
         });
       } else if (!marked.has(e.id)) el.removeScratch("_trace");
-      el.data("tint", tint);
+      el.data({ tint, flow });
       el.classes(
         [
           context ? "context" : "",
           attempt ? "attempt" : "",
-          e.kind === "held" ? "held" : "",
+          high && attempt ? "held" : "",
           cycle.has(e.id) ? "cycleEdge" : "",
           isActive ? "active" : "",
           marked.has(e.id) ? "trace" : "",

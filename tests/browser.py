@@ -297,7 +297,7 @@ class BrowserCheck(unittest.TestCase):
                         "color", "rgb(100, 116, 139)"
                     )
                     expect(dashboard.locator(".graphKey .settledEdge b")).to_have_css(
-                        "color", "rgb(13, 148, 136)"
+                        "color", "rgb(22, 163, 74)"
                     )
                     expect(dashboard.locator(".graphKey .settledEdge")).to_have_css(
                         "background-color", "rgba(0, 0, 0, 0)"
@@ -375,6 +375,17 @@ class BrowserCheck(unittest.TestCase):
                     expect(wallet.locator(".source")).to_contain_text("critical")
                     wallet.get_by_role("button", name="Send payment").click()
                     expect(banner).to_have_attribute("data-phase", "held")
+                    dashboard.wait_for_function(
+                        """() => {
+                          const graph = document.querySelector('.canvas')._cyreg.cy;
+                          const held = graph.edges('.held');
+                          const cycle = graph.edges('.cycleEdge');
+                          return held.length === 1 && held.data('flow') === false &&
+                            held.data('tint') === '#DC2626' && cycle.length >= 3 &&
+                            cycle.every(edge => edge.data('flow') &&
+                              edge.data('tint') === '#D97706');
+                        }"""
+                    )
                     expect(wallet.get_by_text("Held for review.", exact=False)).to_be_visible()
                     expect(incoming).to_contain_text("Payment held")
                     expect(credit).to_have_text("₹10,000.00")

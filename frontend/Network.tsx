@@ -158,6 +158,7 @@ export function Network({
       cy,
       nodes.filter((n) => visible.has(n.id)),
       edges,
+      payments,
       alert,
       replay,
       marked,
@@ -172,7 +173,7 @@ export function Network({
       isolate,
     );
     previous.current = focusKey;
-  }, [data, focusKey, selection]);
+  }, [data, payments, focusKey, selection]);
   function reset() {
     onClear();
     clearTrace();
@@ -283,7 +284,7 @@ export function Network({
             <b style={{ color: graphColors.history }}>→</b>History
           </span>
           <span className="settledEdge">
-            <b style={{ color: graphColors.normal }}>→</b>Settled
+            <b style={{ color: graphColors.allowed }}>→</b>Allowed
           </span>
           <span>
             <b style={{ color: graphColors.pending }}>┄⊣</b>Pending
@@ -328,9 +329,11 @@ export function Network({
                 Close
               </button>
               <p>
-                Up to 24 nodes · 60 links. Teal arrows show the selected settlement. Dashed lines
-                are unsettled attempts. Amber arrows and ↻ mark candidate cycles. Cycle membership
-                alone does not establish fraud. Account badges reflect individual scores only.
+                Up to 24 nodes · 60 links. Green arrows show settled Allow payments. Amber arrows
+                mark candidate cycles or payments settled after verification. Gray history lacks an
+                assessment. Dashed lines are unsettled attempts. The ↻ badge identifies cycle
+                members. Cycle membership alone does not establish fraud. Account badges reflect
+                individual scores only.
               </p>
               {cycle && alert?.assessment && (
                 <p>Candidate cycle · {cycle.length} ordered transfers</p>
