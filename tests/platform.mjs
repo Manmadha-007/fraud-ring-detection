@@ -22,6 +22,8 @@ for (const value of ["", origin]) {
 }
 assert.deepEqual(readdirSync("test-results/web").sort(), ["assets", "index.html"]);
 assert.deepEqual(readdirSync("test-results/web/assets").sort(), [
+  "fraudshield.css",
+  "fraudshield.js",
   "status.js",
   "tokens.css",
   "workspace.css",

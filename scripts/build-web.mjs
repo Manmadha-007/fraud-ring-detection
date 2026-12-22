@@ -19,15 +19,23 @@ const target = process.argv.includes("--test")
 const html = readFileSync(source + "/index.html", "utf8");
 const policy =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src " + (origin ?? "'none'");
+const sockets = origin ? " " + origin.replace("https://", "wss://") : "";
 const config =
   '<meta http-equiv="Content-Security-Policy" content="' +
   policy +
+  sockets +
   '" />\n    ' +
   (preview
     ? '<meta name="ring-preview" content="offline" />'
     : '<meta name="ring-api" content="' + origin + '" />');
 mkdirSync(target + "/assets", { recursive: true });
-for (const asset of ["tokens.css", "workspace.css", "status.js"]) {
+for (const asset of [
+  "fraudshield.js",
+  "fraudshield.css",
+  "tokens.css",
+  "workspace.css",
+  "status.js",
+]) {
   copyFileSync(source + "/" + asset, target + "/assets/" + asset);
 }
 writeFileSync(target + "/index.html", html.replace("<head>", "<head>\n    " + config));

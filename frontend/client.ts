@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from "react";
+export type Transfer = {
+  id: string;
+  sender: string;
+  receiver: string | null;
+  amount_paise: number;
+  occurred_at: string;
+};
+export type Evidence = {
+  paths: Transfer[][];
+  cycles: Transfer[][];
+  candidates: string[][];
+  shared: { kind: string; reference: string }[];
+  truncated: boolean;
+};
+type Model = { provider: "mock" | "graphsage"; version: string };
+export type Attempt = {
+  id: string;
+  payment: { sender: string; receiver: string; amount_paise: number };
+  status: "pending" | "declined" | "settled" | "verification_required" | "held" | "failed";
+  assessment: null | {
+    model: Model;
+    priority: number;
+    reason: string;
+    decision: "allow" | "verify" | "hold";
+    evidence: Evidence;
+  };
+};
+export type State = {
+  revision: number;
+  admin: boolean;
+  active: string;
+  choices: string[];
+  policy: { hold: number; verify: number };
+  model: Model;
+  balances: Record<string, number>;
+  payments: Attempt[];
+  reviews: Record<string, { decision: { disposition: string }; recorded_at: string }>;
+};
+export type Element = {
+  id: string;
+  kind: string;
+  label?: string;
+  source?: string;
+  target?: string;
+  record: Record<string, unknown>;
+};
+export type Graph = { nodes: Element[]; edges: Element[]; evidence: Evidence };
+type Scores = { precision: number | null; recall: number | null; f1: number | null };
+export type Metrics =
+  | { status: "pending" }
+  | {
+      status: "ready";
+      model: Scores;
+      baseline: Scores;
+      split: string;
+      dataset: string;
+      accounts: number;
+    };
+export const origin =
+  document.querySelector<HTMLMetaElement>('meta[name="ring-api"]')?.content || "";
+let csrf = "",
+  bearer = "";
+export function signIn(token: string) {
+  bearer = "Bearer " + token.trim();
+}
+export async function api<T>(path: string, body?: unknown, view?: string): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (origin) headers.Authorization = bearer;
+  else if (path === "demo") headers["X-Demo"] = "local";
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    if (view) headers["X-View"] = view;
+    if (!origin) headers["X-CSRF-Token"] = csrf;
+  }
+  const r = await fetch(origin + "/v1/" + path, {
+    headers,
+    method: body === undefined ? "GET" : "POST",
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(90000),
+  });
+  const result = await r.json();
+  if (!r.ok)
+    throw Error(
+      typeof result.detail === "string"
+        ? result.detail
+        : "Request failed. Check the payment history before retrying.",
+    );
+  return result as T;
+}
+
+export function useWorkspace(inspect: boolean) {
+  const [state, setState] = useState<State>();
+  const [graph, setGraph] = useState<Graph>();
+  const [live, setLive] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [generation, restart] = useState(0);
+  const refresh = useRef(async () => {});
+  useEffect(() => {
+    let closed = false,
+      socket: WebSocket | undefined,
+      timer = 0,
+      sequence = 0;
+    const recover = (e: unknown) => {
+      if (closed) return;
+      setLive(false);
+      if (e) setError(String(e));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(connect, 3000);
+    };
+    const load = async () => {
+      const i = ++sequence;
+      const current = await api<State>("workspace");
+      const network = inspect && current.admin ? await api<Graph>("graph") : undefined;
+      if (closed || i !== sequence) return;
+      setState(current);
+      setGraph(network);
+    };
+    refresh.current = load;
+    async function connect() {
+      try {
+        if (!origin) csrf = (await api<{ csrf: string }>("demo")).csrf;
+        await load();
+        if (closed) return;
+        socket = new WebSocket((origin || location.origin).replace(/^http/, "ws") + "/v1/events");
+        socket.onopen = () => {
+          if (origin) socket?.send(bearer);
+          setLive(true);
+          setError("");
+          load().catch((e) => setError(String(e)));
+        };
+        socket.onmessage = () => load().catch((e) => setError(String(e)));
+        socket.onclose = () => recover(null);
+      } catch (e) {
+        recover(e);
+      }
+    }
+    connect();
+    return () => {
+      closed = true;
+      window.clearTimeout(timer);
+      socket?.close();
+    };
+  }, [inspect, generation]);
+  const run = async (path: string, body: unknown) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api(path, body, state?.active);
+      await refresh.current();
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { state, graph, live, error, setError, busy, run, retry: () => restart((n) => n + 1) };
+}
+export type Client = ReturnType<typeof useWorkspace> & { state: State };

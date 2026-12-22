@@ -10,14 +10,15 @@ from pathlib import Path
 from threading import Thread
 
 import uvicorn
+from fastapi import FastAPI
 from playwright.sync_api import Browser, Page, Request, Route, expect, sync_playwright
 
 from ring_review.app import app
 
 
 @contextmanager
-def local_server() -> Iterator[str]:
-    config = uvicorn.Config(app, log_level="error", access_log=False)
+def local_server(application: FastAPI = app) -> Iterator[str]:
+    config = uvicorn.Config(application, log_level="error", access_log=False)
     server = uvicorn.Server(config)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -53,6 +54,10 @@ class BrowserCheck(unittest.TestCase):
         expect(page.get_by_role("status")).to_contain_text("Connected")
         expect(page.get_by_role("status")).to_contain_text("No investigation is open")
         expect(page.get_by_text("Illustration", exact=True)).to_be_visible()
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("link", name="Payment User")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("link", name="Fraud Investigator")).to_be_focused()
         page.keyboard.press("Tab")
         expect(page.get_by_role("button", name="Check again")).to_be_focused()
         page.keyboard.press("Tab")
@@ -120,6 +125,58 @@ class BrowserCheck(unittest.TestCase):
             self.exercise(page, base)
         finally:
             page.close()
+
+    def test_payment_and_investigation(self) -> None:
+        from tempfile import TemporaryDirectory
+
+        from ring_review.app import create_app
+
+        with TemporaryDirectory() as folder, sync_playwright() as driver:
+            db = Path(folder) / "test.sqlite"
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                with local_server(create_app(None, None, database=db)) as base:
+                    ctx = browser.new_context()
+                    customer = ctx.new_page()
+                    customer.set_viewport_size({"width": 390, "height": 844})
+                    customer.goto(base)
+                    customer.get_by_role("link", name="Payment User").click()
+                    admin = ctx.new_page()
+                    admin.goto(base)
+                    admin.get_by_role("link", name="Fraud Investigator").click()
+                    expect(admin.get_by_text("● Live")).to_be_visible()
+                    admin.get_by_text("Scenario and risk settings").click()
+                    admin.get_by_label("Dataset").select_option("relay")
+                    expect(customer.locator(".source")).to_contain_text("relay")
+                    admin.get_by_label("Mock workflow").select_option("suspicious")
+                    admin.get_by_role("button", name="Apply settings").click()
+                    expect(customer.locator(".source")).to_contain_text("suspicious")
+                    customer.get_by_label("Amount in rupees").fill("12.50")
+                    customer.get_by_role("button", name="Send payment").click()
+                    expect(admin.locator("aside .pill")).to_have_text("verification required")
+                    choices = admin.get_by_label("Inspect a node or edge")
+                    choices.select_option("account:a")
+                    expect(admin.get_by_test_id("element")).to_contain_text("opened_at")
+                    customer.get_by_role("button", name="Verify payment").click()
+                    expect(admin.locator("aside .pill")).to_have_text("settled")
+                    choices.select_option("event:tx0")
+                    expect(admin.get_by_test_id("element")).to_contain_text("amount_paise")
+                    admin.get_by_role("button", name="Dismiss").click()
+                    expect(admin.locator("aside")).to_contain_text("Recorded · dismiss")
+                    for page in (admin, customer):
+                        self.assertTrue(
+                            page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        )
+                    admin.screenshot(path="test-results/investigation.png", full_page=True)
+                    customer.screenshot(path="test-results/payment.png", full_page=True)
+                    ctx.close()
+                with local_server(create_app(None, None, database=db)) as base:
+                    page = browser.new_page()
+                    page.goto(base + "/#/investigate")
+                    expect(page.locator("aside")).to_contain_text("Recorded · dismiss")
+                    page.close()
+            finally:
+                browser.close()
 
     def test_hosted_build(self) -> None:
         site = "https://test-ui.vercel.app"

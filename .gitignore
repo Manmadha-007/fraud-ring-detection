@@ -54,3 +54,6 @@ Thumbs.db
 web-dist/
 *.download
 *_Patterns.txt
+
+ring_review/web/fraudshield.js
+ring_review/web/fraudshield.css

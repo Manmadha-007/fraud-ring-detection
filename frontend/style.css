@@ -1,0 +1,405 @@
+#app,
+.launch {
+  font:
+    16px/1.48 "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  color: #163a3a;
+}
+#app *,
+.launch * {
+  box-sizing: border-box;
+}
+.shell,
+.launch {
+  --paper: #f5fbfa;
+  --text: #103734;
+  --panel: white;
+  --muted: #516966;
+  --accent: #056c61;
+  --rule: #cde1db;
+  color: var(--text);
+  background: var(--paper);
+  min-height: 100vh;
+}
+.shell.admin {
+  --paper: #091722;
+  --panel: #112533;
+  --text: #e4f4f3;
+  --muted: #9bb5c1;
+  --accent: #68e6c8;
+  --rule: #284151;
+  color-scheme: dark;
+}
+.shell :is(h1, h2, h3, p),
+.launch :is(h1, h2, p) {
+  color: inherit;
+  max-width: none;
+  margin: 0 0 12px;
+  letter-spacing: normal;
+  font-family: inherit;
+}
+.shell h1 {
+  font-size: clamp(25px, 4vw, 38px);
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+.shell h2 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.shell h3 {
+  font-size: 16px;
+  margin-top: 20px;
+}
+.shell small,
+.shell p,
+.shell .legend {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shell small {
+  margin-top: 5px;
+}
+.shell nav,
+.launch nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 32px);
+  padding: 18px 5%;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.shell a,
+.launch a {
+  text-decoration: none;
+  color: inherit;
+}
+.shell nav a:first-child,
+.launch nav b {
+  font-weight: 750;
+  margin-right: auto;
+  letter-spacing: -0.6px;
+  font-size: 21px;
+}
+.shell .content {
+  max-width: 1350px;
+  padding: 32px 4%;
+  margin: auto;
+}
+.shell.pay .content {
+  max-width: 540px;
+}
+.shell .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.shell .line > b {
+  color: var(--accent);
+  font-size: 14px;
+}
+.shell .panel,
+.shell.panel,
+.shell .balance,
+.shell .stats > div {
+  background: var(--panel);
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 17px;
+  border: 1px solid var(--rule);
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.shell label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0;
+  flex: 1;
+  min-width: 0;
+}
+.shell input,
+.shell select,
+.shell button {
+  color: var(--text);
+  font: inherit;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--paper);
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+.shell input,
+.shell select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.shell button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.shell button:hover,
+.shell button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.shell button.primary,
+.shell .balance {
+  background: #066a5f;
+  color: white;
+}
+.shell button.primary {
+  width: 100%;
+  font-size: 16px;
+  padding: 15px;
+}
+.shell button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.shell .balance strong {
+  display: block;
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+.shell .balance small {
+  color: #b4fff1;
+}
+.shell .balance label {
+  margin-bottom: 0;
+}
+.shell .stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.shell .stats strong {
+  font-size: 30px;
+}
+.shell .desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(310px, 1fr);
+  gap: 18px;
+}
+.shell .desk > * {
+  min-width: 0;
+}
+.shell .source {
+  margin-bottom: 24px;
+}
+.shell .tools {
+  display: flex;
+  gap: 6px;
+}
+.shell .canvas {
+  height: clamp(340px, 45vh, 570px);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  margin: 12px 0;
+  background: radial-gradient(#27404e 1px, transparent 1px) 0 0/19px 19px #0a1c29;
+}
+.shell .row {
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 0;
+  font-size: 15px;
+}
+.shell .scroll {
+  max-height: 440px;
+  overflow: auto;
+}
+.shell .pill {
+  font-size: 12px;
+  font-weight: 650;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: #ffe7b2;
+  color: #76470e;
+  text-transform: capitalize;
+}
+.shell .settled {
+  background: #cef6e8;
+  color: #075847;
+}
+.shell :is(.held, .declined, .failed),
+.shell [role="alert"] {
+  background: #ffe2dc;
+  color: #8a251a;
+}
+.shell [role="alert"] {
+  padding: 10px;
+}
+.shell details {
+  margin: 0 0 16px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.shell summary {
+  font:
+    600 16px "Segoe UI",
+    sans-serif;
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--accent);
+  display: list-item;
+}
+.shell .detail {
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 14px;
+  font:
+    14px/1.8 Consolas,
+    monospace;
+}
+.shell .detail div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.launch {
+  background: #edf6f2;
+  min-height: 84vh;
+  padding-bottom: 70px;
+}
+.launch nav {
+  color: #155c53;
+}
+.launch .intro {
+  max-width: 1010px;
+  margin: auto;
+  padding: clamp(30px, 7vw, 96px) 5% 24px;
+}
+.launch h1 {
+  font-size: clamp(39px, 7vw, 75px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+  max-width: 720px;
+}
+.launch p {
+  font-size: 17px;
+  color: #4d6963;
+}
+.launch .roles {
+  max-width: 1010px;
+  margin: auto;
+  padding: 0 5%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.launch .roles a {
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #cededb;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.launch .roles a:last-child {
+  background: #102938;
+  color: white;
+}
+.launch .roles a:last-child p {
+  color: #bfdbdf;
+}
+.launch .roles a:hover {
+  outline: 3px solid #119b87;
+  outline-offset: 2px;
+}
+.launch h2 {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.launch .roles b {
+  display: inline-block;
+  margin-top: auto;
+  background: #096d61;
+  color: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+}
+.launch .roles a:last-child b {
+  background: #89ebd3;
+  color: #103734;
+}
+.launch svg {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  width: 48px;
+  height: 48px;
+  color: #13ab91;
+  margin-bottom: 14px;
+}
+@media (max-width: 800px) {
+  .shell .desk,
+  .launch .roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shell .stats > div {
+    margin: 0;
+  }
+  .shell .stats {
+    margin-bottom: 14px;
+  }
+  .shell .content {
+    padding: 22px 12px;
+  }
+  .shell nav a:first-child {
+    font-size: 17px;
+  }
+  .shell nav {
+    padding: 15px 12px;
+  }
+  .launch .roles a {
+    padding: 23px;
+  }
+  .launch nav {
+    font-size: 12px;
+  }
+  .launch .intro {
+    padding-top: 35px;
+  }
+}
+
+html:has(meta[name="ring-preview"]) .launch {
+  display: none;
+}
+.launch {
+  min-height: 100vh;
+}
+.shell *:focus-visible,
+.launch a:focus-visible {
+  outline: 3px solid #16ae93;
+  outline-offset: 3px;
+}
+.shell .source {
+  font-family: Consolas, monospace;
+}
+.shell .wallet .line {
+  gap: 8px;
+}
+.shell .canvas {
+  position: relative;
+}

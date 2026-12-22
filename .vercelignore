@@ -30,3 +30,5 @@ test-results/**
 scripts/*.py
 analysis/**
 reports/**
+
+.local/**

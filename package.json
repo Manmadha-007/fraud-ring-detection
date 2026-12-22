@@ -10,21 +10,34 @@
     "prepare:synthetic": "python -m scripts.prepare_synthetic",
     "verify:data": "python -m scripts.verify_datasets",
     "audit:data": "python scripts/audit_ibm.py",
+    "bundle": "esbuild frontend/main.tsx --bundle --minify --legal-comments=inline --outfile=ring_review/web/fraudshield.js",
+    "prebuild:web": "npm run bundle",
+    "prestart": "npm run bundle",
+    "prebuild": "npm run bundle",
+    "pretest:platform": "npm run bundle",
     "build:web": "node scripts/build-web.mjs",
     "test:platform": "node tests/platform.mjs",
     "build": "python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist .",
     "start": "python -m ring_review",
     "lint": "python -m ruff check . && node --check ring_review/web/status.js",
     "typecheck": "python -m mypy && tsc -p tsconfig.json",
-    "format": "python -m ruff format . && prettier --write ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
-    "format:check": "python -m ruff format --check . && prettier --check ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
+    "format": "python -m ruff format . && prettier --write frontend ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
+    "format:check": "python -m ruff format --check . && prettier --check frontend ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
     "test": "python -m pytest -q tests scripts && python analysis/eda/checks.py AggregateChecks",
     "test:browser": "npm run test:platform && python -m tests.browser",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
     "prettier": "3.8.3",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "cytoscape": "3.35.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
