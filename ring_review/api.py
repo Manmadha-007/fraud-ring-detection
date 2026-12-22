@@ -1,16 +1,21 @@
-"""Loopback-only demo API. Hosted writes require separate membership and RLS policies."""
+"""Persistent local or authenticated hosted synthetic workspaces."""
 
 import asyncio
 import os
 import secrets
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import Field, ValidationError
 from starlette.websockets import WebSocketDisconnect
 
 from ring_review.demo import scenario
+from ring_review.inspection import network
+from ring_review.metrics import metrics
 from ring_review.model import GraphSAGEProvider, Loader, MockModelProvider, ModelProvider
 from ring_review.payments import (
     Attempt,
@@ -23,6 +28,8 @@ from ring_review.payments import (
     Review,
 )
 from ring_review.scenarios.records import Snapshot
+from ring_review.session import identity
+from ring_review.storage import Book, Store, Workspace, balances
 
 
 class Verification(Input):
@@ -38,141 +45,328 @@ def configured_model(loader: Loader | None) -> ModelProvider:
     raise ValueError("Unknown RING_MODEL")
 
 
-def attach(app: FastAPI, hosted: bool, loader: Loader | None) -> None:
+class Settings(Input):
+    policy: Policy
+    mock: Literal["normal", "suspicious", "critical"] | None = None
+
+
+class Selection(Input):
+    name: str = Field(pattern="^[a-zA-Z0-9_-]{1,32}$")
+
+
+@dataclass
+class Context:
+    uid: str
+    auth: str
+    admin: bool
+    revision: int
+    state: Workspace
+    ledger: Ledger
+
+    def require_admin(self) -> None:
+        if not self.admin:
+            raise HTTPException(403, "Investigator access required")
+
+
+def attach(
+    app: FastAPI, hosted: bool, loader: Loader | None, path: Path | None, origin: str | None
+) -> None:
     model = configured_model(loader)
-    ledger = Ledger(
-        scenario("empty" if hosted else os.getenv("RING_VIEW", "empty")),
-        model,
-        Policy(
-            verify=int(os.getenv("RING_VERIFY", "50")), hold=int(os.getenv("RING_HOLD", "85"))
-        ),
-    )
+    prediction = "idle"
 
     @app.get("/v1/model")
     async def status() -> dict[str, object]:
-        return {**model.info.model_dump(), "available": True, "prediction": ledger.prediction}
+        return {**model.info.model_dump(), "available": True, "prediction": prediction}
 
-    if hosted:
+    if hosted and not os.getenv("RING_STORAGE_PROOF"):
         return
-
-    session = secrets.token_urlsafe()
+    store = Store(path, hosted)
+    cookie = secrets.token_urlsafe()
     csrf = secrets.token_urlsafe()
-    listeners: set[asyncio.Queue[dict[str, str]]] = set()
+    listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
+    local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
-    def publish(kind: str, key: str, state: str) -> None:
-        for queue in listeners:
+    def publish(ctx: Context, kind: str, key: str, state: str) -> None:
+        for queue, owner in listeners.items():
+            if owner != ctx.uid:
+                continue
             if queue.full():
                 queue.get_nowait()
             queue.put_nowait({"event": kind, "id": key, "status": state})
 
-    @app.get("/v1/demo")
-    async def demo(request: Request, response: Response) -> dict[str, str]:
-        if request.headers.get("x-demo") != "local":
-            raise HTTPException(403, "Local demo header required")
-        response.set_cookie("ring_demo", session, httponly=True, samesite="strict", path="/v1")
-        return {"csrf": csrf, "role": "simulated-investigator"}
+    if not hosted:
 
-    async def authorize(request: Request) -> None:
-        if request.cookies.get("ring_demo") != session:
-            raise HTTPException(401, "Start a local demo session")
+        @app.get("/v1/demo")
+        async def demo(request: Request, response: Response) -> dict[str, str]:
+            if request.headers.get("x-demo") != "local":
+                raise HTTPException(403, "Local demo header required")
+            response.set_cookie(
+                "ring_demo", cookie, httponly=True, samesite="strict", path="/v1"
+            )
+            return {
+                "csrf": csrf,
+                "role": "simulated-investigator" if local_admin else "payment",
+            }
+
+    async def access(request: Request) -> Context:
+        auth = request.headers.get("authorization", "")
+        if hosted:
+            uid, actor = await identity(auth)
+            admin = actor.role == "investigator"
+        else:
+            if request.cookies.get("ring_demo") != cookie:
+                raise HTTPException(401, "Start a local demo session")
+            uid, admin = "local", local_admin
         if request.method == "POST":
-            if (
-                request.headers.get("origin") != "http://" + request.headers["host"]
-                or request.headers.get("x-csrf-token") != csrf
+            expected = origin if hosted else "http://" + request.headers["host"]
+            if request.headers.get("origin") != expected or (
+                not hosted and request.headers.get("x-csrf-token") != csrf
             ):
                 raise HTTPException(403, "Invalid origin or session")
             if request.headers.get("content-type", "").split(";")[0] != "application/json":
                 raise HTTPException(415, "JSON required")
+        revision, state = await store.load(auth, model)
+        if (
+            request.method == "POST"
+            and request.headers.get("x-view", state.active) != state.active
+        ):
+            raise Conflict
+        return Context(uid, auth, admin, revision, state, state.open(model))
+
+    async def save(ctx: Context, admin: bool = False) -> None:
+        if admin:
+            ctx.require_admin()
+        await store.save(ctx.auth, ctx.revision, ctx.state, admin)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> JSONResponse:
-        return JSONResponse({"detail": "Invalid demo request"}, status_code=422)
+        return JSONResponse({"detail": "Invalid demo request"}, 422)
 
     @app.exception_handler(Conflict)
     async def conflict(request: Request, error: Conflict) -> JSONResponse:
-        return JSONResponse({"detail": "Duplicate, invalid transition or demo full"}, 409)
+        return JSONResponse(
+            {"detail": "State changed or request conflict. Refresh and retry."}, 409
+        )
 
-    router = APIRouter(prefix="/v1", dependencies=[Depends(authorize)])
+    router = APIRouter(prefix="/v1")
 
     @router.get("/ledger")
-    async def history() -> Snapshot:
-        return ledger.view
+    async def history(ctx: Annotated[Context, Depends(access)]) -> Snapshot:
+        return ctx.ledger.view
+
+    @router.get("/workspace")
+    async def workspace(ctx: Annotated[Context, Depends(access)]) -> dict[str, Any]:
+        s = ctx.state
+        choices = list(dict.fromkeys([*s.books, "empty", "relay"]))
+        if not hosted:
+            for name in ("empty", "mixed", "settlement-only"):
+                if name not in choices and (
+                    name == "empty"
+                    or Path(f"data/relay-v1/observed/teaching/{name}.json").exists()
+                ):
+                    choices.append(name)
+        return {
+            "admin": ctx.admin,
+            "active": s.active,
+            "choices": choices,
+            "model": ctx.ledger.model.info,
+            "policy": s.policy,
+            "balances": balances(ctx.ledger),
+            "payments": list(reversed(ctx.ledger.attempts.values())),
+            "reviews": ctx.ledger.reviews if ctx.admin else {},
+            "revision": ctx.revision,
+        }
 
     @router.get("/payments/{key}")
-    async def lookup(key: str) -> Attempt:
-        if key not in ledger.attempts:
+    async def lookup(key: str, ctx: Annotated[Context, Depends(access)]) -> Attempt:
+        if key not in ctx.ledger.attempts:
             raise HTTPException(404, "Unknown payment")
-        return ledger.attempts[key]
+        return ctx.ledger.attempts[key]
 
     @router.post("/payments")
-    async def initiate(payment: RequestPayment) -> Attempt:
+    async def initiate(
+        payment: RequestPayment, ctx: Annotated[Context, Depends(access)]
+    ) -> Attempt:
+        nonlocal prediction
+        ledger = ctx.ledger
         fresh = payment.request_id not in ledger.requests
+        if fresh and balances(ledger).get(payment.sender, 0) < payment.amount_paise:
+            raise HTTPException(422, "Invalid account or insufficient demo funds")
         try:
             item = ledger.initiate(payment)
         except ValueError:
             raise HTTPException(422, "Invalid endpoints") from None
         if fresh:
-            publish("payment", item.id, item.status)
+            ctx.state.capture(ledger)
+            await save(ctx)
+            prediction = ledger.prediction
+            publish(ctx, "payment", item.id, item.status)
             if item.id in ledger.alerts():
-                publish("alert", item.id, "open")
+                publish(ctx, "alert", item.id, "open")
         if item.status == "failed":
             raise HTTPException(503, {"message": "Inference failed", "id": item.id})
         return item
 
     @router.post("/payments/{key}/verify")
-    async def verify(key: str, verification: Verification) -> Attempt:
-        await lookup(key)
-        item = ledger.verify(key, verification.approve)
-        publish("payment", key, item.status)
+    async def verify(
+        key: str, verification: Verification, ctx: Annotated[Context, Depends(access)]
+    ) -> Attempt:
+        prior = await lookup(key, ctx)
+        if (
+            verification.approve
+            and balances(ctx.ledger)[prior.payment.sender] < prior.payment.amount_paise
+        ):
+            raise HTTPException(422, "Insufficient demo funds")
+        item = ctx.ledger.verify(key, verification.approve)
+        ctx.state.capture(ctx.ledger)
+        await save(ctx)
+        publish(ctx, "payment", key, item.status)
         return item
 
     @router.get("/alerts")
-    async def alerts() -> list[str]:
-        return ledger.alerts()
+    async def alerts(ctx: Annotated[Context, Depends(access)]) -> list[str]:
+        ctx.require_admin()
+        return ctx.ledger.alerts()
 
     @router.get("/alerts/{key}/evidence")
-    async def evidence(key: str) -> Attempt:
-        if key not in ledger.alerts():
+    async def evidence(key: str, ctx: Annotated[Context, Depends(access)]) -> Attempt:
+        if key not in await alerts(ctx):
             raise HTTPException(404, "Unknown alert")
-        return await lookup(key)
+        return await lookup(key, ctx)
 
     @router.post("/alerts/{key}/decisions")
-    async def decide(key: str, decision: Decision) -> Review:
-        await evidence(key)
-        fresh = key not in ledger.reviews
-        result = ledger.review(key, decision)
+    async def decide(
+        key: str, decision: Decision, ctx: Annotated[Context, Depends(access)]
+    ) -> Review:
+        await evidence(key, ctx)
+        fresh = key not in ctx.ledger.reviews
+        result = ctx.ledger.review(
+            key, decision, ctx.uid if hosted else "simulated-investigator"
+        )
         if fresh:
-            publish("review", key, decision.disposition)
+            ctx.state.capture(ctx.ledger)
+            await save(ctx, True)
+            publish(ctx, "review", key, decision.disposition)
         return result
 
     @router.get("/alerts/{key}/history")
-    async def reviews(key: str) -> list[Review]:
-        await evidence(key)
-        return [ledger.reviews[key]] if key in ledger.reviews else []
+    async def reviews(key: str, ctx: Annotated[Context, Depends(access)]) -> list[Review]:
+        await evidence(key, ctx)
+        return [ctx.ledger.reviews[key]] if key in ctx.ledger.reviews else []
+
+    @router.get("/graph")
+    async def graph(
+        ctx: Annotated[Context, Depends(access)], account: str | None = None
+    ) -> dict[str, Any]:
+        ctx.require_admin()
+        return network(ctx.ledger, account)
+
+    @router.get("/graph/{collection}")
+    async def detail(
+        collection: Literal["nodes", "edges"],
+        key: str,
+        ctx: Annotated[Context, Depends(access)],
+    ) -> dict[str, Any]:
+        data = await graph(ctx)
+        for entry in data[collection]:
+            if entry["id"] == key:
+                return dict(entry)
+        raise HTTPException(404, "Unknown graph element")
+
+    @router.post("/settings")
+    async def settings(body: Settings, ctx: Annotated[Context, Depends(access)]) -> Policy:
+        ctx.require_admin()
+        if body.mock:
+            if not isinstance(model, MockModelProvider):
+                raise Conflict
+            ctx.state.mock = body.mock
+        ctx.state.policy = body.policy
+        await save(ctx, True)
+        publish(ctx, "settings", ctx.state.active, "updated")
+        return body.policy
+
+    @router.post("/scenarios/select")
+    async def select(body: Selection, ctx: Annotated[Context, Depends(access)]) -> str:
+        ctx.require_admin()
+        if body.name not in ctx.state.books:
+            if hosted and body.name not in {"relay", "empty"}:
+                raise HTTPException(404, "Unknown scenario")
+            try:
+                ctx.state.books[body.name] = Book(view=scenario(body.name))
+            except (RuntimeError, ValueError):
+                raise HTTPException(404, "Unknown scenario") from None
+        ctx.state.active = body.name
+        await save(ctx, True)
+        publish(ctx, "scenario", body.name, "selected")
+        return body.name
+
+    @router.post("/scenarios/upload")
+    async def upload(
+        name: str, request: Request, ctx: Annotated[Context, Depends(access)]
+    ) -> str:
+        ctx.require_admin()
+        try:
+            selection = Selection(name=name)
+            view = Snapshot.model_validate_json(await request.body())
+        except ValidationError:
+            raise HTTPException(422, "Expected a synthetic Snapshot v1") from None
+        if (
+            not 2 <= len(view.accounts) <= 100
+            or len(view.payments) + len(view.associations) > 300
+        ):
+            raise HTTPException(422, "Expected 2-100 accounts and at most 300 observations")
+        if (
+            name in {"mixed", "settlement-only", "empty", "relay", *ctx.state.books}
+            or len(ctx.state.books) >= 8
+        ):
+            raise Conflict
+        ctx.state.books[name] = Book(view=view)
+        return await select(selection, ctx)
+
+    @router.get("/metrics")
+    async def evaluation(
+        ctx: Annotated[Context, Depends(access)], threshold: int = 50
+    ) -> dict[str, Any]:
+        ctx.require_admin()
+        return metrics(ctx.ledger.model.info, threshold)
 
     app.include_router(router)
 
     @app.websocket("/v1/events")
     async def events(socket: WebSocket) -> None:
+        expected = origin if hosted else "http://" + socket.headers["host"]
         if (
-            socket.cookies.get("ring_demo") != session
-            or socket.headers.get("origin") != "http://" + socket.headers["host"]
+            socket.headers.get("origin") != expected
             or len(listeners) >= 16
+            or (not hosted and socket.cookies.get("ring_demo") != cookie)
         ):
             await socket.close(code=1008)
             return
+        await socket.accept()
+        uid = "local"
+        if hosted:
+            try:
+                token = await asyncio.wait_for(socket.receive_text(), 5)
+                uid, _ = await identity(token)
+            except (HTTPException, TimeoutError, WebSocketDisconnect):
+                await socket.close(code=1008)
+                return
         queue: asyncio.Queue[dict[str, str]] = asyncio.Queue(maxsize=32)
 
         async def forward() -> None:
             try:
                 while True:
-                    await socket.send_json(await queue.get())
+                    message = await queue.get()
+                    if hosted:
+                        await identity(token)
+                    await socket.send_json(message)
+            except HTTPException:
+                await socket.close(code=1008)
             except WebSocketDisconnect:
                 return
 
-        listeners.add(queue)
+        listeners[queue] = uid
         try:
-            await socket.accept()
             async with asyncio.TaskGroup() as tasks:
                 sender = tasks.create_task(forward())
                 try:
@@ -181,4 +375,4 @@ def attach(app: FastAPI, hosted: bool, loader: Loader | None) -> None:
                 finally:
                     sender.cancel()
         finally:
-            listeners.discard(queue)
+            listeners.pop(queue, None)

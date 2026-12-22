@@ -28,12 +28,11 @@ POLICY = (
 
 class ResponsePolicy(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if request.method == "POST" and request.url.path.startswith(
-            ("/v1/payments", "/v1/alerts")
-        ):
+        if request.method == "POST":
+            limit = 256000 if request.url.path == "/v1/scenarios/upload" else 4096
             length = request.headers.get("content-length", "")
-            if not length.isdecimal() or len(length) > 4 or int(length) > 4096:
-                return JSONResponse({"detail": "Expected at most 4096 bytes"}, 413)
+            if not length.isdecimal() or len(length) > 6 or int(length) > limit:
+                return JSONResponse({"detail": f"Expected at most {limit} bytes"}, 413)
         response = await call_next(request)
         response.headers.update(
             {
@@ -70,8 +69,8 @@ def configure_web_origin(application: FastAPI, origin: str | None) -> None:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[origin],
-        allow_methods=["GET"],
-        allow_headers=["Authorization"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type", "X-View"],
     )
 
 
@@ -85,10 +84,14 @@ def health() -> Health:
 
 
 def create_app(
-    hostname: str | None, origin: str | None, *, loader: Loader | None = None
+    hostname: str | None,
+    origin: str | None,
+    *,
+    loader: Loader | None = None,
+    database: Path | None = None,
 ) -> FastAPI:
     application = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    attach(application, hostname is not None, loader)
+    attach(application, hostname is not None, loader, database, origin)
     application.get("/v1/health")(health)
     if hostname is None:
         application.mount("/assets", StaticFiles(directory=WEB), name="assets")
@@ -101,4 +104,8 @@ def create_app(
     return application
 
 
-app = create_app(os.getenv("RENDER_EXTERNAL_HOSTNAME"), os.getenv("RING_WEB_ORIGIN"))
+app = create_app(
+    os.getenv("RENDER_EXTERNAL_HOSTNAME"),
+    os.getenv("RING_WEB_ORIGIN"),
+    database=Path(os.getenv("RING_DB", ".local/fraudshield.sqlite3")),
+)
