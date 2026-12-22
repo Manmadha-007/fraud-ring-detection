@@ -158,3 +158,13 @@ At default thresholds, the normal mock gives both accounts 10/100. The recipient
 Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.
 
 The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Cyan X identifies the replay payer. The recipient halo and dashed line show the payment state separately. Amber means pending, red with a bar requires verification and red with a square means held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
+
+### Demonstrate the paired wallets
+
+Open **Payment User** on a desktop and keep **Fraud Investigator** visible in a second window. The two phones share the same synthetic workspace. Change the sender or recipient and expand a recent activity row on either phone for its reference and assessment. On narrower displays the phones stack.
+
+- In the empty dataset with the normal mock and default thresholds, send ₹300. The green payment reaches the receiver after settlement. Watch both balances and the receipt update together.
+- Start a historical replay with the normal mock and send the suggested ₹300. The amber checkpoint waits for the sender to verify or decline. Check the historical evidence in the investigator window.
+- Choose the critical mock in the investigator settings, then start a new replay and send again. A red lock stops the attempt and neither balance changes.
+
+The amount and animation follow the individual request ID. Retrying an unchanged failed request reuses its ID. Reduced motion skips travel. The simulation uses no real payment rails.

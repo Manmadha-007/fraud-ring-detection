@@ -139,6 +139,53 @@ class BrowserCheck(unittest.TestCase):
         finally:
             page.close()
 
+    def test_dual_wallet(self) -> None:
+        from ring_review.app import create_app
+
+        with local_server(create_app(None, None)) as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 720})
+                errors: list[str] = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.goto(base + "/#/pay")
+                sender = page.locator(".Sender .funds strong")
+                receiver = page.locator(".Receiver .funds strong")
+                notice = page.locator(".incoming")
+                expect(sender).to_have_text("₹10,000.00")
+                expect(receiver).to_have_text("₹10,000.00")
+                expect(page.locator(".wire")).to_have_count(0)
+                page.get_by_label("Recipient", exact=True).select_option("c")
+                expect(page.locator(".Receiver .profile")).to_contain_text("Account C")
+                self.assertTrue(
+                    page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+                )
+                amount = page.get_by_label("Amount in rupees")
+                amount.fill("300")
+                send = page.get_by_role("button", name="Send payment")
+                send.evaluate("button => { button.click(); button.click() }")
+                expect(page.locator(".corridor")).to_have_attribute("data-phase", "pending")
+                expect(receiver).to_have_text("₹10,000.00")
+                expect(notice).to_contain_text("Payment received")
+                expect(receiver).to_have_text("₹10,300.00")
+                expect(sender).to_have_text("₹9,700.00")
+                expect(page.locator(".Receiver .entry")).to_have_count(1)
+                expect(page.locator(".Sender .entry")).to_have_count(1)
+                page.locator(".Receiver summary").click()
+                expect(page.locator(".Receiver details")).to_contain_text("mock")
+                page.screenshot(path="test-results/dual-allow.png")
+                page.emulate_media(reduced_motion="reduce")
+                page.set_viewport_size({"width": 320, "height": 720})
+                amount.fill("1.25")
+                send.click()
+                expect(receiver).to_have_text("₹10,301.25")
+                self.assertTrue(
+                    page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                )
+                self.assertEqual(errors, [])
+            finally:
+                browser.close()
+
     def test_payment_and_investigation(self) -> None:
         from tempfile import TemporaryDirectory
 
@@ -227,6 +274,11 @@ class BrowserCheck(unittest.TestCase):
                         "Historical cycle"
                     )
                     expect(wallet.get_by_role("button", name="Verify payment")).to_be_visible()
+                    incoming = wallet.locator(".incoming")
+                    credit = wallet.locator(".Receiver .funds strong")
+                    expect(incoming).to_contain_text("Awaiting verification")
+                    expect(credit).to_have_text("₹10,000.00")
+                    expect(wallet.locator(".parcel.deliver")).to_have_count(0)
                     dashboard.screenshot(path="test-results/recipient.png")
                     dashboard.get_by_role("button", name="Isolate cycle").click()
                     dashboard.get_by_role("button", name="Show neighborhood").click()
@@ -244,6 +296,9 @@ class BrowserCheck(unittest.TestCase):
                     self.assertEqual(
                         len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 12
                     )
+                    expect(incoming).to_contain_text("Payment received")
+                    expect(credit).to_have_text("₹10,300.00")
+                    wallet.set_viewport_size({"width": 1366, "height": 768})
                     wallet.get_by_role("button", name="New replay").click()
                     expect(banner).to_contain_text("Historical")
                     dashboard.get_by_text("Scenario and risk settings").click()
@@ -253,6 +308,11 @@ class BrowserCheck(unittest.TestCase):
                     wallet.get_by_role("button", name="Send payment").click()
                     expect(banner).to_have_attribute("data-phase", "held")
                     expect(wallet.get_by_text("Held for review.", exact=False)).to_be_visible()
+                    expect(incoming).to_contain_text("Payment held")
+                    expect(credit).to_have_text("₹10,000.00")
+                    expect(wallet.locator(".Sender .funds strong")).to_have_text("₹10,000.00")
+                    expect(wallet.locator(".parcel.deliver")).to_have_count(0)
+                    wallet.screenshot(path="test-results/dual-hold.png")
                     self.assertEqual(
                         len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 11
                     )

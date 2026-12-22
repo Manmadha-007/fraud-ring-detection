@@ -1,5 +1,6 @@
 import "./style.css";
-import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { Wallet } from "./Wallet";
+import { createContext, useContext, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   origin,
@@ -49,147 +50,6 @@ function Row({ item }: { item: Attempt }) {
     </div>
   );
 }
-function Wallet({ client: c }: { client: Client }) {
-  const { balances, payments, replay } = c.state;
-  const name = useName();
-  const accounts = Object.keys(balances);
-  const [from, setFrom] = useState(replay?.payer ?? accounts[0]!);
-  const [to, setTo] = useState(replay?.recipient ?? accounts[1]!);
-  const [value, set] = useState(replay ? "300" : "");
-  const key = useRef("");
-  const latestCard = useRef<HTMLElement>(null);
-  const latestStatus = payments[0]?.status;
-  useEffect(() => {
-    if (latestStatus && latestStatus !== "pending")
-      latestCard.current?.scrollIntoView({ block: "nearest" });
-  }, [latestStatus, payments[0]?.id]);
-  function edit(v: string) {
-    key.current = "";
-    set(v);
-  }
-  const history = payments.filter((i) => [i.payment.sender, i.payment.receiver].includes(from));
-  return (
-    <div className="wallet">
-      <ReplayAction client={c} />
-      <div className="balance">
-        <small>Simulated balance</small>
-        <strong>{money(balances[from] ?? 0)}</strong>
-        <label>
-          From account
-          <select
-            value={from}
-            onChange={(e) => {
-              const id = e.target.value;
-              setFrom(id);
-              if (id === to) setTo(from);
-              edit("");
-            }}
-          >
-            {accounts.map((a) => (
-              <option key={a} value={a}>
-                {name(a)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <form
-        className="panel"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          key.current ||= crypto.randomUUID();
-          const ok = await c.run("payments", {
-            request_id: key.current,
-            sender: from,
-            receiver: to,
-            amount_paise: Math.round(Number(value) * 100),
-          });
-          if (ok) edit("");
-        }}
-      >
-        <h2>Send a payment</h2>
-        <label>
-          Recipient
-          <select
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              key.current = "";
-            }}
-          >
-            {accounts
-              .filter((a) => a !== from)
-              .map((a) => (
-                <option key={a} value={a}>
-                  {name(a)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Amount in rupees
-          <input
-            inputMode="decimal"
-            type="number"
-            required
-            min=".01"
-            step=".01"
-            placeholder="0.00"
-            value={value}
-            onChange={(e) => edit(e.target.value)}
-          />
-        </label>
-        <button className="primary" disabled={c.busy}>
-          {c.busy ? "Processing…" : "Send payment →"}
-        </button>
-        <small>Synthetic INR only. No funds leave this demo.</small>
-      </form>
-      <div aria-live="polite">
-        {history[0]?.status === "pending" && (
-          <div className="pendingNote">Checking the recipient’s historical transfers…</div>
-        )}
-        {history[0]?.status === "verification_required" && (
-          <p>Additional verification requested. No funds have moved.</p>
-        )}
-      </div>
-      <h2>Activity · {history.length}</h2>
-      {!history.length && <p>No payments for this account yet.</p>}
-      <div aria-live="polite">
-        {history.map((i) => (
-          <article className="panel" key={i.id} ref={i.id === payments[0]?.id ? latestCard : null}>
-            <Row item={i} />
-            {i.status === "pending" && !c.busy && (
-              <button onClick={() => c.run("payments", i.payment)}>Resume pending check</button>
-            )}
-            {i.assessment && (
-              <p>
-                {i.assessment.model.provider} · {i.assessment.decision} · {i.assessment.reason}
-              </p>
-            )}
-            {i.status === "held" && <b>Held for review. No money moved.</b>}
-            {i.status === "verification_required" && from === i.payment.sender && (
-              <>
-                <p>Recognize this demo payment? Verify only if you intended to send it.</p>
-                <div className="line">
-                  {[true, false].map((approve) => (
-                    <button
-                      key={String(approve)}
-                      disabled={c.busy}
-                      onClick={() => c.run("payments/" + i.id + "/verify", { approve })}
-                    >
-                      {approve ? "Verify payment" : "Decline"}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function Controls({ client: c }: { client: Client }) {
   const s = c.state;
   return (
@@ -525,6 +385,8 @@ function Workspace({ route }: { route: string }) {
       <div className={pay ? "pay shell" : "admin shell"}>
         <nav>
           <a href="/">◈ FraudShield</a>
+          {pay && <b className="connection">{c.live ? "● Live" : "Connecting…"}</b>}
+          {pay && s && <ReplayAction client={{ ...c, state: s }} />}
           <a href={pay ? "#/investigate" : "#/pay"}>{pay ? "Investigator" : "Payments"}</a>
           {!pay && (
             <a href={evaluation ? "#/investigate" : "#/evaluation"}>
@@ -533,10 +395,12 @@ function Workspace({ route }: { route: string }) {
           )}
         </nav>
         <div className="content">
-          <div className="line">
-            <h1>{pay ? "Your wallet" : evaluation ? "Evaluation" : "Investigation"}</h1>
-            <b>{c.live ? "● Live" : "Connecting…"}</b>
-          </div>
+          {!pay && (
+            <div className="line">
+              <h1>{evaluation ? "Evaluation" : "Investigation"}</h1>
+              <b>{c.live ? "● Live" : "Connecting…"}</b>
+            </div>
+          )}
           {s && (
             <p className="source">
               Synthetic · {s.replay?.source ?? s.active}　/　
