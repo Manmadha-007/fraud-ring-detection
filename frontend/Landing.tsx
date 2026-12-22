@@ -1,5 +1,5 @@
 import { Thread } from "./Thread";
-import { Globe } from "./Globe";
+
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import "./landing.css";
 // Five settled transfers in the World 038 teaching example.
@@ -34,7 +34,6 @@ const arrows = {
   out: "M5 19L19 5M5 5H19V19",
   right: "M3 12H21M13 4L21 12L13 20",
   back: "M4 8H13A6 6 0 0 1 13 20H9 M9 3L4 8L9 13",
-  down: "M12 3V21M4 13L12 21L20 13",
 };
 function Arrow({ direction }: { direction: keyof typeof arrows }) {
   return (
@@ -100,7 +99,7 @@ const thread = Array.from({ length: 32 }, (_, i) => {
   );
 });
 function Loop({
-  step,
+  step: selected,
   choose,
   history,
 }: {
@@ -108,11 +107,13 @@ function Loop({
   choose: (i: number) => void;
   history: boolean;
 }) {
+  const [preview, setPreview] = useState<number | null>(null);
+  const step = preview ?? selected;
   const transfer = transfers[step]!;
   return (
     <div className="loop" data-history={history}>
       <svg viewBox="0 0 600 600" aria-hidden="true" fill="none">
-        <g stroke="currentColor" strokeWidth="1.15">
+        <g className="strands" stroke="currentColor" strokeWidth="1.15">
           {thread}
         </g>
         <g className="echo" stroke="currentColor" strokeDasharray="2 6">
@@ -143,7 +144,14 @@ function Loop({
         <button
           key={row.from}
           aria-label={"Show transfer from " + row.from}
-          aria-pressed={i === step}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") setPreview(i);
+          }}
+          onPointerLeave={() => setPreview(null)}
+          onFocus={() => setPreview(i)}
+          onBlur={() => setPreview(null)}
+          aria-pressed={i === selected}
+          data-current={i === step}
           onClick={() => choose(i)}
         >
           {row.from}
@@ -189,16 +197,33 @@ function Desks() {
                   x = 180 + r * Math.sin(a),
                   y = 118 + r * 0.63 * Math.cos(a);
                 return (
-                  <g key={i}>
+                  <g key={i} style={{ animationDelay: (i % 7) * 38 + "ms" }}>
                     <path
                       d={"M180 118Q" + (x - 28) + " 110 " + x + " " + y}
                       fill="none"
                       stroke="currentColor"
                     />
+                    <path
+                      className="signalPath"
+                      d={"M180 118Q" + (x - 28) + " 110 " + x + " " + y}
+                      pathLength="1"
+                      fill="none"
+                      stroke="white"
+                      strokeWidth="2"
+                    />
                     <circle cx={x} cy={y} r={i % 3 ? 4 : 9} />
                   </g>
                 );
               })}
+              <circle
+                className="pulse"
+                cx="180"
+                cy="118"
+                r="32"
+                stroke="currentColor"
+                strokeWidth="2"
+                fill="none"
+              />
               <circle cx="180" cy="118" r="32" fill="#55f58a" />
               <circle cx="180" cy="118" r="21" fill="#090b09" />
             </svg>
@@ -210,7 +235,7 @@ function Desks() {
           <Arrow direction="out" />
           <div className="art" aria-hidden="true">
             <div className="sheet">
-              <b>World 038</b>
+              <b>Transfer ledger</b>
               {transfers.slice(0, 4).map((t) => (
                 <span key={t.time}>
                   {t.time}　{t.from}
@@ -224,6 +249,34 @@ function Desks() {
     </section>
   );
 }
+function Wordmark() {
+  const word = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const node = word.current!;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.intersectionRatio >= 0.14) node.classList.add("revealed");
+        else if (!entry.isIntersecting) node.classList.remove("revealed");
+      },
+      { threshold: [0, 0.14] },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <a className="word" href="#top" ref={word} aria-label="Threadturn, back to top">
+      <Mark plain />
+      <span aria-hidden="true">
+        {"threadturn".split("").map((char, i) => (
+          <span key={i} style={{ transitionDelay: (i + 1) * 46 + "ms" }}>
+            {char}
+          </span>
+        ))}
+      </span>
+    </a>
+  );
+}
 export function Landing() {
   useEffect(() => {
     const previous = document.title;
@@ -232,33 +285,40 @@ export function Landing() {
       document.title = previous;
     };
   }, []);
-  const [globe, setGlobe] = useState(false);
+
   const [history, showHistory] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState(4);
-  const [playing, setPlaying] = useState(false);
-  const current = transfers[step]!;
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(
+    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [visible, setVisible] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const visual = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const respectMotion = () => {
+      if (motion.matches) setPlaying(false);
+    };
+    let onScreen = true;
+    const update = () => setVisible(onScreen && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = !!entry?.isIntersecting;
+      update();
+    });
+    observer.observe(visual.current!);
+    document.addEventListener("visibilitychange", update);
+    motion.addEventListener("change", respectMotion);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      motion.removeEventListener("change", respectMotion);
+    };
+  }, []);
   function select(i: number) {
     setPlaying(false);
     setStep(i);
   }
-  function toggle() {
-    if (step === 4) setStep(0);
-    setPlaying(!playing);
-  }
-  useEffect(() => {
-    if (!playing) return;
-    const stop = () => setPlaying(false);
-    const timer = setTimeout(() => {
-      setStep(step + 1);
-      if (step === 3) stop();
-    }, 2450);
-    document.addEventListener("visibilitychange", stop);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", stop);
-    };
-  }, [playing, step]);
   function navigate(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target as Element).closest("a");
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -296,7 +356,7 @@ export function Landing() {
             aria-label="Open menu"
             aria-haspopup="dialog"
             onClick={() => {
-              setPlaying(false);
+              setMenuOpen(true);
               menu.current?.showModal();
             }}
           >
@@ -305,7 +365,7 @@ export function Landing() {
           </button>
         </div>
       </header>
-      <dialog ref={menu} id="menu" aria-label="Navigation">
+      <dialog onClose={() => setMenuOpen(false)} ref={menu} id="menu" aria-label="Navigation">
         <header>
           <a href="#top" className="siglogo">
             <Mark />
@@ -402,7 +462,7 @@ export function Landing() {
           </div>
           <div className="links">
             <small>Inside the case</small>
-            <a href="#/cases">World 038　↗</a>
+            <a href="#/cases">Ring queue　↗</a>
             <a href="#compare" data-history="yes">
               Settlement history
             </a>
@@ -419,10 +479,6 @@ export function Landing() {
         <div className="feature" id="story">
           <section className="stage">
             <div className="storyCopy">
-              <div className="world">
-                <i />
-                Fraud ring investigation
-              </div>
               <h1>
                 Follow the <em>money.</em>
               </h1>
@@ -432,62 +488,31 @@ export function Landing() {
               </p>
               <div className="actions">
                 <a href="#compare" className="pill">
-                  Explore the case <Arrow direction="down" />
+                  Explore the case
                 </a>
-                <button
-                  id="play"
-                  onClick={toggle}
-                  aria-label={playing ? "Pause transfer sequence" : "Play transfer sequence"}
-                >
-                  <i className={playing ? "pause" : ""} />
-                  {playing ? "Pause" : step === 4 ? "Replay" : "Play"} transfers
-                </button>
               </div>
             </div>
-            <div className="visual">
-              {globe ? (
-                <Globe step={step} playing={playing} amount={current.amount} />
-              ) : (
-                <Thread rows={transfers} step={step} select={select} />
-              )}
-              <div className="caption">
-                <small>Synthetic case / 038</small>
-                <div role="group" aria-label="Visualization">
-                  <button aria-pressed={!globe} onClick={() => setGlobe(false)}>
-                    Ring
-                  </button>
-                  <button aria-pressed={globe} onClick={() => setGlobe(true)}>
-                    Globe
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-          <section className="sequence" aria-label="Transfer sequence">
-            <div className="transfer" aria-live="polite" aria-atomic="true">
-              <small>0{step + 1} / 05</small>
-              <span key={step}>
-                <b>{current.amount}</b> {current.from} → {current.to}
-              </span>
-              <button id="next" onClick={() => select((step + 1) % 5)} aria-label="Next transfer">
-                <Arrow direction="right" />
+            <div className="visual" ref={visual}>
+              <Thread
+                rows={transfers}
+                step={step}
+                select={select}
+                running={playing && visible && !menuOpen}
+                advance={() => setStep((i) => (i + 1) % transfers.length)}
+              />
+              <button
+                id="play"
+                onClick={() => setPlaying((active) => !active)}
+                aria-label={playing ? "Pause transfers" : "Resume transfers"}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  {playing ? (
+                    <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
+                  ) : (
+                    <path d="M6 3.5 21 12 6 20.5Z" />
+                  )}
+                </svg>
               </button>
-            </div>
-            <div className="stepset">
-              {transfers.map((row, i) => (
-                <button
-                  className="step"
-                  key={row.time}
-                  aria-pressed={step === i}
-                  onClick={() => select(i)}
-                >
-                  <small>{row.time} UTC</small>
-                  <span>
-                    {row.from} → {row.to}
-                  </span>
-                  <b>{row.amount}</b>
-                </button>
-              ))}
             </div>
           </section>
         </div>
@@ -581,16 +606,12 @@ export function Landing() {
       </main>
       <footer>
         <div className="footlinks">
-          <span>FraudShield · Synthetic data only</span>
           <a href="#/pay">Payment User</a>
           <a href="#/investigate">Fraud Investigator</a>
           <a href="#/status">Service status</a>
           <a href="#top">Back to top ↑</a>
         </div>
-        <a className="word" href="#top">
-          <Mark plain />
-          threadturn
-        </a>
+        <Wordmark />
       </footer>
     </div>
   );

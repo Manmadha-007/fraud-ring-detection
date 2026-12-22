@@ -50,13 +50,17 @@ export function Thread({
   rows,
   step,
   select,
+  running,
+  advance,
 }: {
   rows: { from: string; amount: string }[];
   step: number;
   select: (i: number) => void;
+  running: boolean;
+  advance: () => void;
 }) {
   return (
-    <div className="thread">
+    <div className="thread" data-running={running}>
       <svg viewBox="0 0 700 540" fill="none" aria-hidden="true">
         {passes}
         <g key={step} className="traceLeg" strokeLinejoin="round" strokeLinecap="round">
@@ -67,6 +71,7 @@ export function Thread({
             stroke="white"
             strokeWidth="4"
             strokeDasharray=".055 1"
+            onAnimationEnd={advance}
             pathLength="1"
           />
         </g>
