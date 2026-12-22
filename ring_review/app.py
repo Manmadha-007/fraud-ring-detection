@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -15,6 +15,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from ring_review.api import attach
+from ring_review.model import Loader
 from ring_review.session import session
 
 WEB = Path(__file__).with_name("web")
@@ -26,6 +28,12 @@ POLICY = (
 
 class ResponsePolicy(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if request.method == "POST" and request.url.path.startswith(
+            ("/v1/payments", "/v1/alerts")
+        ):
+            length = request.headers.get("content-length", "")
+            if not length.isdecimal() or len(length) > 4 or int(length) > 4096:
+                return JSONResponse({"detail": "Expected at most 4096 bytes"}, 413)
         response = await call_next(request)
         response.headers.update(
             {
@@ -76,8 +84,11 @@ def health() -> Health:
     return Health(status="ok", scope="synthetic")
 
 
-def create_app(hostname: str | None, origin: str | None) -> FastAPI:
+def create_app(
+    hostname: str | None, origin: str | None, *, loader: Loader | None = None
+) -> FastAPI:
     application = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    attach(application, hostname is not None, loader)
     application.get("/v1/health")(health)
     if hostname is None:
         application.mount("/assets", StaticFiles(directory=WEB), name="assets")
