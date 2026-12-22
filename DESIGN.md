@@ -2,7 +2,7 @@
 
 The investigator should be able to answer three questions without leaving a case. Where did the money move? Which links are uncertain? What will be recorded if I make a decision? Treat the transfer ledger as a primary view. The graph is a second way to read the same evidence.
 
-This is a provisional visual direction until the owner supplies references. Preserve the interaction and accessibility rules through any visual redesign.
+Show the data source and synthetic status near every run. Separate the teaching illustration, benchmark counts and actual predictions. Use “Connected” only for service availability. Identify simulated offline actors separately from signed-in investigators. Preserve the interaction and accessibility rules through any visual redesign.
 
 ## Visual language
 
@@ -19,7 +19,7 @@ Use a quiet paper background, fine dividers, generous margins and a single stron
 | Type | Georgia display 42–78 px for the starter title, Segoe UI or system sans 16 px body and 18 px section headings, Consolas or monospace 15 px for figures |
 | Layout | 4, 8, 12, 16, 24, 32 and 48 px spacing steps. Use an 8 px control radius and rules between related sections. |
 
-Use smaller case titles when space is needed for evidence. Use tabular numbers, right-align amounts and always state currency and time zone. Display paise as rupees with exact decimals when needed. Do not round a comparison before thresholding. Show priority as “76 of 100” with an explanation of the scale. Never call the value a probability.
+Use smaller case titles when space is needed for evidence. Use tabular numbers, right-align amounts and always state currency and time zone. Display paise as rupees with exact decimals when needed. Do not round a comparison before thresholding. Show priority as “76 of 100” with an explanation of the scale. Never call the value a probability. Show the GraphSAGE version and the two core scores used to calculate priority. Label temporal witnesses separately from model contributions. Clearly identify comparator scores.
 
 ## Components and behaviour
 

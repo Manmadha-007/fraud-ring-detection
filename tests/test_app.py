@@ -3,10 +3,19 @@ import unittest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from ring_review.app import Health, app
+from ring_review.app import Health, allowed_hosts, app
 
 
 class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
+    def test_render_host_is_explicit(self) -> None:
+        local = ["127.0.0.1", "localhost"]
+        self.assertEqual(allowed_hosts(None), local)
+        service = "fraud-ring-review.onrender.com"
+        self.assertEqual(allowed_hosts(service), [*local, service])
+        for invalid in ("", "*", "*.onrender.com", service + ".example", "https://" + service):
+            with self.assertRaises(ValueError):
+                allowed_hosts(invalid)
+
     async def asyncSetUp(self) -> None:
         self.client = AsyncClient(transport=ASGITransport(app=app), base_url="http://127.0.0.1")
         self.addAsyncCleanup(self.client.aclose)

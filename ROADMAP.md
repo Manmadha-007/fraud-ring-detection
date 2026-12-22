@@ -1,8 +1,24 @@
 # From four transfers to a defensible case
 
-**Finish line.** With Wi-Fi off, a judge chooses a synthetic payment scenario, runs detection, follows a suspected ring to the original transfers, compares it with legitimate activity, changes the review threshold and reopens a saved decision after restart.
+**Finish line.** At the live HTTPS URL and again with Wi-Fi off on the fallback laptop, a judge chooses a synthetic payment scenario, runs a trained GraphSAGE GNN on the laptop, follows a suspected ring to the original transfers, compares it with legitimate activity, changes the review threshold and reopens a saved decision after restart.
 
 Use [PROGRESS.md](PROGRESS.md) for current status, [SPEC.md](SPEC.md) for the nine requirements, [ARCHITECTURE.md](ARCHITECTURE.md) for the data and evaluation contracts and [DESIGN.md](DESIGN.md) for screen behaviour. This roadmap proposes an order of work. All examples below are synthetic design checks.
+
+## Mandatory free deployment
+
+| Phase | Delivery and acceptance |
+| --- | --- |
+| Foundation | Build static files for Vercel Hobby and verify the Render Free FastAPI health check. Test Supabase Free membership under row-level security. Record the deployed URLs after account setup. |
+| F01–F02 | Keep the dataset bounded. Serve synthetic previews from Render. Persist versioned hosted runs in Supabase Postgres. Retain SQLite for the local fallback. |
+| F02G–F03 | Train offline and benchmark the exported GNN on Render within 512 MB. Compare hosted predictions with local scores. Serve interactive evidence and threshold evaluation on Vercel. |
+| F04 | Add Supabase Auth sign-in, investigator-only decisions, tenant isolation and durable case replay. |
+| F06 | Rehearse Vercel → Render → Supabase after sleep and redeploy. Check plan limits, cold starts and failed-run recovery. Repeat the offline journey. |
+
+Follow [deployment instructions](DEPLOYMENT.md). If a free limit is reached, reduce the workload or pause. Paid upgrades are outside scope.
+
+## Source readiness
+
+The [IBM AML v8 audit](DATA.md) is complete for two public synthetic HI-Small files. This is an external transaction benchmark. For F03a prepare independent synthetic worlds with validated episode labels and a documented role mapping. Verify AMLSim output before adopting it. Keep transaction labels and incomplete pattern coverage separate from group evaluation.
 
 ## The case we should be able to explain
 
@@ -25,24 +41,25 @@ Each row is a suggested Codex thread and reviewable PR. Split a row further if i
 | --- | --- | --- | --- |
 | 1 · F01 | Data and UI | Choose **Mixed activity** or **Settlement only** and inspect a chronological ledger with cutoff, source coverage and counts. | Same seed recreates the observations. Altering hidden labels leaves the preview unchanged. A late event stays out of the earlier snapshot. |
 | 2 · F02a | Graph | Build a time-ordered graph from the observations. Return proposed members, contextual accounts and exact events for each group. | The worked case yields A, B and C. Moving the forwarding payment before its receipt breaks that path. Report which planted episodes have no candidate. |
-| 3 · F02b | Graph and platform | Compute review priorities, store versioned runs in local SQLite and expose run status, alerts and evidence through FastAPI. | Hand-check the score. Repeated submission returns the same run. Deny invalid sessions and cross-origin writes. Interrupted runs cannot appear as zero alerts. |
+| 3 · F02b | Graph and platform | Compute preliminary comparator scores, store versioned runs in Supabase Postgres online and SQLite locally and expose run status, alerts and evidence through FastAPI. | Hand-check the score. Repeated submission returns the same run. Deny invalid sessions and cross-origin writes. Interrupted runs cannot appear as zero alerts. |
 | 4 · F02c | Investigation UI | Let the judge run detection, open an alert and follow the same event in the graph and ledger. | Trace each leg and the withdrawal on desktop and phone. Offer keyboard navigation, visible limitations, retry and a genuine no-results state. |
 | 5 · F03a | Evaluation | Generate separate, varied synthetic populations for development and evaluation. Freeze the splits, candidate set and comparison policy. | Remove identifiers and future observations from features. Confirm that the detector runs without the truth files. Keep the teaching pair out of reported performance. |
-| 6 · F03b | Evaluation | Compare account methods, then rank identical proposed groups. Implement one-to-one group matching and benign-account counts. | Check duplicates, merged rings, missed groups, innocent members, ties and empty denominators against examples calculated by hand. |
-| 7 · F03c | Evaluation and UI | Show a threshold slider, alert workload, precision, recall, F1 and false positives by legitimate cohort. | Moving across a stored score changes inclusion and rematches the groups. Returning to the original threshold restores the same counts. |
-| 8 · F04 | Platform and UI | Let a simulated investigator confirm or dismiss a case with a reason and reopen the history. | Deny judge writes to decisions. Handle double clicks and stale edits. Restart and recover the original evidence, actor, score, time, versions and decision. |
-| 9 · F05 | Graph and UI, optional | Let an investigator challenge a questionable device association and inspect a separate recomputation. | Explain the changed score or disappearing candidate. Preserve the original case, decision and evidence. |
-| 10 · F06 | Quality and owner | Rehearse the complete offline judge journey on the actual Windows laptop. | Run the release checklist below on the exact build intended for the demo. |
+| 6 · F02G | ML and platform | Train GraphSAGE, package the selected checkpoint and run inference on the chosen snapshot. Connect its priorities to the alert list and evidence view. | Verify offline scoring without truth files, model-dependent ordering on a controlled fixture, reproducibility and a recoverable error for invalid weights. |
+| 7 · F03b | Evaluation | Compare account methods, then rank identical proposed groups. Implement one-to-one group matching and benign-account counts. | Check duplicates, merged rings, missed groups, innocent members, ties and empty denominators against examples calculated by hand. |
+| 8 · F03c | Evaluation and UI | Show a threshold slider, alert workload, precision, recall, F1 and false positives by legitimate cohort. | Moving across a stored score changes inclusion and rematches the groups. Returning to the original threshold restores the same counts. |
+| 9 · F04 | Platform and UI | Let an authorized investigator confirm or dismiss a case with a reason and reopen the history. | Deny judge writes to decisions. Handle double clicks and stale edits. Restart and recover the original evidence, actor, score, time, versions and decision. |
+| 10 · F05 | Graph and UI, optional | Let an investigator challenge a questionable device association and inspect a separate recomputation. | Explain the changed score or disappearing candidate. Preserve the original case, decision and evidence. |
+| 11 · F06 | Quality and owner | Rehearse the public URL and the complete offline judge journey on the actual Windows laptop. | Run the release checklist below on the exact build intended for the demo. |
 
-**Minimum release path** includes F01, all of F02 and F03, F04 and F06. F04 can start once F02 has stable alert identities. F05 is optional. Reserve the rehearsal before adding extra model or UI work.
+**Minimum release path** includes F01, all of F02, F02G and F03, F04 and F06. F04 can start once F02G supplies stable scored alerts. F05 is optional. Reserve the rehearsal before adding additional model variants or UI work.
 
-For planning, start with 20% of the available effort for F01, 30% for F02, 25% for F03, 10% for F04 and 15% for F06. These are estimates for the core release, including tests in every step. Revisit them after the first real run. Schedule optional work only if the core is on track.
+For planning, start with 15% of the available effort for F01, 20% for F02, 20% for F02G, 20% for F03, 10% for F04 and 15% for F06. These are estimates for the core release, including tests in every step. Revisit them after the first real run. Schedule optional work only if the core is on track.
 
 ## What to build at each milestone
 
 ### F01 · Produce a replay the detector can trust
 
-Start on `feat/scenario-preview`. Follow the [worked pair](SPEC.md) using seed 17 and the 10:00 UTC cutoff on 15 January 2026. Give the generator a private answer key containing planted episodes, core accounts, contextual payers, event IDs and legitimate cohorts. Decide those roles before generating payments. The detector receives only observable records.
+Start on `feat/scenario-preview`. Follow the [worked pair](SPEC.md) using seed 17 and the 10:00 UTC cutoff on 15 January 2026. Give the generator a private answer key containing planted episodes, core accounts, contextual payers, event IDs and legitimate cohorts. Decide those roles before generating payments. The detector receives only observable records. A separate training process uses development labels as targets.
 
 The first useful test is a payment made at 09:50 and first reported at 10:05. A 10:00 replay must exclude it. A later replay can use it. Check exact retransmissions, conflicting IDs, unknown endpoints, positive integer paise and tied timestamps. Serve a bounded preview through the two read-only scenario routes. Keep the starter illustration visibly separate.
 
@@ -52,7 +69,7 @@ Keep parallel transactions and their direction. Link devices and beneficiary ref
 
 Measure **proposal recall** before scoring. If only eight of ten planted rings appear anywhere among the candidates, a perfect ranker can recover at most eight. Inspect the missed paths before adjusting score weights or training a model.
 
-The [proposed scoring policy](ARCHITECTURE.md) gives a useful hand check for the relay fixture.
+The following arithmetic tests the transparent comparator only. The trained GNN produces its own scores. The [proposed scoring policy](ARCHITECTURE.md) gives a useful hand check for the relay fixture.
 
 | Component | Calculation | Priority points |
 | --- | --- | ---: |
@@ -67,14 +84,22 @@ With the same paths, timing and amounts, a settlement with no shared device and 
 
 The graph should open on the evidence for one selected case. Use the planned React, TypeScript and Cytoscape.js interface when the linked selection requires it. Keep the ledger usable on its own. Verify the packaged frontend works offline.
 
+### F03a → F02G · Train and integrate GraphSAGE
+
+Freeze independent development, validation and test worlds before fitting. The project requires GraphSAGE as the primary ranker. Temporal search supplies the candidates and original witnesses. The GNN learns from each account and its neighbours, including directed transfers, device links and beneficiary references.
+
+- Train offline to predict active core membership. Select weights and threshold on validation. Package the model with its feature transforms and schema. Follow the [model contract](ARCHITECTURE.md).
+- Score every active account on the selected snapshot. Average the two highest core member scores for each proposed ring. Display those contributions alongside the dated evidence and use that priority for sorting, thresholding and audit history.
+- Require live local inference for a new judge run. If loading fails, explain the error and offer retry. Preserve any previous complete run under its original timestamp.
+
 ### F03 · Ask whether the graph earns its place
 
 Build independent synthetic worlds with varied timings, amounts, device quality, repeated settlements, shared devices and suspicious activity without device links. Include ordinary high-volume collectors. Avoid a generator where one flag always reveals the label. Separate development, validation and locked test data by world and time. Prevent the same underlying episode or overlapping observation windows from straddling splits. Choose the threshold on validation, then report locked results with counts and limitations. Label further slider exploration separately.
 
 | Question | Fair comparison |
 | --- | --- |
-| Does relational evidence improve account referrals? | Score the same active accounts at the same times. Compare a non-graph method using each account's own amounts, timing and counts with graph-derived account priorities. |
-| Does the graph score rank proposed rings better? | Hold candidate groups and witnesses fixed. Compare the mean of the top two local member scores with the graph score. Both arms use graph proposals. |
+| Does relational evidence improve account referrals? | Score the same active accounts at the same times. Compare a non-graph method using each account's own amounts, timing and counts with GraphSAGE and the transparent graph method. |
+| Does the graph score rank proposed rings better? | Hold candidate groups and witnesses fixed. Compare the mean of the top two local member scores with the same aggregation of GNN scores and with the transparent formula. All methods here use graph proposals. |
 | How many innocent accounts are implicated? | Count distinct benign accounts incorrectly proposed as core, including those inside a correctly matched ring. Show counts and rates for each legitimate cohort. |
 
 Use the [matching contract](ARCHITECTURE.md). Require overlapping times, a shared planted transfer and sufficient core membership overlap. Match one alert to at most one planted episode and vice versa. Recompute the matches at each threshold using frozen unrounded scores.
@@ -85,30 +110,25 @@ Use the [matching contract](ARCHITECTURE.md). Require overlapping times, a share
 
 Store the original alert evidence with its run and scoring policy. Append each authorized decision with a server-derived actor, timestamp, reason and prior version. Verify that a retry cannot create two decisions. Do not let threshold exploration change a saved decision or become new training truth.
 
-For the optional challenge, exclude the shared device observation in a separate replay. With the other inputs unchanged and the feed still available, 76 becomes 61. Show which observation changed the result. If the candidate ceases to exist, explain why instead of fabricating a replacement score.
+For the optional challenge, exclude the shared device observation in a separate replay. Rerun GraphSAGE and report the measured change, including no change. Only the transparent comparator has a predetermined change from 76 to 61. Show which observation changed the result. If the candidate ceases to exist, explain why instead of fabricating a replacement score.
 
-### Where a graph neural network fits
+### Model evaluation gate
 
-The brief permits a graph algorithm or a GNN. The temporal search satisfies the algorithm route when it actually discovers groups. If there is room after the core journey works, test GraphSAGE as a separate model for account ranking. It can learn from neighbouring accounts and transfer directions while the temporal search retains the exact evidence paths.
-
-1. Use the frozen evaluation protocol and the same observable history as the simpler methods. Train offline on development worlds only.
-2. Compare a local baseline, the transparent graph method and the trained model at a matched review budget. Measure missed groups, implicated benign accounts and CPU latency. Keep account and group conclusions separate.
-3. Decide on validation data before opening the final test. If a previous release already used that test to guide changes, reserve fresh independent worlds. Record the model version and report the result even if the simpler method wins.
-4. Ship the trained option only if it adds defensible value and passes the offline rehearsal. Describe the method actually running during the demonstration.
+Compare all three methods at a matched review budget. Report locked results even if a simpler method wins. Record CPU latency, missed groups and benign accounts implicated. If changes are guided by test results, reserve fresh independent test worlds. A working trained GNN is required for release. A claim of superior performance requires supporting results.
 
 ## F06 · Release and judge walkthrough
 
-Prepare a tested local build, dependencies, synthetic packs, a prior working build and a short results sheet. Keep private files and local databases out of git. Test cold start and repeat runs with Wi-Fi off. Record hardware, dataset size and actual timings. Initial targets are 30 seconds for the teaching run, one second to open a bounded case and 200 ms for slider feedback.
+Prepare a tested local build, dependencies, versioned GraphSAGE weights and transforms, synthetic packs, a prior working build and a short results sheet. Keep private files and local databases out of git. Test cold start and repeat runs with Wi-Fi off. Record hardware, dataset size and actual timings. Initial targets are 30 seconds for the teaching run, one second to open a bounded case and 200 ms for slider feedback.
 
 | Suggested time | Action | What it demonstrates |
 | --- | --- | --- |
-| 0:00–0:30 | Select Mixed activity. Show the cutoff and run detection. | The result is generated from observable synthetic records. |
-| 0:30–1:20 | Open the relay case. Follow both paths, the device observation and the exit. | The investigator can verify evidence and distinguish payers from the proposed core. |
+| 0:00–0:30 | Select Mixed activity. Show the cutoff and model version. Run GraphSAGE. | The result is generated from observable synthetic records. |
+| 0:30–1:20 | Open the relay case. Show the contributing member scores. Follow both paths, the device observation and the exit. | The investigator can verify evidence and distinguish payers from the proposed core. |
 | 1:20–2:00 | Compare the settlement history. Switch to the evaluation pack and explain the baseline. | Similar-looking activity can be legitimate. The comparison uses independent data. |
 | 2:00–2:30 | Move the threshold across a real score. Show false positives, missed rings and workload. | The judge can test the cost of a different review policy. |
-| 2:30–3:30 | Return to the original case as the simulated investigator. Save a reason, restart and reopen it. | The review survives restart with the original evidence intact. |
+| 2:30–3:30 | Return to the original case as the investigator (simulated offline). Save a reason, restart and reopen it. | The review survives restart with the original evidence intact. |
 | 3:30–4:00 | Show Settlement only and any remaining mistakes. State the limitations. | A synthetic result does not establish banking accuracy. |
 
 Before presenting, run `npm run verify`, inspect desktop and phone layouts, check keyboard navigation, screen reader output and zoom, and rehearse a failed run and recovery. Preserve the last complete result with its time. Record the release commit, checks, deviations and open issues in [PROGRESS.md](PROGRESS.md).
 
-If time is short, defer uploads, extra motifs, F05 and the GNN experiment. Keep the comparison, hard negatives, evidence, saved decisions and rehearsal. Hosting and customer data remain outside this release.
+If time is short, defer uploads, extra motifs, F05 and additional model variants. Keep the comparison, hard negatives, evidence, saved decisions and rehearsal. F06 also requires the [live acceptance checks](DEPLOYMENT.md). Customer data remains outside this release.

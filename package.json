@@ -6,14 +6,22 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "audit:data": "python scripts/audit_ibm.py",
+    "build:web": "node scripts/build-web.mjs",
+    "test:platform": "node tests/platform.mjs",
     "build": "python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist .",
     "start": "python -m ring_review",
     "lint": "python -m ruff check . && node --check ring_review/web/status.js",
-    "typecheck": "python -m mypy && npx --yes --package=typescript@5.9.3 tsc -p tsconfig.json",
-    "format": "python -m ruff format . && npx --yes prettier@3.8.3 --write ring_review/web",
-    "format:check": "python -m ruff format --check . && npx --yes prettier@3.8.3 --check ring_review/web",
+    "typecheck": "python -m mypy && tsc -p tsconfig.json",
+    "format": "python -m ruff format . && prettier --write ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
+    "format:check": "python -m ruff format --check . && prettier --check ring_review/web scripts/build-web.mjs tests/platform.mjs supabase/database.types.ts",
     "test": "python -m pytest -q",
-    "test:browser": "python -m tests.browser",
+    "test:browser": "npm run test:platform && python -m tests.browser",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "prettier": "3.8.3",
+    "typescript": "5.9.3"
   }
 }

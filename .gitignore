@@ -49,3 +49,8 @@ test-results/
 Thumbs.db
 .idea/
 .vscode/
+
+.vercel/
+web-dist/
+*.download
+*_Patterns.txt
