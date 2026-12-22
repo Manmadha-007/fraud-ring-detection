@@ -174,3 +174,7 @@ The amount and animation follow the individual request ID. Retrying an unchanged
 Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. The graph uses teal for the sender and purple for the receiver. The separate ring and small status marker use the selected assessment’s account scores. Unscored neighbors stay neutral. The purple cycle marker describes a historical relationship.
 
 The side panel keeps the current payment status separate from the original decision and its thresholds. It shows settlement time when available and otherwise labels the assessment snapshot cutoff. The cutoff is not the payment initiation time. Expand a cycle, path, shared observation or candidate group to trace evidence. **Isolate cycle** dims unrelated activity in place. Use the fullscreen control to fill the workspace with the graph and Escape to return. **Live transactions** and **Scenario and risk settings** are below the evidence.
+
+## Integrating a trained model
+
+See the [GraphSAGE handoff](ML_HANDOFF.md) for the snapshot schema, loader wiring, preprocessing, artifact configuration and evaluation checks.
