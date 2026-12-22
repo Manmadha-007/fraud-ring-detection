@@ -12,5 +12,6 @@
 ## Review
 
 - Contracts, server-side access checks, migration / RLS tests and reviewer if touched
-- Evaluation unit, coverage and leakage controls if detection changed
+- Source version, provenance, label coverage, evaluation unit and leakage controls if data or detection changed
+- Local versus hosted behavior and free-tier impact if deployment changed
 - PROGRESS.md entry, deviations and remaining work

@@ -1,9 +1,12 @@
-"""Serve only the packaged workspace and a minimal liveness contract."""
+"""Serve the API on Render and the self-contained workspace on loopback."""
 
+import os
+import re
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
@@ -11,6 +14,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
+
+from ring_review.session import session
 
 WEB = Path(__file__).with_name("web")
 POLICY = (
@@ -40,18 +45,49 @@ class Health(BaseModel):
     scope: Literal["synthetic"]
 
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
-app.add_middleware(ResponsePolicy)
-app.mount("/assets", StaticFiles(directory=WEB), name="assets")
+def allowed_hosts(hostname: str | None) -> list[str]:
+    hosts = ["127.0.0.1", "localhost"]
+    if hostname is not None:
+        if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com", hostname):
+            raise ValueError("Expected one Render service hostname")
+        hosts.append(hostname)
+    return hosts
 
 
-@app.get("/")
+def configure_web_origin(application: FastAPI, origin: str | None) -> None:
+    if not origin:
+        raise ValueError("Set RING_WEB_ORIGIN for the hosted API")
+    if not re.fullmatch(r"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app", origin):
+        raise ValueError("Expected one HTTPS Vercel origin")
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=[origin],
+        allow_methods=["GET"],
+        allow_headers=["Authorization"],
+    )
+
+
 def workspace() -> FileResponse:
     return FileResponse(WEB / "index.html")
 
 
-@app.get("/v1/health")
 def health() -> Health:
     """Report availability only. This says nothing about a detection run."""
     return Health(status="ok", scope="synthetic")
+
+
+def create_app(hostname: str | None, origin: str | None) -> FastAPI:
+    application = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    application.get("/v1/health")(health)
+    if hostname is None:
+        application.mount("/assets", StaticFiles(directory=WEB), name="assets")
+        application.get("/")(workspace)
+    else:
+        configure_web_origin(application, origin)
+        application.get("/v1/session")(session)
+    application.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts(hostname))
+    application.add_middleware(ResponsePolicy)
+    return application
+
+
+app = create_app(os.getenv("RENDER_EXTERNAL_HOSTNAME"), os.getenv("RING_WEB_ORIGIN"))

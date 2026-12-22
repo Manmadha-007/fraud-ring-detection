@@ -24,15 +24,19 @@ function isHealth(data) {
   );
 }
 
+const api = document.querySelector('meta[name="ring-api"]')?.getAttribute("content") ?? "";
+
 async function checkConnection() {
   retry.setAttribute("disabled", "");
   state.dataset.kind = "pending";
   summary.textContent = "Checking connection…";
-  detail.textContent = "Contacting the local review service.";
+  detail.textContent = api
+    ? "Starting the review service. This can take about a minute."
+    : "Contacting the local review service.";
   try {
-    const response = await fetch("/v1/health", {
+    const response = await fetch(api + "/v1/health", {
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(api ? 90000 : 5000),
       redirect: "error",
     });
     if (!response.ok || !isHealth(await response.json())) {
@@ -47,12 +51,18 @@ async function checkConnection() {
     state.dataset.kind = "error";
     summary.textContent = "Connection unavailable";
     detail.textContent =
-      "Check that the local review service is running, then try again. The illustration remains available.";
+      "Try again when the review service is available. The illustration remains available.";
     retry.textContent = "Retry connection";
   } finally {
     retry.removeAttribute("disabled");
   }
 }
 
-retry.addEventListener("click", checkConnection);
-void checkConnection();
+if (document.querySelector('meta[name="ring-preview"]')) {
+  summary.textContent = "Illustration preview";
+  detail.textContent = "This preview has no API connection. Explore the example transfers below.";
+  retry.hidden = true;
+} else {
+  retry.addEventListener("click", checkConnection);
+  void checkConnection();
+}

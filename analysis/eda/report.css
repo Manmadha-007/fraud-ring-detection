@@ -1,0 +1,174 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f5f8;
+  color: #21384d;
+  font:
+    17px/1.62 system-ui,
+    sans-serif;
+}
+main {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  background: #fff;
+  padding: clamp(18px, 6vw, 72px);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #006b62;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom: 3px solid;
+  padding-bottom: 14px;
+}
+h1,
+h2,
+h3 {
+  color: #112e48;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(34px, 5vw, 57px);
+  margin: 0.7em 0 0.5em;
+}
+h2 {
+  font-size: clamp(24px, 3.2vw, 32px);
+  margin: 0 0 22px;
+}
+h3 {
+  margin: 32px 0 12px;
+}
+p,
+li {
+  max-width: 82ch;
+}
+li {
+  margin: 12px 0;
+}
+strong {
+  color: #14334a;
+}
+section {
+  padding: 35px 0 16px;
+  border-bottom: 1px solid #d5dfe7;
+}
+section:first-of-type {
+  padding-top: 0;
+}
+h1 + p {
+  font-size: 1.2em;
+  line-height: 1.55;
+}
+h1 + p strong {
+  color: #a64117;
+}
+p:has(> img) {
+  max-width: 100%;
+  margin: 30px 0;
+}
+img {
+  width: 100%;
+  height: auto;
+}
+.scroll {
+  overflow-x: auto;
+  margin: 22px 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+td,
+th {
+  padding: 10px 12px;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid #d9e2eb;
+}
+th {
+  background: #193750;
+  color: #fff;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+section:nth-of-type(2) td {
+  text-align: left;
+}
+tr:nth-child(even) {
+  background: #f4f7fa;
+}
+details {
+  border-top: 1px solid #cad7e2;
+  padding: 14px 0;
+}
+summary {
+  color: #006960;
+  cursor: pointer;
+  font-weight: 600;
+}
+summary:hover {
+  text-decoration: underline;
+}
+footer {
+  font-size: 14px;
+  color: #53677b;
+  padding: 22px 0;
+}
+@media (max-width: 550px) {
+  body {
+    font-size: 16px;
+  }
+  td,
+  th {
+    padding: 8px;
+  }
+  table {
+    min-width: 500px;
+  }
+}
+@media print {
+  body {
+    font-size: 11pt;
+    background: white;
+  }
+  main {
+    padding: 0;
+  }
+  .scroll {
+    overflow: visible;
+  }
+  img,
+  table,
+  tr {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  th {
+    color: #112e48;
+  }
+  td,
+  th {
+    font-size: 9pt;
+    padding: 5px;
+  }
+  details:not([open]) {
+    display: none;
+  }
+}

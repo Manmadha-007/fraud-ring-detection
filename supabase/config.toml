@@ -1,0 +1,4 @@
+project_id = "fraud-ring-review"
+
+[db.seed]
+enabled = false

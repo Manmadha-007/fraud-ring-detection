@@ -121,6 +121,65 @@ class BrowserCheck(unittest.TestCase):
         finally:
             page.close()
 
+    def test_hosted_build(self) -> None:
+        site = "https://test-ui.vercel.app"
+        api = "https://test-service.onrender.com/v1/health"
+        root = Path("test-results/web")
+        paths = {
+            site + "/": root / "index.html",
+            **{site + "/assets/" + p.name: p for p in (root / "assets").iterdir()},
+        }
+
+        def serve(route: Route) -> None:
+            url = route.request.url
+            if url == api:
+                route.fulfill(
+                    headers={"access-control-allow-origin": site},
+                    json={"status": "ok", "scope": "synthetic"},
+                )
+            elif url in paths:
+                route.fulfill(path=paths[url])
+            else:
+                route.abort()
+
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                page = browser.new_page()
+                page.route("**/*", serve)
+                with page.expect_request(api):
+                    page.goto(site)
+                expect(page.get_by_role("status")).to_contain_text("Connected")
+            finally:
+                browser.close()
+
+    def test_isolated_preview(self) -> None:
+        root = Path("test-results/preview")
+        requests: list[str] = []
+
+        def serve(route: Route) -> None:
+            url = route.request.url
+            requests.append(url)
+            path = url.removeprefix("https://preview.vercel.app/")
+            if path in ("", "assets/status.js", "assets/tokens.css", "assets/workspace.css"):
+                route.fulfill(path=root / (path or "index.html"))
+            else:
+                route.abort()
+
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                page = browser.new_page()
+                page.route("**/*", serve)
+                page.goto("https://preview.vercel.app/")
+                expect(page.get_by_role("status")).to_contain_text("Illustration preview")
+                expect(page.locator("#retry")).to_be_hidden()
+                page.locator("summary").click()
+                expect(page.get_by_role("row")).to_have_count(5)
+                self.assertFalse(any("/v1/" in url for url in requests))
+            finally:
+                browser.close()
+
     def test_without_script(self) -> None:
         with local_server() as base, sync_playwright() as driver:
             browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))

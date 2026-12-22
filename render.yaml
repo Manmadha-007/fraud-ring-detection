@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fraud-ring-review
+    runtime: python
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install -r requirements.txt && python -m pip check
+    startCommand: python -m uvicorn ring_review.app:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /v1/health
+    envVars:
+      - key: RING_WEB_ORIGIN
+        sync: false

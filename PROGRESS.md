@@ -7,26 +7,71 @@ The owner is the accountable work lane. These are proposed assignments for succe
 | Check | Feature and journey | Owner | Status and dependency | Latest report or handoff |
 | --- | --- | --- | --- | --- |
 | [x] | F00 · Engineering foundation | Codex · Platform | Merged · [PR #1](https://github.com/Manmadha-007/fraud-ring-detection/pull/1) | Local workspace, CI and handoff. See verification below. |
-| [ ] | F01 · Scenario selection and observed ledger · J1 | Data and UI | **Next** | Start with the matched pair below. No detector yet. |
+| [ ] | F01 · Scenario selection and observed ledger · J1 | Data and UI | **Next** | Matched pair and observed projections prepared locally. API and UI pending. |
 | [ ] | F02 · Temporal candidates and evidence trace · J1–J2 | Graph and UI | Queued after F01 | Deliver one complete relay journey, component scores and unranked coverage. |
-| [ ] | F03 · Baseline and threshold evaluation · J3 | Evaluation and UI | Queued after F02 | Compare account methods first. Add group matching, precision, recall, F1 and hard-negative counts on frozen runs. |
-| [ ] | F04 · Decisions and replay · J4 | Platform and UI | Queued after F02, scheduled after F03 | Require a simulated investigator, append-only decisions, conflicts and restart recovery. |
+| [ ] | F02G · Required GraphSAGE training and inference · J1–J3 | ML and platform | After F02 and F03a | Train on independent development worlds. Package weights and transforms. Rank actual alerts offline and verify model-dependent scores and failure recovery. |
+| [ ] | F03 · Baseline and threshold evaluation · J3 | Evaluation and UI | F03a splits prepared. Review eligibility and freeze proposals before F02G. F03b–c follow F02G. | Compare account methods first. Add group matching, precision, recall, F1 and hard-negative counts on frozen runs. |
+| [ ] | F04 · Decisions and replay · J4 | Platform and UI | Queued after F02G, scheduled after F03 | Require a Supabase investigator online and a simulated investigator offline, append-only decisions, conflicts and restart recovery. |
 | [ ] | F05 · Dispute a link · J2–J3 | Graph and UI | Optional after F04 | Explain whether the original proposal survives when an observation is excluded. Preserve the original alert. |
-| [ ] | F06 · Offline release rehearsal · J1–J4 | Quality and owner | Required after F01–F04 | Run the full judge script cold and warm on the target laptop. Record failures and timings. |
+| [ ] | F06 · Live and offline release rehearsal · J1–J4 | Quality and owner | Required after F01–F04 including F02G | Run the full judge script online and locally, cold and warm on the target laptop. Record failures and timings. |
+
+**Scope update** · The owner requires a trained GNN in the judge run. GraphSAGE is the selected architecture. F02 alone is an intermediate build. No training, inference or benchmark results exist yet.
+
+**F06 live deployment required** · Free hosting only. Render configuration prepared for the read-only shell. Production provider configuration, verified live URL, hosted Supabase Postgres, role checks, live GNN inference and cold-start rehearsal remain open. See [deployment plan](DEPLOYMENT.md).
+
+**Platform setup · F06** · Vercel Hobby frontend, Render Free API, Supabase Free Auth and Postgres. Scope includes build, origin restrictions, membership migration and deployment checks.
+
+**Platform verification · local checkout** — npm run verify passed with eight HTTP and platform tests, three browser tests, desktop and phone layouts, wheel build, static output checks, lint, formatting, types and embedded Postgres RLS checks. The split-origin browser simulation intercepted requests. Supabase Auth and PostgREST responses were simulated. Local schema types are provisional until CLI regeneration. No hosted resource, user, migration or billing configuration was created or verified. The current UI is still illustrative. Sign-in UI, durable case tables, model work, release checks and actual deployment remain open.
+
+## Phase 0 · 22 December 2026
+
+Platform and data review on `feat/dataset-preparation`. The branch incorporates the hosted foundation at `cf2a697` and integrates the GitHub main baseline `92a372d` through `9bba469`. The [Phase 0 PR #4](https://github.com/Manmadha-007/fraud-ring-detection/pull/4) records review, checks and merge status. Earlier entries below describe the revisions tested at the time.
+
+The snapshot validator now canonicalizes imported observations. Relay v1 validation checks complete independent paths, distinct roles, witness identity and strict timing through the collector exit. Aggregate inventory and split checks run in CI without data downloads. The system and journey diagrams distinguish implemented routes from proposed services.
+
+| Requirement | Evidence at Phase 0 | Remaining gate |
+| --- | --- | --- |
+| R01, R03, R04 | [Observed schema](ring_review/scenarios/records.py) and [path diagnostics](reports/eda/README.md) | Scenario UI, temporal search, model ranking and evidence |
+| R02 | [Generator](scripts/prepare_synthetic.py), [tests](scripts/test_datasets.py) and [integrity checks](scripts/verify_datasets.py) | Preserve v1 and revise simulation before fitting |
+| R05–R07 | [Evaluation contract](ARCHITECTURE.md) | Baselines, matching, metrics and threshold controls |
+| R08 | Legitimate cohorts in Relay v1 | Measure benign inclusions after candidate consolidation |
+| R09 | Membership migration and local RLS tests | Sign-in, case storage, decisions and replay |
+
+**Decision** · GraphSAGE ranking and both deployment modes remain mandatory. Training is paused. [F01](#next-thread--f01) is the next application task. Relay v2 and the [data readiness gate](DATA.md#training-readiness-gate) precede model fitting. No cloud resources are required for this phase.
+
+**Local verification** · The full suite passed with 15 Python tests, two aggregate checks, four browser tests including the isolated preview, static build, embedded Postgres, wheel build, lint, formatting and types. All four EDA checks passed in the analytics environment. The IBM source audit and prepared pack verification passed. Relay v1 reproduced byte-for-byte. Browser checks covered 1440, 390 and 320 px with simulated hosted responses. No fitting, provisioning or live provider verification took place.
+
+## Repository audit · Data and platform
+
+Checked the API factory, build, Supabase membership and access policies against AGENTS.md and ARCHITECTURE.md at the five-minute review. Render mode now exposes only API routes. Local mode has no cloud session route. [Data audit](DATA.md) covers IBM AML version 8 HI-Small. Local validation found 1,968 positives outside the pattern file. F03 must keep these separate from known benign activity. No model training, provider provisioning or paid service was performed.
+
+## Dataset preparation · F01 and F03a
+
+Data lane on `feat/dataset-preparation` from the reviewed local roadmap baseline cf2a697. Scope covers IBM Small benchmarks, published AMLSim sample graphs, reproducible INR teaching snapshots, independent labelled worlds and local validation. No model fitting, deployment, UI or API work.
+
+**Local data results** · IBM AML HI-Small and LI-Small have 12,002,394 transfers with resolved endpoints. Three published AMLSim samples contribute 356,613 transfers, with a one-node discrepancy in mixed sample metadata. These are external transaction and account benchmarks. The [synthetic generator](scripts/prepare_synthetic.py) supplies separate 18/6/6 populations with 216 episodes and two excluded teaching views. Five dataset tests, eight API/platform tests and three browser tests passed with npm run verify. Local audit:data and verify:data passed. See [DATA](DATA.md) for reproduction, limitations and counts. F01 still needs API and UI. F03a still needs proposal and evaluation policy review. No real customer data or cloud work.
+
+## Exploratory analysis · data readiness
+
+Evaluation lane on `feat/dataset-preparation`. Inspect public, teaching and generated data without model fitting. Restrict label-conditioned feature exploration and candidate diagnostics to the training split and teaching fixtures. Keep the held-out test for final evaluation.
+
+**Evaluation · 22 December 2026 · local, no PR** — [Analysis](reports/eda/README.md) covers 12,522,521 source and generated payment rows plus two overlapping teaching views. Three-transfer paths retain all 128 planted training episodes before pruning. Legitimate hubs account for 87.8% of possible final relay pairs. Revise the generator’s amount precision, device timing and reporting delays, then measure coverage after group consolidation before F02G. No fitting, deployment or changes to data contracts.
+
+Both data checks, four [analysis checks](analysis/eda/checks.py) and the repository verification suite passed. The offline report opened at 1200 and 390 pixels with all 15 tables. [Reproduction instructions](analysis/eda/README.md) keep the local analysis separate from CI.
 
 ## Next thread · F01
 
-Branch from updated main as `feat/scenario-preview`. The engineering foundation was merged in PR #1.
+Use a base containing the dataset preparation changes when starting the preview work.
 
 1. Read the worked pair in [SPEC](SPEC.md) and the observation contracts in [ARCHITECTURE](ARCHITECTURE.md). Use the fixed cutoff, seed, two scenario views and INR paise. Retain the labelled teaching illustration only where clearly separated from the selected rows.
-2. Put strict observation types, generator and as-of projection under `ring_review/scenarios/`. Keep planted truth in a separate evaluator artifact with tests under `tests/`. Use the eight additional customer payments in SPEC. Derive preview counts from the ledger.
+2. Reuse the schemas and projection under `ring_review/scenarios/`. Prepare only the two allowlisted teaching observations for preview. Keep the private truth, simulator and evaluation worlds off the server. Derive counts from the ledger.
 3. Add the two read-only scenario routes to the existing FastAPI service. Extend the native workspace with an accessible selector, counts, UTC cutoff and observed ledger. Keep each preview at most 100 rows and disclose any remainder. No real data, filesystem path input or database credentials.
 4. Verify both views, repeatable IDs, cutoff filtering, schema rejection, label isolation and duplicate handling. Add a desktop and phone browser journey including switching, retry, stale responses and empty results. Run `npm run verify` per [README](README.md). Submit the contracts, tests and handoff together for review.
 
-## Report back
+## Historical implementation notes
 
 **F00 · Platform · 22 December 2026** — Built a loopback FastAPI workspace with an explicitly illustrated payment path, design tokens, accessible disclosure and a recoverable connection check. Added branch and review rules, pinned checks and GitHub Actions. Four HTTP tests passed from source and from an installed wheel. CI exercised keyboard traversal, loading, errors, retry and overflow at 1440, 390 and 320 px. A screenshot review at 320 px led to larger diagram labels and a minimum rendered-size test. A Playwright callback error and a conflicting development dependency pin were corrected without removing a check.
 
-**Decisions and gaps** — Native browser components suffice for the current read-only shell. React and graph rendering are deferred to interactive investigation. No hosted deployment, Supabase changes, detector, metrics or saved decisions exist. Windows rehearsal, a manual screen reader and zoom review, branch protection and independent contract review remain open. The prototype's simulated actors and performance budgets are proposals.
+**F00 at merge** — The initial read-only shell used native browser components. It shipped before the hosted configuration and Supabase migration. React, graph rendering, detection, metrics and saved decisions were deferred. Windows rehearsal, a manual screen reader and zoom review, branch protection and independent contract review remain open. The prototype's simulated actors and performance budgets are proposals.
 
 For each subsequent PR, replace the row’s handoff with a short result and append one entry with **feature, owner, date, PR, observable change, evidence, deviations and remaining issues**. Check a row only after its applicable [Definition of Done](AGENTS.md) passes and the PR is merged.

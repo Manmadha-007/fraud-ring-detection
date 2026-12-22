@@ -5,9 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fraud-ring-detection"
 version = "0.1.0"
-description = "Local review workspace for synthetic payment networks"
+description = "Synthetic payment investigation API and local workspace"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "httpx==0.28.1",
   "fastapi==0.141.1",
   "pydantic==2.13.4",
   "uvicorn==0.52.1",
@@ -29,7 +30,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["ring_review", "tests"]
+files = ["ring_review", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

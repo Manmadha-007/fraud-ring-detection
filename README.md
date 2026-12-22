@@ -1,10 +1,56 @@
 # Financial fraud ring detection
 
-Trace small payments through intermediary accounts, inspect shared devices and beneficiaries, and review the transfers behind a suspected fraud ring.
+This project investigates whether several payments form a coordinated ring. A legitimate settlement service can look similar, so the intended workflow shows both the evidence and a plausible benign explanation.
 
-**Current build** · A local, read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. Detection, evaluation and case decisions are planned. All examples are synthetic. Do not use customer data.
+**Release goal** · A trained GraphSAGE graph neural network (GNN) ranks suspected rings on a free live service and in an offline fallback. Temporal search supplies candidate groups and traceable transfers. The release requires both stages and a comparison against simpler methods.
+
+**Free hosting** · [Deployment guide](DEPLOYMENT.md) for Vercel Hobby, Render Free and Supabase Free. Keep the repository root as the project directory.
+
+**Current build** · A read-only workspace checks its connection and lets you follow an illustrated path in a diagram and a ledger. Detection, evaluation and case decisions are planned. All examples are synthetic. Do not use customer data.
 
 Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
+
+## What you can run today
+
+```mermaid
+flowchart LR
+    Browser["Local browser"] --> UI["Illustrated ledger"]
+    Browser --> Health["FastAPI health check"]
+    Sources["IBM AML and AMLSim"] --> Public["External benchmark packs"]
+    Generator["Relay v1"] --> Views["Teaching views and 30 worlds"]
+    Views --> Analysis["Offline analysis"]
+    Public --> Analysis
+    Analysis --> Report["EDA report"]
+```
+
+The two paths are independent. **Connected** means the API responds. The four displayed transfers are fixed examples. The next feature, F01, will expose the two observed teaching views through a selector and ledger. See the [system diagrams](ARCHITECTURE.md#system-diagrams), [investigation flow](SPEC.md#investigation-flow), [release gates](ROADMAP.md) and [delivery board](PROGRESS.md).
+
+| Location | Responsibility |
+| --- | --- |
+| `ring_review/` | FastAPI, hosted membership checks, browser assets and observed snapshot types |
+| `scripts/` | Local source audit, reproducible packs and integrity tests |
+| `analysis/eda/` and `reports/eda/` | Offline analysis code and aggregate results |
+| `supabase/` | Investigator membership migration and local test seed |
+| `tests/` and `.github/workflows/` | API, build, access, browser and CI checks |
+
+## Model readiness
+
+**Training is paused.** No weights, predictions, accuracy figures or live application URL are published here. Relay v1 can reveal which process generated a payment through its precision and timing. The analysis found complete three-transfer paths for 128 of 128 training episodes before pruning. Legitimate hubs contributed 9,318 of 10,612 possible relay pairs. Neither measure estimates detection performance.
+
+Before fitting, revise the simulator, measure coverage after consolidation and freeze the comparison policy. The planned evaluation compares account methods on identical windows and group rankings on identical proposals, with one-to-one episode matching and benign cohort counts. See the [model contract](ARCHITECTURE.md#model-and-data-flow).
+
+## Data and environments
+
+[Data provenance and audit](DATA.md) documents both IBM AML v8 Small benchmarks, three published AMLSim graphs and 30 independent INR populations with separate training, validation and test files. They are synthetic and separate from the illustrated UI. The application and CI do not require the dataset.
+
+[Exploratory analysis and training readiness](reports/eda/README.md) covers every prepared dataset. Open the [offline report](reports/eda/index.html) locally for the full tables, or [reproduce the analysis](analysis/eda/README.md). Graph construction can proceed. Hold GraphSAGE training until simulation artifacts and candidate coverage are addressed.
+
+| Mode | Dependencies | Access |
+| --- | --- | --- |
+| Regular local use | Python and requirements.txt | Loopback UI and health check. No cloud account. |
+| Development and CI | requirements-dev.txt includes runtime pins. Node 24 and Chromium add build and browser checks. | Local tests with simulated provider responses and embedded Postgres. |
+| Vercel preview | Static build with VERCEL_ENV=preview | Illustration only. No API requests or sign-in. |
+| Live demo | Vercel static output, Render API with runtime pins and Supabase Free | Health is public. The configured session endpoint validates existing bearer tokens. Sign-in UI and case storage remain pending. |
 
 ## Run the workspace
 
@@ -28,6 +74,7 @@ Install dependencies while online. After installation this demo needs no network
 Use Node 24 with npm for the checks. In the same Python environment run
 
 ```sh
+npm ci --ignore-scripts
 python -m pip install -r requirements-dev.txt
 python -m pip install --no-build-isolation .
 python -m pip check
@@ -35,15 +82,21 @@ python -m playwright install chromium
 npm run verify
 ```
 
-On a clean Linux runner install Chromium with `python -m playwright install --with-deps chromium`. To use a compatible existing binary, set the optional process variable in [.env.example](.env.example). npm is a command runner here. TypeScript and Prettier are invoked at pinned versions via npx, so the first checks need registry access. There is no frontend dependency install in this build.
+On a clean Linux runner install Chromium with `python -m playwright install --with-deps chromium`. To use a compatible existing binary, set the optional process variable in [.env.example](.env.example). The locked PGlite dev dependency tests row-level security locally. TypeScript and Prettier are also pinned in the development lockfile. Install these tools before disconnecting. The static frontend build uses only Node built-ins.
 
 | Command | Purpose |
 | --- | --- |
+| `npm run audit:data` | Verify six local IBM AML source files, endpoints and label coverage. |
+| `npm run prepare:public` | Prepare five external benchmarks from pinned local public inputs. |
+| `npm run prepare:synthetic` | Generate two teaching views and 30 labelled populations. |
+| `npm run verify:data` | Reopen prepared files, validate integrity, labels and separation. Runs locally outside CI. |
+| `npm run build:web` | Build Vercel static assets with RING_API_ORIGIN set. |
+| `npm run test:platform` | Test static output in test-results and run the Supabase migration on embedded Postgres. |
 | `npm start` | Start the same local Python service |
 | `npm run format` / `npm run format:check` | Write or check Ruff and Prettier formatting |
 | `npm run lint` | Ruff and JavaScript syntax |
-| `npm run typecheck` | Strict mypy and TypeScript checking of the browser module |
-| `npm test` | Python unit and API tests |
+| `npm run typecheck` | Strict mypy checks including the data audit, plus TypeScript checks for the browser and Supabase types |
+| `npm test` | Python unit and API tests plus two aggregate EDA checks without raw inputs |
 | `npm run build` | Package the service and web assets into a wheel under dist |
 | `npm run test:browser` | Run Playwright on an ephemeral local port at 1440, 390 and 320 px |
 | `npm run verify` | Run the full suite including the build and browser journey |
@@ -52,4 +105,4 @@ On a clean Linux runner install Chromium with `python -m playwright install --wi
 
 Start with [AGENTS.md](AGENTS.md) and [PROGRESS.md](PROGRESS.md). The [specification](SPEC.md), [architecture](ARCHITECTURE.md) and [design guide](DESIGN.md) describe the intended investigation journey and distinguish it from current capabilities. Keep each PR focused on one reviewable change.
 
-[Quality](.github/workflows/ci.yml) runs on PRs to main and on main after merge. The run also tests the installed wheel from outside the checkout and retains the three synthetic screenshots in **workspace-screens** for seven days. Server-side branch protection is separate from the workflow. A maintainer can enforce it in GitHub under **Settings → Rules → Rulesets → New branch ruleset**. Target the default branch, require a pull request and the **verify** status check, block force pushes and deletions, and set enforcement to **Active**. Under **Settings → General → Pull Requests**, allow squash merging only. Require an approving review for shared contracts once an independent reviewer is available. Hosting is out of scope.
+[Quality](.github/workflows/ci.yml) runs on PRs to main and on main after merge. The run also tests the installed wheel from outside the checkout and retains the three synthetic screenshots in **workspace-screens** for seven days. Server-side branch protection is separate from the workflow. A maintainer can enforce it in GitHub under **Settings → Rules → Rulesets → New branch ruleset**. Target the default branch, require a pull request and the **verify** status check, block force pushes and deletions, and set enforcement to **Active**. Under **Settings → General → Pull Requests**, allow squash merging only. Require an approving review for shared contracts once an independent reviewer is available. See [live setup and dataset plan](DEPLOYMENT.md) for the required free deployment.

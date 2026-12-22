@@ -2,7 +2,7 @@
 
 A payment provider sees several ordinary-looking credits, fast transfers through separate intermediaries and an eventual cash-out. An investigator needs to decide whether these events belong in one case, which connections support that interpretation and who may be an innocent bystander. One shared destination is weak evidence. A legitimate settlement service may look very similar.
 
-The numbered requirements below come from the challenge. The worked scenarios, scoring policy and performance budgets are implementation assumptions adapted from the project research report, particularly sections 09–18. [Progress](PROGRESS.md) records what exists. The illustration in the starter is never a detection result.
+The numbered requirements below come from the challenge. The worked scenarios, scoring policy and performance budgets are proposed implementation choices. [Progress](PROGRESS.md) records what exists. The illustration in the starter is never a detection result.
 
 ## Users and journeys
 
@@ -13,14 +13,36 @@ The numbered requirements below come from the challenge. The worked scenarios, s
 | J3 · Challenge | An evaluator asks what extra value the graph adds and how much review work it creates. | Compare identical populations, vary the threshold, see matched and missed groups, hard negatives and counts behind every metric. |
 | J4 · Resolve | The investigator confirms or dismisses a review and returns later. | Save a reason, actor and timestamp. Reopening the record reproduces the original score and evidence after threshold or model changes. |
 
+## Investigation flow
+
+This is the release journey. Today only the connection check and static teaching ledger run in the browser. [Progress](PROGRESS.md) records implementation and test evidence.
+
+```mermaid
+flowchart TD
+    Select["F01 Choose a teaching view"] --> Ledger["Review coverage, cutoff and ledger"]
+    Ledger --> Detect["F02 Find ordered paths"]
+    Detect --> Complete{"Complete run with compatible model?"}
+    Complete -->|No| Retry["Explain failure and allow retry"]
+    Retry --> Ledger
+    Complete -->|Yes| Alerts["F02G Rank groups with GraphSAGE"]
+    Alerts --> Trace["Inspect core, context and original evidence"]
+    Trace --> Compare["F03 Adjust threshold on frozen results"]
+    Compare --> Role{"Authorized investigator?"}
+    Role -->|No| Read["Read-only review"]
+    Role -->|Yes| Save["F04 Save reason and decision"]
+    Save --> History["Reopen original evidence after restart"]
+```
+
+Use the teaching pair to demonstrate mechanics. Report comparative performance only on eligible independent populations. A failed run must never display zero suspected groups as a successful result.
+
 ## Must ship for the judge demonstration
 
 | ID | Observable release condition | Work |
 | --- | --- | --- |
-| R01 | Construct a directed temporal graph with account, device, beneficiary and transaction identity. Use a graph algorithm to propose groups. Removing a required witness changes the proposal in a test. | F01–02 |
-| R02 | Generate manageable, reproducible synthetic data. Document planted roles, event IDs, normal traffic, excluded context, seed and truth separation. | F01 |
-| R03 | Select a scenario, execute detection, open a group and follow its linked transfers without internet. Scenario selection satisfies the upload-or-select requirement. | F01–02 |
-| R04 | Explain the priority with dated witnesses, component values, missing data and conflicting evidence. Offer the same trace in a readable ledger. | F02 |
+| R01 | Construct a directed temporal graph with account, device, beneficiary and transaction identity. Use temporal search to propose groups and a trained GraphSAGE GNN to rank them. Verify that the displayed priorities depend on the loaded model. Removing a required witness changes the proposal in a test. | F01–02, F02G |
+| R02 | Generate manageable, reproducible synthetic data. Keep the [public benchmark](DATA.md) separate. Document planted roles, event IDs, normal traffic, excluded context, seed and truth separation. | F01 |
+| R03 | Select a scenario, execute detection, open a group and follow its linked transfers live and in the offline fallback. Scenario selection satisfies the upload-or-select requirement. | F01–02, F02G |
+| R04 | Explain the priority with dated witnesses, GNN member scores, model version, missing data and conflicting evidence. Offer the same trace in a readable ledger. | F02, F02G |
 | R05 | Report precision, recall and F1 with counts, matching unit and synthetic split. Show unavailable metrics when truth or denominators are missing. | F03 |
 | R06 | Compare graph and non-graph methods on the same account-windows. Identify group ranking that shares candidate generation. | F03 |
 | R07 | Moving the cutoff recomputes included alerts, one-to-one matching and quality from frozen scores. Saved decisions stay unchanged. | F03 |
@@ -29,13 +51,17 @@ The numbered requirements below come from the challenge. The worked scenarios, s
 
 **Should** · Let the investigator exclude a questionable shared link in a separate replay, compare with the saved alert and find every affected witness. Add household and payroll stress cases. Rehearse a disconnected restart.
 
-**Could** · After the core gates pass, support validated synthetic CSV import or test a CPU-friendly GraphSAGE challenger against the frozen comparison. The challenge explicitly permits a graph algorithm. Describe a GNN only when one has been trained, evaluated and used.
+**Could** · After the core gates pass, support validated synthetic CSV import.
 
-**Out of scope** · Real customer records, live monitoring, identity resolution across banks, automated freezes or accusations, claims of bank accuracy, hosted services and production identity management. Scores express review priority, never the probability of a crime.
+**Live acceptance** · Use Vercel Hobby, Render Free and Supabase Free only. A judge must be able to open a public HTTPS URL, run the trained model, inspect evidence and explore thresholds. Require authorized investigator access for durable decisions. Rehearse the same journey offline as a fallback.
+
+**Required for release** · The project owner selected the GNN route under R01. Run trained GraphSAGE on the selected snapshot offline. Use its group priorities for ordering, thresholding and saved decisions. A missing or incompatible model must produce a recoverable error.
+
+**Out of scope** · Real customer records, live monitoring, identity resolution across banks, automated freezes or accusations, claims of bank accuracy, paid services and production identity management. Scores express review priority, never the probability of a crime.
 
 ## F01 · First vertical slice
 
-Use the following defaults so a new contributor can begin without needing the research PDF. Build a deterministic local pack named **Relay and settlement**, version 1, seed 17, with cutoff **2026-01-15 10:00 UTC**. These choices are adjustable in a reviewed fixture change. Use neutral opaque identifiers in the data. The letters here are explanatory aliases.
+Use the following defaults for the teaching fixture. Build a deterministic local pack named **Relay and settlement**, version 1, seed 17, with cutoff **2026-01-15 10:00 UTC**. These choices are adjustable in a reviewed fixture change. Use neutral opaque identifiers in the data. The letters here are explanatory aliases.
 
 | UTC on 15 January | Observed event | INR |
 | --- | --- | ---: |
@@ -53,10 +79,10 @@ Use the following defaults so a new contributor can begin without needing the re
 
 ## Demo script after F04
 
-1. Disconnect the laptop from the network. Select Mixed activity and verify the cutoff and source coverage. Start a run and wait for completion.
+1. Start at the live URL. Repeat the journey on the disconnected laptop using the local build. Select Mixed activity and verify the cutoff and source coverage. Start a run, verify the GraphSAGE version and wait for inference to complete.
 2. Open the leading relay alert. Trace both routes to C in the graph and ledger, inspect the exit and open the shared device observation. Point out why X and Y remain context.
 3. Compare the legitimate settlement pattern and its prior history. Open the evaluation view and identify the non-graph baseline, matching unit and hard-negative counts. Show a threshold change across an actual score and explain any newly missed group.
-4. Return to a saved alert, record a reason and confirm or dismiss it. Restart the app and recover the same evidence and decision. Show Settlement only, even if a false alert remains.
+4. Return to a saved alert, authenticate as an investigator online or use the labelled local simulation, record a reason and confirm or dismiss it. Restart the app and recover the same evidence and decision. Show Settlement only, even if a false alert remains.
 
 ## Risk order and success gates
 
