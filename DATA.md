@@ -1,5 +1,8 @@
 # Financial datasets before training
 
+> **Phase 7 · Local integration**
+> Local scoring uses the frozen temporal folds. Development cases use 037–039 only. No new training, outcome access or split regeneration. See [source boundaries](reports/phase7/README.md).
+
 All inputs are **synthetic**. Two external sources and a purpose-built INR generator serve distinct evaluation questions. We acquired and prepared data locally on 2026-12-22. No customer records, model fitting, benchmark predictions or cloud resources are involved. The live UI still shows an illustration.
 
 ## Which file to use

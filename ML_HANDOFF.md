@@ -1,5 +1,8 @@
 # GraphSAGE integration handoff
 
+> **Phase 7 · Local integration**
+> The loader in ring_review/adapter.py satisfies the temporal wallet interface with RING_MODEL=graphsage. Its digest and development parity are in [parity.json](reports/phase7/parity.json). Profile and hybrid outputs stay in the separate ring queue. The wallet has no validated operating point.
+
 ## Start here
 
 Branch from the updated main. Use Python 3.12 and Node 24 with the [repository setup](README.md). Run `npm ci`, `npm run prepare:replay` and `npm start` from the checkout. The default local server uses clearly labeled mock inference. Use two tabs at `/#/pay` and `/#/investigate`. Evaluation is at `/#/evaluation`.

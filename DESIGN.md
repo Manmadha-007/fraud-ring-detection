@@ -1,5 +1,8 @@
 # Design guide · Evidence first
 
+> **Phase 7 · Local integration**
+> The original React wallet links to the investigator workspace. Ring queue links each witness to its ledger row, with a competing settlement explanation beside the graph. [Desktop](reports/phase7/case-1440.png) and [phone](reports/phase7/case-320.png) show the layouts.
+
 The investigator should be able to answer three questions without leaving a case. Where did the money move? Which links are uncertain? What will be recorded if I make a decision? Treat the transfer ledger as a primary view. The graph is a second way to read the same evidence.
 
 Show the data source and synthetic status near every run. Separate the teaching illustration, benchmark counts and actual predictions. Use “Connected” only for service availability. Identify simulated offline actors separately from signed-in investigators. Preserve the interaction and accessibility rules through any visual redesign.

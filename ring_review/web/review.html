@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ring review · Investigation desk</title>
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/review.css" />
+    <script type="module" src="/assets/review.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="frame flex">
+        <a href="/" class="brand">
+          <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M6 5v22L26 16Z" stroke="currentColor" stroke-width="2" fill="none" />
+            <g fill="currentColor">
+              <circle cx="6" cy="5" r="4" />
+              <circle cx="6" cy="27" r="4" />
+              <circle cx="26" cy="16" r="5" />
+            </g>
+          </svg>
+          Ring review
+        </a>
+        <span class="tag">Synthetic data only</span>
+        <span id="role">Local judge</span>
+      </div>
+    </header>
+    <main class="frame">
+      <div class="flex heading">
+        <div>
+          <small>REFINED RELAY-V3 &nbsp; / &nbsp; DEVELOPMENT</small>
+          <h1>Investigation desk</h1>
+        </div>
+        <details id="access">
+          <summary>Investigator access</summary>
+          <label>
+            Local session key
+            <input type="password" autocomplete="off" id="key" />
+          </label>
+          <button id="unlock">Use key</button>
+          <button id="lock">Clear</button>
+        </details>
+      </div>
+      <div class="panel flex" id="setup">
+        <label>
+          Scenario
+          <select id="world"></select>
+        </label>
+        <label>
+          Execution
+          <select id="mode">
+            <option value="replay">Saved model replay</option>
+            <option value="live">Local model inference</option>
+          </select>
+        </label>
+        <button class="primary" id="run" disabled>Run detection →</button>
+        <label>
+          Recent runs
+          <select id="history">
+            <option value="">Select a run</option>
+          </select>
+        </label>
+      </div>
+      <p id="notice" role="status">Checking local replay inventory…</p>
+      <section id="work" hidden>
+        <div id="stats"></div>
+        <nav class="flex">
+          <button id="strict">Group queue</button>
+          <button id="leads">Distribution leads</button>
+          <button id="evaluation">Model comparison</button>
+          <button id="saved">Review history</button>
+        </nav>
+        <div class="filters flex">
+          <label>
+            Ranking method
+            <select id="model"></select>
+          </label>
+          <label>
+            Minimum score
+            <input type="number" id="cut" min="0" max="1" step="0.001" value="0" />
+          </label>
+          <label>
+            Family
+            <select id="family">
+              <option value="">All families</option>
+              <option>relay</option>
+              <option>cycle</option>
+              <option>distribution</option>
+            </select>
+          </label>
+          <label>
+            Review status
+            <select id="status">
+              <option value="">All statuses</option>
+              <option>open</option>
+              <option>dismiss</option>
+              <option>escalate</option>
+              <option>inconclusive</option>
+            </select>
+          </label>
+          <button id="apply">Apply</button>
+        </div>
+        <div id="results"></div>
+        <div id="detail" hidden></div>
+      </section>
+      <footer>
+        Research priorities only · Verify settlement purpose before escalation. No customer action.
+      </footer>
+    </main>
+  </body>
+</html>

@@ -9,7 +9,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
-    "types": [],
+    "types": ["node"],
     "lib": ["ES2022", "DOM"]
   },
   "exclude": ["ring_review/web/fraudshield.js"],

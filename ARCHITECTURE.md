@@ -1,5 +1,8 @@
 # Architecture and decisions
 
+> **Phase 7 · Local integration**
+> Current local flow runs React → FastAPI → point-in-time temporal GraphSAGE → existing payment policy → persisted ledger and events. The independent /v1/review route uses development populations and a separate history. Proposed hosted flow uses Supabase Auth → FastAPI → user-scoped PostgREST with backend proof. Hosted full-world review serves verified replays only. See [integration decisions](reports/phase7/integration.md).
+
 ## Current system
 
 [FastAPI application factory](ring_review/app.py) and [static build](scripts/build-web.mjs) implement two configurations. The production topology has been tested locally with simulated provider responses. No deployment is assumed.

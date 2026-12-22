@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ring_review.scenarios.records import Snapshot
-from scripts.pack import DATA, checksums
+from scripts.pack import DATA, REPO, checksums
 from scripts.prepare_synthetic import DAY, Episode, Truth
 
 
@@ -54,6 +54,27 @@ def verify_public(root: Path) -> None:
         if count != values["transactions"]:
             raise ValueError(f"Incorrect row count for {name}")
         print(name, count, "verified transfers")
+
+
+def check_inventory(document: str, totals: dict[str, Counter[str]]) -> None:
+    """Compare the Relay v1 split table with independently verified pack counts."""
+    fields = ("worlds", "accounts", "payments", "associations", "episodes", "core_accounts")
+    marker = "<!-- relay-v1-inventory -->"
+    if document.count(marker) != 1:
+        raise ValueError("Expected one Relay v1 inventory in DATA.md")
+    table = document.partition(marker)[2].lstrip().split("\n\n", 1)[0]
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in table.splitlines()
+        if line.startswith("|")
+    ]
+    expected = {**totals, "total": sum(totals.values(), Counter[str]())}
+    for split, counts in expected.items():
+        matches = [row[1:] for row in rows if row[0].lower() == split]
+        if len(matches) != 1 or [int(v.replace(",", "")) for v in matches[0]] != [
+            counts[key] for key in fields
+        ]:
+            raise ValueError(f"DATA.md does not match Relay v1 {split} inventory")
 
 
 def verify_synthetic(root: Path) -> None:
@@ -111,7 +132,8 @@ def verify_synthetic(root: Path) -> None:
         if seen & ids:
             raise ValueError("IDs overlap across populations")
         seen.update(ids)
-        totals.setdefault(split, Counter()).update(measures)
+        totals.setdefault(split, Counter()).update(worlds=1, **measures)
+    check_inventory((REPO / "DATA.md").read_text(encoding="utf-8"), totals)
     print(json.dumps(totals, indent=2))
 
 

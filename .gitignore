@@ -57,3 +57,6 @@ web-dist/
 
 ring_review/web/fraudshield.js
 ring_review/web/fraudshield.css
+
+*.npz
+*.zip

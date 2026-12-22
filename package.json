@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
@@ -37,6 +38,7 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
     "cytoscape": "3.35.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

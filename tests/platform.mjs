@@ -75,12 +75,29 @@ try {
     db.query("select set_config('request.headers',$1,false)", [
       JSON.stringify({ "x-ring-proof": "x".repeat(32), "x-ring-action": name }),
     ]);
+  const review =
+    "insert into public.review_decisions(id,run_id,case_id,disposition,reason,snapshot) values($1,$1,$2,'dismiss','Synthetic review',$3)";
+  const values = (uid) => [
+    uid,
+    "a".repeat(64),
+    JSON.stringify({ case: { id: "a".repeat(64) }, run: { id: uid } }),
+  ];
+  await assert.rejects(db.query(review, values(a)), /row-level security/);
   await action("review");
+  await db.query(review, values(a));
+  assert.equal((await db.query("select id from public.review_decisions")).rows.length, 1);
+  await assert.rejects(
+    db.query("update public.review_decisions set reason='edit'"),
+    /permission denied/,
+  );
+  await assert.rejects(db.query("delete from public.review_decisions"), /permission denied/);
   await db.query(insert);
   assert.equal((await db.query(rows)).rows.length, 1);
   await db.exec("set request.jwt.claim.sub = '" + b + "'");
   assert.deepEqual((await db.query(rows)).rows, []);
   await assert.rejects(db.query(insert), /row-level security/);
+  assert.deepEqual((await db.query("select id from public.review_decisions")).rows, []);
+  await assert.rejects(db.query(review, values(b)), /row-level security/);
   await action("pay");
   await db.query(insert);
   await action("review");

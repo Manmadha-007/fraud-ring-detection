@@ -1,8 +1,10 @@
+import { Account } from "./Account";
+import { Cases } from "./Cases";
 import "./style.css";
 import { Wallet } from "./Wallet";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { origin, api, signIn, useWorkspace, type Client, type Metrics } from "./client";
+import { api, useWorkspace, type Client, type Metrics } from "./client";
 import { Investigate } from "./Investigate";
 
 function ReplayAction({ client: c }: { client: Client }) {
@@ -90,6 +92,11 @@ function Workspace({ route }: { route: string }) {
               <a href="#/evaluation">Evaluation</a>
             </>
           )}
+          {!pay && (
+            <a href={evaluation ? "#/benchmark" : "#/cases"}>
+              {evaluation ? "Frozen benchmarks" : "Ring queue"}
+            </a>
+          )}
           {!evaluation && <b className="connection">{c.live ? "● Live" : "Connecting…"}</b>}
           {!evaluation && s && <ReplayAction client={{ ...c, state: s }} />}
           {(pay || evaluation) && (
@@ -137,7 +144,7 @@ function Workspace({ route }: { route: string }) {
 }
 function App() {
   const [hash, go] = useState(location.hash);
-  const [signed, sign] = useState(!origin);
+
   useEffect(() => {
     const change = () => {
       go(location.hash);
@@ -146,28 +153,19 @@ function App() {
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
-  const route = hash.slice(2);
-  const inside = ["pay", "investigate", "evaluation"].includes(route);
+  const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
+  const inside = ["pay", "investigate", "evaluation", "cases", "benchmark"].includes(route);
   document.getElementById("home")!.hidden = inside;
   if (!inside) return null;
-  if (!signed)
-    return (
-      <form
-        className="shell pay wallet panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          signIn(String(new FormData(e.currentTarget).get("access")));
-          sign(true);
-        }}
-      >
-        <label>
-          Supabase session access token
-          <input name="access" type="password" required autoComplete="off" />
-        </label>
-        <button>Open workspace</button>
-      </form>
-    );
-  return <Workspace route={route} />;
+  return (
+    <Account>
+      {route === "cases" || route === "benchmark" ? (
+        <Cases key={route} compare={route === "benchmark"} />
+      ) : (
+        <Workspace route={route} />
+      )}
+    </Account>
+  );
 }
 if (!document.querySelector('meta[name="ring-preview"]'))
   createRoot(document.getElementById("app")!).render(<App />);

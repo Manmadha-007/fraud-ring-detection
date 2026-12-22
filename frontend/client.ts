@@ -76,13 +76,20 @@ export const origin =
   document.querySelector<HTMLMetaElement>('meta[name="ring-api"]')?.content || "";
 let csrf = "",
   bearer = "";
+let localKey = "";
+export function unlock(value: string) {
+  localKey = value;
+}
 export function signIn(token: string) {
-  bearer = "Bearer " + token.trim();
+  bearer = token ? "Bearer " + token.trim() : "";
 }
 export async function api<T>(path: string, body?: unknown, view?: string): Promise<T> {
   const headers: Record<string, string> = {};
   if (origin) headers.Authorization = bearer;
-  else if (path === "demo") headers["X-Demo"] = "local";
+  else if (path.startsWith("review/")) {
+    headers["X-Ring"] = "local";
+    if (body && path.endsWith("/decisions")) headers.Authorization = "Bearer " + localKey;
+  } else if (path === "demo") headers["X-Demo"] = "local";
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     if (view) headers["X-View"] = view;
@@ -94,6 +101,7 @@ export async function api<T>(path: string, body?: unknown, view?: string): Promi
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(90000),
   });
+  if (origin && r.status === 401) window.dispatchEvent(new Event("ring-expired"));
   const result = await r.json();
   if (!r.ok)
     throw Error(
@@ -188,8 +196,11 @@ export function useWorkspace(inspect: boolean) {
         recover(e);
       }
     }
+    const renew = () => restart((n) => n + 1);
+    window.addEventListener("ring-refresh", renew);
     connect();
     return () => {
+      window.removeEventListener("ring-refresh", renew);
       closed = true;
       window.clearTimeout(timer);
       socket?.close();
