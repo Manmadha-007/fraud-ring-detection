@@ -17,8 +17,8 @@ export function mount(
         selector: "node",
         style: {
           shape: "ellipse",
-          width: 48,
-          height: 48,
+          width: 52,
+          height: 52,
           "background-color": "data(fill)",
           "border-width": 1.7,
           "border-color": "data(tint)",
@@ -47,11 +47,21 @@ export function mount(
         },
       },
       { selector: "edge.context", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
-      { selector: "node.member", style: { width: 52, height: 52 } },
-      { selector: "node.endpoint", style: { width: 58, height: 58 } },
+      {
+        selector: "node.member",
+        style: {
+          "background-color": "#fff7e6",
+          "border-color": graphColors.candidate,
+          "border-width": 2.6,
+          "outline-width": 3,
+          "outline-offset": 3,
+          "outline-color": graphColors.candidate,
+          "outline-opacity": 0.2,
+        },
+      },
       { selector: "edge.trace", style: { width: 3.4 } },
-      { selector: "edge.cycleEdge", style: { width: 4, "arrow-scale": 1.32 } },
-      { selector: "edge.active", style: { width: 4.3, "z-index": 10 } },
+      { selector: "edge.cycleEdge", style: { width: 5 } },
+      { selector: "edge.active", style: { width: 4, "z-index": 10 } },
       {
         selector: "edge.attempt",
         style: {
@@ -63,11 +73,16 @@ export function mount(
       },
       {
         selector: "edge.held",
-        style: { "target-arrow-shape": "square", "arrow-scale": 1.35, "line-dash-pattern": [3, 7] },
+        style: {
+          width: 5,
+          "target-arrow-shape": "square",
+          "arrow-scale": 1.35,
+          "line-dash-pattern": [3, 7],
+        },
       },
 
       { selector: "node.hot", style: { "border-width": 3 } },
-      { selector: ".dim", style: { opacity: 0.44 } },
+      { selector: "node.dim", style: { opacity: 0.74 } },
       { selector: ".isolated", style: { opacity: 0.075 } },
       {
         selector: ".picked",
@@ -76,8 +91,7 @@ export function mount(
       {
         selector: "node.picked",
         style: {
-          width: 62,
-          height: 62,
+          "outline-opacity": 1,
           "outline-width": 2,
           "outline-color": "#122f47",
           "outline-offset": 5,
@@ -168,9 +182,10 @@ export function mount(
         badge = radius * 0.75;
       ctx.globalAlpha = Number(n.style("opacity"));
       if (n.hasClass("hot") || n.data("risk") === "high") {
-        ctx.strokeStyle = tint;
+        const halo = n.hasClass("member") ? graphColors.candidate : tint;
+        ctx.strokeStyle = halo;
         ctx.lineWidth = 3;
-        ctx.shadowColor = tint;
+        ctx.shadowColor = halo;
         ctx.shadowBlur = 6;
         ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
         ctx.beginPath();
@@ -194,7 +209,7 @@ export function mount(
         ctx.fillText(n.data("badge"), badge, badge);
       }
       if (n.hasClass("member")) {
-        ctx.fillStyle = "#334155";
+        ctx.fillStyle = graphColors.candidate;
         ctx.beginPath();
         ctx.arc(badge, -badge, 8, 0, 7);
         ctx.fill();
@@ -403,11 +418,18 @@ function positionLabels(cy: Core) {
       labels.push({ x: x + best.shift, y: y + best.offset, half });
     });
 }
+export const graphColors = {
+  normal: "#0D9488",
+  candidate: "#D97706",
+  high: "#DC2626",
+  history: "#CBD5E1",
+  pending: "#64748b",
+} as const;
 export const palette = {
-  normal: ["#008765", "✓"],
-  unknown: ["#8293a7", "○"],
-  review: ["#a16207", "!"],
-  high: ["#be2540", "!!"],
+  normal: [graphColors.normal, "✓", "Normal"],
+  unknown: ["#8293a7", "○", "Unscored"],
+  review: [graphColors.candidate, "!", "Verify range"],
+  high: [graphColors.high, "!!", "High risk"],
 } as const;
 export function rating(id: string, item?: Attempt) {
   const a = item?.assessment,
@@ -450,11 +472,11 @@ export function update(
     }
   }
   const colors: Record<string, string> = {
-    pending: "#64748b",
-    held: "#be2540",
-    verification_required: "#a16207",
-    device: "#64748b",
-    beneficiary: "#64748b",
+    pending: graphColors.pending,
+    held: graphColors.high,
+    verification_required: graphColors.candidate,
+    device: graphColors.history,
+    beneficiary: graphColors.history,
   };
   const fade = marked.size > 0;
   const traceOrder = new Map([...marked].map((id, i) => [id, i]));
@@ -472,8 +494,8 @@ export function update(
       const score = item?.assessment?.account_scores[key];
       const title = n.label ?? key;
       const props = {
-        fill: payer ? "#006b60" : recipient ? "#475569" : account ? "#ffffff" : "#f1f5f9",
-        ink: payer || recipient ? "#ffffff" : "#314b61",
+        fill: payer ? graphColors.normal : recipient ? "#475569" : account ? "#ffffff" : "#f1f5f9",
+        ink: members.has(n.id) ? "#783f09" : payer || recipient ? "#ffffff" : "#314b61",
         risk,
         badge,
         info: account
@@ -509,7 +531,6 @@ export function update(
       el.data(props);
       el.classes(
         [
-          payer || recipient ? "endpoint" : "",
           members.has(n.id) ? "member" : "",
           selection === n.id ? "picked" : "",
           fade && !affected.has(n.id) && selection !== n.id ? (isolate ? "isolated" : "dim") : "",
@@ -528,13 +549,13 @@ export function update(
       const attempt = e.id.startsWith("attempt:");
       const tint =
         colors[e.kind] ??
-        (isActive
-          ? "#006b60"
+        (attempt
+          ? graphColors.pending
           : cycle.has(e.id)
-            ? "#334155"
-            : marked.has(e.id)
-              ? "#64748b"
-              : "#8193a6");
+            ? graphColors.candidate
+            : isActive
+              ? graphColors.normal
+              : graphColors.history);
       let el = cy.getElementById(e.id);
       if (el.empty()) {
         el = cy.add({
@@ -625,7 +646,7 @@ export function update(
     for (const id of added) {
       const el = cy.getElementById(id);
       el.style("opacity", 0).animate(
-        { style: { opacity: el.hasClass("dim") ? 0.44 : 1 } },
+        { style: { opacity: el.hasClass("dim") && el.isNode() ? 0.74 : 1 } },
         { duration: 320, queue: false, complete: () => el.removeStyle("opacity") },
       );
     }

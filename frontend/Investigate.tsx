@@ -302,7 +302,7 @@ export function Investigate({ client: c }: { client: Client }) {
                       aria-valuemin={0}
                       aria-valuemax={100}
                       style={{
-                        background: `linear-gradient(to right,#1baf89 ${a.policy.verify}%,#efa526 ${a.policy.verify}% ${a.policy.hold}%,#df5563 ${a.policy.hold}%)`,
+                        background: `linear-gradient(to right,var(--teal) ${a.policy.verify}%,#94a3b8 ${a.policy.verify}% ${a.policy.hold}%,#475569 ${a.policy.hold}%)`,
                       }}
                     >
                       <i style={{ left: a.priority + "%" }} />

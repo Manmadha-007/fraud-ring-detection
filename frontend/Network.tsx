@@ -1,6 +1,6 @@
 import { Inspector } from "./Inspector";
 import { displayName } from "./client";
-import { mount, update } from "./motion";
+import { graphColors, palette, mount, update } from "./motion";
 import type cytoscape from "cytoscape";
 import { useEffect, useRef, useState } from "react";
 import { api, type Graph, type Element, type Attempt, type Replay } from "./client";
@@ -270,17 +270,33 @@ export function Network({
       </div>
       <div className="graphBottom">
         <div className="graphKey">
-          <span className="normal">✓ Normal</span>
-          <span>○ Unscored</span>
-          <span className="verify">! Verify range</span>
-          <span className="high">!! High risk</span>
-          <span className="candidate">↻ Candidate cycle</span>
-          <span>→ History</span>
-          <span className="settledEdge">→ Settled</span>
-          <span>┄⊣ Pending</span>
-          <span className="verify">┄⊣ Verify</span>
-          <span className="high">┄■ Held</span>
-          <span>··· Shared</span>
+          {Object.entries(palette).map(([key, [color, symbol, label]]) => (
+            <span key={key}>
+              <b style={{ color }}>{symbol}</b>
+              {label}
+            </span>
+          ))}
+          <span className="candidate">
+            <b style={{ color: graphColors.candidate }}>↻</b>Candidate cycle
+          </span>
+          <span>
+            <b style={{ color: graphColors.history }}>→</b>History
+          </span>
+          <span className="settledEdge">
+            <b style={{ color: graphColors.normal }}>→</b>Settled
+          </span>
+          <span>
+            <b style={{ color: graphColors.pending }}>┄⊣</b>Pending
+          </span>
+          <span className="verify">
+            <b style={{ color: graphColors.candidate }}>┄⊣</b>Verify
+          </span>
+          <span>
+            <b style={{ color: graphColors.high }}>┄■</b>Held
+          </span>
+          <span>
+            <b style={{ color: graphColors.history }}>···</b>Shared
+          </span>
         </div>
         <div className="graphOptions">
           <label>
@@ -312,9 +328,9 @@ export function Network({
                 Close
               </button>
               <p>
-                Up to 24 nodes · 60 links. Teal identifies the sender and slate the receiver. Dashed
-                lines are unsettled attempts. Thick slate arrows and ↻ mark candidate cycles.
-                Account badges reflect individual scores only.
+                Up to 24 nodes · 60 links. Teal arrows show the selected settlement. Dashed lines
+                are unsettled attempts. Amber arrows and ↻ mark candidate cycles. Cycle membership
+                alone does not establish fraud. Account badges reflect individual scores only.
               </p>
               {cycle && alert?.assessment && (
                 <p>Candidate cycle · {cycle.length} ordered transfers</p>

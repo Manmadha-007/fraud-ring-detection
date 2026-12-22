@@ -5,8 +5,8 @@
   --paper: #fff;
   --teal: #006b60;
   --gray: #64748b;
-  --verify: #a16207;
-  --high: #be2540;
+  --verify: #d97706;
+  --high: #dc2626;
   --shadow: 0 3px 10px #21395008, 0 1px 2px #21395005;
   background: #f8fafc;
   display: flex;
@@ -255,20 +255,13 @@
 .lab .stage .focusLine {
   color: var(--muted);
 }
-.lab .stage .focusLine[data-phase="settled"],
-.graphKey .settledEdge {
+.lab .stage .focusLine[data-phase="settled"] {
   color: var(--teal);
 }
-.lab .stage .focusLine[data-phase="verification_required"],
-.graphKey .verify,
-.lab .amountRow .pill.verification_required,
-.risk[data-decision="verify"] .score b {
+.lab .stage .focusLine[data-phase="verification_required"] {
   color: var(--verify);
 }
-.lab .stage .focusLine[data-phase="held"],
-.graphKey .high,
-.lab .amountRow .pill.held,
-.risk[data-decision="hold"] .score b {
+.lab .stage .focusLine[data-phase="held"] {
   color: var(--high);
 }
 .lab .hoverTip {
@@ -295,12 +288,15 @@
   column-gap: 10px;
   margin-bottom: 8px;
 }
-.graphKey .normal {
-  color: #008765;
+.graphKey span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: #475569;
 }
-.graphKey .candidate {
-  color: #334155;
-  font-weight: 700;
+.graphKey b {
+  font-size: 15px;
+  line-height: 1;
 }
 .lab .graphOptions label {
   display: flex;

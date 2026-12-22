@@ -285,10 +285,20 @@ class BrowserCheck(unittest.TestCase):
                     expect(incoming).to_contain_text("Awaiting verification")
                     expect(credit).to_have_text("₹10,000.00")
                     expect(wallet.locator(".parcel.deliver")).to_have_count(0)
-                    for selector in (".focusLine", ".amountRow .pill", ".graphKey .verify"):
+                    for selector in (
+                        ".focusLine",
+                        ".graphKey .verify b",
+                        ".graphKey .candidate b",
+                    ):
                         expect(dashboard.locator(selector).first).to_have_css(
-                            "color", "rgb(161, 98, 7)"
+                            "color", "rgb(217, 119, 6)"
                         )
+                    expect(dashboard.locator(".amountRow .pill")).to_have_css(
+                        "color", "rgb(100, 116, 139)"
+                    )
+                    expect(dashboard.locator(".graphKey .settledEdge b")).to_have_css(
+                        "color", "rgb(13, 148, 136)"
+                    )
                     expect(dashboard.locator(".graphKey .settledEdge")).to_have_css(
                         "background-color", "rgba(0, 0, 0, 0)"
                     )
@@ -300,9 +310,9 @@ class BrowserCheck(unittest.TestCase):
                             0, 0, canvas.width, canvas.height).data;
                           let badges = 0;
                           for (let i=0; i<pixels.length; i+=4)
-                            if (pixels[i] === 0 && pixels[i+1] === 135 &&
-                                pixels[i+2] === 101 && pixels[i+3] === 255) badges++;
-                          // Both returned account scores must have rendered green markers.
+                            if (pixels[i] === 13 && pixels[i+1] === 148 &&
+                                pixels[i+2] === 136 && pixels[i+3] === 255) badges++;
+                          // Both returned account scores must have rendered teal markers.
                           return badges > 260;
                         }"""
                     )
