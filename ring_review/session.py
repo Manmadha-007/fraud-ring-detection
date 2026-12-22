@@ -15,13 +15,16 @@ class Session(BaseModel):
 
 
 async def session(request: Request) -> Session:
+    return (await identity(request.headers.get("authorization", "")))[1]
+
+
+async def identity(auth: str) -> tuple[str, Session]:
     url = os.getenv("SUPABASE_URL", "")
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
     if not re.fullmatch(r"https://[a-z0-9]+\.supabase\.co", url) or not key.startswith(
         "sb_publishable_"
     ):
         raise HTTPException(503, "Sign-in is not configured")
-    auth = request.headers.get("authorization", "")
     if not re.fullmatch(r"Bearer [A-Za-z0-9_.-]{1,8192}", auth):
         raise HTTPException(401, "Sign-in required")
     try:
@@ -42,9 +45,9 @@ async def session(request: Request) -> Session:
             result.raise_for_status()
             rows = result.json()
             if rows == []:
-                return Session(role="judge")
+                return uid, Session(role="judge")
             if rows == [{"user_id": uid}]:
-                return Session(role="investigator")
+                return uid, Session(role="investigator")
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(503, "Membership unavailable") from None
     raise HTTPException(503, "Membership unavailable")

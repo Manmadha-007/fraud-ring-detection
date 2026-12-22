@@ -2,6 +2,12 @@
 export type Database = {
   public: {
     Tables: {
+      ring_workspaces: {
+        Row: { owner: string; revision: number; payload: string };
+        Insert: { revision: number; payload: string };
+        Update: { revision?: number; payload?: string };
+        Relationships: [];
+      };
       investigators: {
         Row: { user_id: string };
         Insert: { user_id: string };

@@ -62,7 +62,7 @@ class Decision(Input):
 
 class Review(Input):
     decision: Decision
-    actor: Literal["simulated-investigator"] = "simulated-investigator"
+    actor: str = "simulated-investigator"
     recorded_at: datetime
 
 
@@ -190,12 +190,16 @@ class Ledger:
             if v.assessment and v.assessment.decision != "allow"
         ]
 
-    def review(self, key: str, decision: Decision) -> Review:
+    def review(
+        self, key: str, decision: Decision, actor: str = "simulated-investigator"
+    ) -> Review:
         if key not in self.alerts():
             raise KeyError(key)
         if key in self.reviews:
             if self.reviews[key].decision != decision:
                 raise Conflict
             return self.reviews[key]
-        self.reviews[key] = Review(decision=decision, recorded_at=datetime.now(UTC))
+        self.reviews[key] = Review(
+            decision=decision, actor=actor, recorded_at=datetime.now(UTC)
+        )
         return self.reviews[key]

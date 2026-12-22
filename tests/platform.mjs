@@ -65,6 +65,29 @@ try {
   await db.exec("set request.jwt.claim.sub = '" + a + "'");
   assert.deepEqual((await db.query(query)).rows, [{ user_id: a }]);
   await assert.rejects(db.query("delete from public.investigators"), /permission denied/);
+  const rows = "select revision from public.ring_workspaces";
+  const insert =
+    "insert into public.ring_workspaces(revision,payload) values(1,'{\"schema_version\":1}')";
+  await assert.rejects(db.query(insert), /row-level security/);
+  const action = async (name) =>
+    db.query("select set_config('request.headers',$1,false)", [
+      JSON.stringify({ "x-ring-proof": "x".repeat(32), "x-ring-action": name }),
+    ]);
+  await action("review");
+  await db.query(insert);
+  assert.equal((await db.query(rows)).rows.length, 1);
+  await db.exec("set request.jwt.claim.sub = '" + b + "'");
+  assert.deepEqual((await db.query(rows)).rows, []);
+  await assert.rejects(db.query(insert), /row-level security/);
+  await action("pay");
+  await db.query(insert);
+  await action("review");
+  assert.equal(
+    (await db.query("update public.ring_workspaces set revision=2 returning revision")).rows.length,
+    0,
+  );
+  await db.exec("reset role; set role anon");
+  await assert.rejects(db.query(rows), /permission denied/);
   console.log("Static build and local Postgres access checks passed");
 } finally {
   await db.close();

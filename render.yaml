@@ -10,3 +10,11 @@ services:
     envVars:
       - key: RING_WEB_ORIGIN
         sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: RING_STORAGE_PROOF
+        sync: false
+      - key: RING_MODEL
+        value: mock
