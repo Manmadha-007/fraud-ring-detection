@@ -17,8 +17,8 @@ export function mount(
         selector: "node",
         style: {
           shape: "ellipse",
-          width: 45,
-          height: 45,
+          width: 48,
+          height: 48,
           "background-color": "data(fill)",
           "border-width": 1.7,
           "border-color": "data(tint)",
@@ -37,18 +37,21 @@ export function mount(
       {
         selector: "edge",
         style: {
-          width: 1.5,
+          width: 2,
           "curve-style": "bezier",
           "control-point-step-size": 46,
           "line-color": "data(tint)",
           "target-arrow-color": "data(tint)",
           "target-arrow-shape": "triangle",
-          "arrow-scale": 0.95,
+          "arrow-scale": 1.22,
         },
       },
       { selector: "edge.context", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
-      { selector: "edge.trace", style: { width: 2.8 } },
-      { selector: "edge.active", style: { width: 3.8, "z-index": 10 } },
+      { selector: "edge.cycleEdge", style: { width: 3.1 } },
+      { selector: "node.member", style: { width: 52, height: 52 } },
+      { selector: "node.endpoint", style: { width: 58, height: 58 } },
+      { selector: "edge.trace", style: { width: 3.4 } },
+      { selector: "edge.active", style: { width: 4.3, "z-index": 10 } },
       {
         selector: "edge.attempt",
         style: {
@@ -62,9 +65,9 @@ export function mount(
         selector: "edge.held",
         style: { "target-arrow-shape": "square", "arrow-scale": 1.35, "line-dash-pattern": [3, 7] },
       },
-      { selector: "node.above", style: { "text-valign": "top", "text-margin-y": -7 } },
+
       { selector: "node.hot", style: { "border-width": 3 } },
-      { selector: ".dim", style: { opacity: 0.32 } },
+      { selector: ".dim", style: { opacity: 0.44 } },
       { selector: ".isolated", style: { opacity: 0.075 } },
       {
         selector: ".picked",
@@ -72,7 +75,13 @@ export function mount(
       },
       {
         selector: "node.picked",
-        style: { "outline-width": 2, "outline-color": "#122f47", "outline-offset": 5 },
+        style: {
+          width: 62,
+          height: 62,
+          "outline-width": 2,
+          "outline-color": "#122f47",
+          "outline-offset": 5,
+        },
       },
     ],
   });
@@ -155,6 +164,8 @@ export function mount(
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(zoom, zoom);
+      const radius = n.width() / 2,
+        badge = radius * 0.75;
       ctx.globalAlpha = Number(n.style("opacity"));
       if (n.hasClass("hot") || n.data("risk") === "high") {
         const halo = n.data("risk") === "high" ? tint : n.data("halo") || tint;
@@ -164,33 +175,33 @@ export function mount(
         ctx.shadowBlur = 6;
         ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
         ctx.beginPath();
-        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius + 5, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = Number(n.style("opacity"));
         ctx.shadowBlur = 0;
       }
       ctx.fillStyle = n.data("ink");
-      ctx.font = "bold 18px Segoe UI";
+      ctx.font = radius >= 29 ? "bold 22px Segoe UI" : "bold 18px Segoe UI";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(n.data("symbol"), 0, 0);
       if (n.data("risk") && n.data("risk") !== "unknown") {
         ctx.fillStyle = tint;
         ctx.beginPath();
-        ctx.arc(18, 17, 9, 0, 7);
+        ctx.arc(badge, badge, 9, 0, 7);
         ctx.fill();
         ctx.fillStyle = "#fff";
         ctx.font = "bold 12px Segoe UI";
-        ctx.fillText(n.data("badge"), 18, 17);
+        ctx.fillText(n.data("badge"), badge, badge);
       }
       if (n.hasClass("member")) {
         ctx.fillStyle = "#e0d5ff";
         ctx.beginPath();
-        ctx.arc(20, -20, 8, 0, 7);
+        ctx.arc(badge, -badge, 8, 0, 7);
         ctx.fill();
         ctx.fillStyle = "#132332";
         ctx.font = "bold 12px Segoe UI";
-        ctx.fillText("↻", 20, -20);
+        ctx.fillText("↻", badge, -badge);
       }
       ctx.restore();
     });
@@ -210,8 +221,9 @@ export function mount(
       });
     }
     cy.scratch("_narrow", narrow);
+    spread(cy);
     positionLabels(cy);
-    cy.stop().fit(undefined, 18);
+    cy.stop().fit(undefined, 15);
   });
   resize.observe(root);
   frame = requestAnimationFrame(draw);
@@ -230,12 +242,14 @@ export function mount(
 function settle(cy: Core) {
   const nodes = cy.nodes().toArray();
   const narrow = cy.width() < 500;
+  const stretch = cy.scratch("_stretch") || 1;
   const pts = nodes.map((n) => ({
-    x: n.position(narrow ? "y" : "x") / 1.14,
+    x: n.position(narrow ? "y" : "x") / (1.14 * stretch),
     y: n.position(narrow ? "x" : "y") / 0.66,
     vx: 0,
     vy: 0,
   }));
+  cy.scratch("_stretch", 1);
   const index = new Map(nodes.map((n, i) => [n.id(), i]));
   const pairs = cy
     .edges()
@@ -294,24 +308,101 @@ function settle(cy: Core) {
   });
 }
 
+// Adapt the long axis without restarting the simulation on viewport changes.
+function spread(cy: Core) {
+  const axis = cy.width() < 500 ? "y" : "x";
+  const nodes = cy.nodes().toArray();
+  if (nodes.length < 3) return;
+  const previous = cy.scratch("_stretch") || 1;
+  const extents = nodes.map((n) => n.position(axis));
+  const span = (Math.max(...extents) - Math.min(...extents)) / previous;
+  const cross = nodes.map((n) => n.position(axis === "x" ? "y" : "x"));
+  const ratio = axis === "x" ? cy.width() / cy.height() : cy.height() / cy.width();
+  const next = Math.min(
+    1.5,
+    Math.max(1, ((Math.max(...cross) - Math.min(...cross) + 85) * ratio - 140) / Math.max(1, span)),
+  );
+  if (Math.abs(previous - next) < 0.015) return;
+  cy.batch(() =>
+    nodes.forEach((n) => {
+      n.position(axis, (n.position(axis) * next) / previous);
+    }),
+  );
+  cy.scratch("_stretch", next);
+}
+
 // Use the clearer side of each account for its label after layout settles.
 function positionLabels(cy: Core) {
-  const segments = cy.edges().map((e) => [e.source().position(), e.target().position()] as const);
-  cy.nodes().forEach((node) => {
-    const { x, y } = node.position();
-    function crossings(offset: number) {
-      return segments.filter(([a, b]) => {
-        const dx = b.x - a.x,
-          dy = b.y - a.y;
-        const t = Math.max(
-          0,
-          Math.min(1, ((x - a.x) * dx + (y + offset - a.y) * dy) / (dx * dx + dy * dy || 1)),
+  const segments = cy
+    .edges()
+    .map(
+      (e) =>
+        [
+          e.source().position(),
+          e.target().position(),
+          e.hasClass("active") || e.hasClass("cycleEdge") || e.hasClass("trace") ? 8 : 1,
+        ] as const,
+    );
+  const nodes = cy.nodes().toArray();
+  const labels: { x: number; y: number; half: number }[] = [];
+  nodes
+    .sort((a, b) => b.width() - a.width())
+    .forEach((node) => {
+      const { x, y } = node.position();
+      const half = Math.max(25, node.data("title").length * 4.4);
+      const distance = node.height() / 2 + 16;
+      const side = node.width() / 2 + half + 9;
+      function crossings(offset: number, shift = 0) {
+        const hits = labels.filter(
+          (l) => Math.abs(l.x - x - shift) < half + l.half + 5 && Math.abs(l.y - y - offset) < 23,
+        ).length;
+        const near = nodes.filter(
+          (n) =>
+            n !== node &&
+            Math.abs(n.position("x") - x - shift) < half + n.width() / 2 &&
+            Math.abs(n.position("y") - y - offset) < n.height() / 2 + 15,
+        ).length;
+        return (
+          hits * 100 +
+          near * 50 +
+          segments.reduce<number>((total, [a, b, weight]) => {
+            const dx = b.x - a.x,
+              dy = b.y - a.y;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x + shift - a.x) * dx + (y + offset - a.y) * dy) / (dx * dx + dy * dy || 1),
+              ),
+            );
+            return (
+              total +
+              (Math.abs(x + shift - a.x - t * dx) < half && Math.abs(y + offset - a.y - t * dy) < 13
+                ? weight
+                : 0)
+            );
+          }, 0)
         );
-        return Math.abs(x - a.x - t * dx) < 42 && Math.abs(y + offset - a.y - t * dy) < 12;
-      }).length;
-    }
-    node.toggleClass("above", crossings(-38) < crossings(38));
-  });
+      }
+      const options = [distance, -distance].flatMap((offset) =>
+        [0, -half * 0.6, half * 0.6].map((shift) => ({
+          offset,
+          shift,
+          cost: crossings(offset, shift) + (shift ? 2 : 0),
+        })),
+      );
+      for (const shift of [-side, side]) {
+        options.push({ offset: 0, shift, cost: crossings(0, shift) + 3 });
+      }
+      const best = options.sort((a, b) => a.cost - b.cost)[0]!;
+      node.toggleClass("above", best.offset < 0);
+      node.style({
+        "text-margin-x": best.shift,
+        "text-valign": best.offset === 0 ? "center" : best.offset < 0 ? "top" : "bottom",
+        "text-margin-y": best.offset === 0 ? 0 : best.offset < 0 ? -7 : 8,
+      });
+      labels.push({ x: x + best.shift, y: y + best.offset, half });
+    });
 }
 export const palette = {
   normal: ["#008765", "✓"],
@@ -420,7 +511,7 @@ export function update(
       el.data(props);
       el.classes(
         [
-          el.hasClass("above") ? "above" : "",
+          payer || recipient ? "endpoint" : "",
           members.has(n.id) ? "member" : "",
           selection === n.id ? "picked" : "",
           fade && !affected.has(n.id) && selection !== n.id ? (isolate ? "isolated" : "dim") : "",
@@ -467,6 +558,7 @@ export function update(
           context ? "context" : "",
           attempt ? "attempt" : "",
           e.kind === "held" ? "held" : "",
+          cycle.has(e.id) ? "cycleEdge" : "",
           isActive ? "active" : "",
           marked.has(e.id) ? "trace" : "",
           selection === e.id ? "picked" : "",
@@ -514,10 +606,12 @@ export function update(
     (marked.size > 0 || cy.nodes().length > 8 || item?.status !== "settled")
       ? group
       : cy.elements();
+  if (focus) positionLabels(cy);
   let box = target.boundingBox();
   if (added.some((id) => cy.getElementById(id).isNode())) {
     const old = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }] as const));
     settle(cy);
+    spread(cy);
     positionLabels(cy);
     box = target.boundingBox();
     if (!initial && !reduced())
@@ -533,16 +627,16 @@ export function update(
     for (const id of added) {
       const el = cy.getElementById(id);
       el.style("opacity", 0).animate(
-        { style: { opacity: el.hasClass("dim") ? 0.32 : 1 } },
+        { style: { opacity: el.hasClass("dim") ? 0.44 : 1 } },
         { duration: 320, queue: false, complete: () => el.removeStyle("opacity") },
       );
     }
-  if (initial) cy.stop().fit(undefined, 18);
+  if (initial) cy.stop().fit(undefined, 15);
   else if (focus && target.length) {
     const zoom = Math.min(
       1.65,
-      (cy.width() - 70) / Math.max(1, box.w),
-      (cy.height() - 38) / Math.max(1, box.h),
+      (cy.width() - 36) / Math.max(1, box.w),
+      (cy.height() - 30) / Math.max(1, box.h),
     );
     const pan = {
       x: cy.width() / 2 - (zoom * (box.x1 + box.x2)) / 2,

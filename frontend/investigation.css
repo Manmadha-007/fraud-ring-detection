@@ -15,8 +15,8 @@
   font-size: 14px;
 }
 .shell.lab nav {
-  padding: 10px 3%;
-  min-height: 60px;
+  padding: 8px 2%;
+  min-height: 54px;
   gap: 24px;
   background: #fffc;
   flex: none;
@@ -49,10 +49,10 @@
 .lab.shell .content {
   display: grid;
   width: 100%;
-  max-width: 1860px;
-  padding: 0 3% 18px;
+  max-width: 2048px;
+  padding: 0 2% 12px;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: 54px auto minmax(0, 1fr);
+  grid-template-rows: 44px auto minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   align-items: center;
@@ -89,14 +89,14 @@
 .lab aside {
   background: white;
   border: 1px solid var(--rule);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--shadow);
 }
 .summaryStrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 14px;
-  padding: 12px 0;
+  margin-bottom: 10px;
+  padding: 7px 0;
 }
 .summaryStrip > div {
   display: flex;
@@ -150,8 +150,8 @@
   }
 }
 .lab.shell .desk {
-  gap: 16px;
-  grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+  gap: 12px;
+  grid-template-columns: minmax(0, 71fr) minmax(326px, 29fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
@@ -189,7 +189,7 @@
   border-radius: 0;
 }
 .lab .network > .line {
-  padding: 12px 18px;
+  padding: 8px 16px;
 }
 .lab .tools button {
   display: grid;
@@ -284,7 +284,7 @@
   border: none;
 }
 .graphBottom {
-  padding: 10px 18px 13px;
+  padding: 7px 16px 8px;
 }
 .graphKey,
 .graphOptions {
@@ -360,7 +360,13 @@
 .lab aside {
   min-height: 0;
   overflow: auto;
-  padding: 0 19px 15px;
+  --panel-accent: #006b60;
+  --panel-muted: #64748b;
+  --muted: var(--panel-muted);
+  padding: 0 clamp(14px, 1.1vw, 20px) 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #c8d5df transparent;
 }
@@ -374,7 +380,7 @@
   gap: 10px;
 }
 .caseHead {
-  padding: 13px 0;
+  padding: 10px 0;
   justify-content: space-between;
 }
 .lab .caseHead select {
@@ -383,14 +389,15 @@
   text-overflow: ellipsis;
 }
 .identities {
-  gap: 20px;
+  gap: 26px;
   position: relative;
   margin: 2px 0 10px;
 }
 .identities:after {
   content: "→";
   position: absolute;
-  left: 46%;
+  left: 50%;
+  transform: translateX(-50%);
   color: var(--muted);
   font-size: 18px;
 }
@@ -405,17 +412,14 @@
 .identities b {
   display: grid;
   place-items: center;
-  background: #d2f6eb;
-  color: #075f57;
+  background: #e6f3f1;
+  color: var(--panel-accent);
   width: 34px;
   height: 34px;
   border-radius: 50%;
   flex: none;
 }
-.identities > div + div b {
-  background: #ece7ff;
-  color: #553b9d;
-}
+
 .lab aside small,
 .reference,
 .bounds {
@@ -432,12 +436,21 @@
   max-width: 92%;
 }
 .lab .amountRow strong {
-  font-size: 23px;
-  letter-spacing: -0.6px;
+  font-size: 27px;
+  letter-spacing: -0.8px;
 }
 .lab .amountRow .pill {
   font-size: 12px;
-  padding: 4px 10px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: var(--panel-muted);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.lab .amountRow .pill.settled {
+  background: #e6f3f1;
+  color: var(--panel-accent);
 }
 .reference {
   justify-content: space-between;
@@ -457,7 +470,7 @@
   border-top: 1px solid var(--rule);
 }
 .lab aside section {
-  padding: 14px 0;
+  padding: 11px 0;
 }
 .score {
   margin: 6px 0 10px;
@@ -470,15 +483,9 @@
   font-weight: 650;
 }
 .score b {
-  color: var(--accent);
-  text-transform: capitalize;
+  color: var(--panel-accent);
   font-size: 13px;
-}
-[data-decision="verify"] .score b {
-  color: #995909;
-}
-[data-decision="hold"] .score b {
-  color: #b32038;
+  text-transform: capitalize;
 }
 .meter,
 .compare > div > div {
@@ -522,10 +529,23 @@
   display: block;
   height: 100%;
   border-radius: 6px;
-  background: var(--accent);
+  background: var(--panel-accent);
 }
-.compare > div + div i {
-  background: var(--purple);
+.lab aside summary {
+  color: var(--panel-accent);
+}
+.lab aside > details.panel {
+  border-radius: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+.lab .reference {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.lab .reference time {
+  font-size: 11.5px;
 }
 .lab aside .support {
   padding-bottom: 4px;
@@ -537,7 +557,7 @@
   border: 0;
 }
 .lab .support summary {
-  padding: 7px 0;
+  padding: 6px 0;
 }
 .lab .proof button,
 .lab .feedRow,
