@@ -32,6 +32,10 @@ def local_server(application: FastAPI = app) -> Iterator[str]:
                 time.sleep(0.02)
             yield f"http://127.0.0.1:{listener.getsockname()[1]}"
         finally:
+            # Finish the browser's closing handshake before Uvicorn sends a second close.
+            deadline = time.monotonic() + 2
+            while server.server_state.connections and time.monotonic() < deadline:
+                time.sleep(0.02)
             server.should_exit = True
             worker.join(timeout=5)
             if worker.is_alive():
@@ -175,6 +179,66 @@ class BrowserCheck(unittest.TestCase):
                     page.goto(base + "/#/investigate")
                     expect(page.locator("aside")).to_contain_text("Recorded · dismiss")
                     page.close()
+            finally:
+                browser.close()
+
+    def test_historical_recipient(self) -> None:
+        from tempfile import TemporaryDirectory
+
+        from ring_review.app import create_app
+        from scripts.prepare_replay import main as prepare
+
+        prepare()
+        with TemporaryDirectory() as folder, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                db = Path(folder) / "replay.sqlite"
+                with local_server(create_app(None, None, database=db)) as base:
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 970})
+                    wallet = ctx.new_page()
+                    wallet.set_viewport_size({"width": 390, "height": 844})
+                    dashboard = ctx.new_page()
+                    errors: list[str] = []
+                    for page in (wallet, dashboard):
+                        page.on("pageerror", lambda e: errors.append(str(e)))
+                    wallet.goto(base + "/#/pay")
+                    dashboard.goto(base + "/#/investigate")
+                    expect(dashboard.get_by_text("● Live")).to_be_visible()
+                    wallet.get_by_role("button", name="Start historical replay").click()
+                    expect(wallet.get_by_label("Amount in rupees")).to_have_value("300")
+                    expect(dashboard.locator(".focusLine")).to_contain_text("Historical")
+                    wallet.get_by_role("button", name="Send payment").click()
+                    banner = dashboard.locator(".focusLine")
+                    expect(banner).to_have_attribute("data-phase", "pending")
+                    expect(banner).to_contain_text("X · New payer → C · Recipient")
+                    initial = ctx.request.get(base + "/v1/ledger").json()
+                    self.assertEqual(len(initial["payments"]), 11)
+                    expect(banner).to_have_attribute("data-phase", "verification_required")
+                    expect(dashboard.locator(".cycle").first).to_contain_text(
+                        "Historical cycle"
+                    )
+                    expect(wallet.get_by_role("button", name="Verify payment")).to_be_visible()
+                    dashboard.screenshot(path="test-results/recipient.png")
+                    wallet.screenshot(path="test-results/replay-wallet.png", full_page=True)
+                    wallet.get_by_role("button", name="Verify payment").click()
+                    expect(banner).to_have_attribute("data-phase", "settled")
+                    self.assertEqual(
+                        len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 12
+                    )
+                    wallet.get_by_role("button", name="New replay").click()
+                    expect(banner).to_contain_text("Historical")
+                    dashboard.get_by_text("Scenario and risk settings").click()
+                    dashboard.get_by_label("Mock workflow").select_option("critical")
+                    dashboard.get_by_role("button", name="Apply settings").click()
+                    expect(wallet.locator(".source")).to_contain_text("critical")
+                    wallet.get_by_role("button", name="Send payment").click()
+                    expect(banner).to_have_attribute("data-phase", "held")
+                    expect(wallet.get_by_text("Held for review.", exact=False)).to_be_visible()
+                    self.assertEqual(
+                        len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 11
+                    )
+                    self.assertEqual(errors, [])
+                    ctx.close()
             finally:
                 browser.close()
 

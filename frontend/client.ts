@@ -14,13 +14,23 @@ export type Evidence = {
   truncated: boolean;
 };
 type Model = { provider: "mock" | "graphsage"; version: string };
+export type Replay = {
+  payer: string;
+  recipient: string;
+  names: Record<string, string>;
+  source: string;
+  fingerprint: string;
+};
 export type Attempt = {
   id: string;
-  payment: { sender: string; receiver: string; amount_paise: number };
+  payment: { request_id: string; sender: string; receiver: string; amount_paise: number };
   status: "pending" | "declined" | "settled" | "verification_required" | "held" | "failed";
   assessment: null | {
     model: Model;
     priority: number;
+    account_scores: Record<string, number>;
+    contributors: string[];
+    policy: { verify: number; hold: number };
     reason: string;
     decision: "allow" | "verify" | "hold";
     evidence: Evidence;
@@ -28,6 +38,8 @@ export type Attempt = {
 };
 export type State = {
   revision: number;
+  replay: Replay | null;
+  can_replay: boolean;
   admin: boolean;
   active: string;
   choices: string[];
@@ -123,7 +135,9 @@ export function useWorkspace(inspect: boolean) {
         if (!origin) csrf = (await api<{ csrf: string }>("demo")).csrf;
         await load();
         if (closed) return;
-        socket = new WebSocket((origin || location.origin).replace(/^http/, "ws") + "/v1/events");
+        socket = new WebSocket(
+          (origin || location.origin).replace(/^http/, "ws") + "/v1/events?phases=1",
+        );
         socket.onopen = () => {
           if (origin) socket?.send(bearer);
           setLive(true);

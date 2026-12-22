@@ -1,5 +1,5 @@
 import "./style.css";
-import { useState, useEffect, useRef } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   origin,
@@ -12,17 +12,35 @@ import {
 } from "./client";
 import { Network } from "./Network";
 
+const Names = createContext<Record<string, string>>({});
+function useName() {
+  const names = useContext(Names);
+  return (id: string) => names[id] ?? id;
+}
+function ReplayAction({ client: c }: { client: Client }) {
+  if (!c.state.admin || !c.state.can_replay) return null;
+  return (
+    <button
+      className="replayAction"
+      disabled={c.busy || c.state.payments[0]?.status === "pending"}
+      onClick={() => c.run("scenarios/replay", {})}
+    >
+      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300
+    </button>
+  );
+}
 const money = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 function Status({ item }: { item: Attempt }) {
   return <span className={"pill " + item.status}>{item.status.replaceAll("_", " ")}</span>;
 }
 function Row({ item }: { item: Attempt }) {
+  const name = useName();
   return (
     <div className="line row">
       <div>
         <b>
-          {item.payment.sender} → {item.payment.receiver}
+          {name(item.payment.sender)} → {name(item.payment.receiver)}
         </b>
         <small>{item.id.slice(0, 8)}</small>
       </div>
@@ -32,12 +50,19 @@ function Row({ item }: { item: Attempt }) {
   );
 }
 function Wallet({ client: c }: { client: Client }) {
-  const { balances, payments } = c.state;
+  const { balances, payments, replay } = c.state;
+  const name = useName();
   const accounts = Object.keys(balances);
-  const [from, setFrom] = useState(accounts[0]!);
-  const [to, setTo] = useState(accounts[1]!);
-  const [value, set] = useState("");
+  const [from, setFrom] = useState(replay?.payer ?? accounts[0]!);
+  const [to, setTo] = useState(replay?.recipient ?? accounts[1]!);
+  const [value, set] = useState(replay ? "300" : "");
   const key = useRef("");
+  const latestCard = useRef<HTMLElement>(null);
+  const latestStatus = payments[0]?.status;
+  useEffect(() => {
+    if (latestStatus && latestStatus !== "pending")
+      latestCard.current?.scrollIntoView({ block: "nearest" });
+  }, [latestStatus, payments[0]?.id]);
   function edit(v: string) {
     key.current = "";
     set(v);
@@ -45,6 +70,7 @@ function Wallet({ client: c }: { client: Client }) {
   const history = payments.filter((i) => [i.payment.sender, i.payment.receiver].includes(from));
   return (
     <div className="wallet">
+      <ReplayAction client={c} />
       <div className="balance">
         <small>Simulated balance</small>
         <strong>{money(balances[from] ?? 0)}</strong>
@@ -60,7 +86,9 @@ function Wallet({ client: c }: { client: Client }) {
             }}
           >
             {accounts.map((a) => (
-              <option key={a}>{a}</option>
+              <option key={a} value={a}>
+                {name(a)}
+              </option>
             ))}
           </select>
         </label>
@@ -92,7 +120,9 @@ function Wallet({ client: c }: { client: Client }) {
             {accounts
               .filter((a) => a !== from)
               .map((a) => (
-                <option key={a}>{a}</option>
+                <option key={a} value={a}>
+                  {name(a)}
+                </option>
               ))}
           </select>
         </label>
@@ -114,12 +144,23 @@ function Wallet({ client: c }: { client: Client }) {
         </button>
         <small>Synthetic INR only. No funds leave this demo.</small>
       </form>
+      <div aria-live="polite">
+        {history[0]?.status === "pending" && (
+          <div className="pendingNote">Checking the recipient’s historical transfers…</div>
+        )}
+        {history[0]?.status === "verification_required" && (
+          <p>Additional verification requested. No funds have moved.</p>
+        )}
+      </div>
       <h2>Activity · {history.length}</h2>
       {!history.length && <p>No payments for this account yet.</p>}
       <div aria-live="polite">
         {history.map((i) => (
-          <article className="panel" key={i.id}>
+          <article className="panel" key={i.id} ref={i.id === payments[0]?.id ? latestCard : null}>
             <Row item={i} />
+            {i.status === "pending" && !c.busy && (
+              <button onClick={() => c.run("payments", i.payment)}>Resume pending check</button>
+            )}
             {i.assessment && (
               <p>
                 {i.assessment.model.provider} · {i.assessment.decision} · {i.assessment.reason}
@@ -221,10 +262,16 @@ function Controls({ client: c }: { client: Client }) {
 }
 
 function Investigate({ client: c }: { client: Client }) {
-  const { payments, reviews } = c.state;
+  const { payments, reviews, replay } = c.state;
+  const name = useName();
+
   const alerts = payments.filter((i) => i.assessment && i.assessment.decision !== "allow");
   const [id, pick] = useState("");
-  const item = alerts.find((i) => i.id === id) ?? alerts[0];
+  const latest = payments[0]?.id;
+  useEffect(() => {
+    pick("");
+  }, [latest]);
+  const item = payments.find((i) => i.id === id) ?? payments[0];
   const reviewed = item && reviews[item.id];
   return (
     <>
@@ -243,7 +290,7 @@ function Investigate({ client: c }: { client: Client }) {
       </div>
       <div className="desk">
         <div>
-          {c.graph && <Network data={c.graph} alert={item} />}
+          {c.graph && <Network data={c.graph} alert={item} replay={replay} />}
           <section className="panel">
             <h2>Live transactions</h2>
             {payments.length === 0 && <p>Send a payment to start the feed.</p>}
@@ -255,101 +302,159 @@ function Investigate({ client: c }: { client: Client }) {
           </section>
         </div>
         <aside>
-          <Controls client={c} />
-          <section className="panel">
-            <h2>Investigation alerts</h2>
+          <ReplayAction client={c} />
+          <section className="panel" aria-live="polite">
+            <h2>
+              {item?.status === "pending"
+                ? "Checking payment"
+                : item?.assessment?.decision === "allow"
+                  ? "Payment assessment"
+                  : "Investigation alerts"}
+            </h2>
             {!item ? (
               <p>No alerts. Select the suspicious workflow in mock mode to test verification.</p>
             ) : (
               <>
                 <label>
-                  Alert
+                  Inspect payment
                   <select value={item.id} onChange={(e) => pick(e.target.value)}>
-                    {alerts.map((a) => (
+                    {payments.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.id.slice(0, 8)} · {a.payment.sender} → {a.payment.receiver} ·{" "}
-                        {reviews[a.id]?.decision.disposition ?? "open"}
+                        {a.id.slice(0, 8)} · {name(a.payment.sender)} → {name(a.payment.receiver)} ·{" "}
+                        {reviews[a.id]?.decision.disposition ?? a.status}
                       </option>
                     ))}
                   </select>
                 </label>
                 <Row item={item} />
-                <h3>
-                  {item.assessment?.priority.toFixed(1)} / 100 · {item.assessment?.decision}
-                </h3>
-                <p>
-                  {item.assessment?.model.version} · {item.assessment?.reason}
-                </p>
-                <p>
-                  {item.assessment?.evidence.paths.length} historical paths ·{" "}
-                  {item.assessment?.evidence.shared.length} shared observations
-                </p>
-                <details>
-                  <summary>Evidence at payment time</summary>
-                  {item.assessment?.evidence.paths.map((path, i) => (
-                    <p key={i}>
-                      {path
-                        .map(
-                          (x) =>
-                            x.sender +
-                            " → " +
-                            (x.receiver ?? "Exit") +
-                            " · " +
-                            money(x.amount_paise) +
-                            " · " +
-                            x.id,
-                        )
-                        .join(" / ")}
-                    </p>
-                  ))}
-                  {item.assessment?.evidence.shared.map((link, i) => (
-                    <p key={i}>
-                      {link.kind} · {link.reference}
-                    </p>
-                  ))}
-                  {!item.assessment?.evidence.paths.length && (
-                    <p>No settled paths for this payment.</p>
-                  )}
-                </details>
-                {reviewed ? (
-                  <p>
-                    Recorded · {reviewed.decision.disposition} ·{" "}
-                    {new Date(reviewed.recorded_at).toLocaleString()}
-                  </p>
+                {item.status === "pending" ? (
+                  <div className="pendingNote">
+                    Checking historical paths and account scores. This transfer is pending.
+                  </div>
+                ) : item.status === "failed" ? (
+                  <p>Assessment failed. No funds moved.</p>
                 ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      c.run("alerts/" + item.id + "/decisions", {
-                        reason: f.get("reason"),
-                        disposition: (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                          "value",
-                        ),
-                      });
-                    }}
-                  >
-                    <label>
-                      Review reason
-                      <select name="reason">
-                        <option value="insufficient_evidence">Insufficient evidence</option>
-                        <option value="expected_activity">Expected activity</option>
-                        <option value="ordered_transfers">Ordered transfers</option>
-                      </select>
-                    </label>
-                    <div className="line">
-                      <button value="confirm" disabled={c.busy}>
-                        Confirm
-                      </button>
-                      <button disabled={c.busy} value="dismiss">
-                        Dismiss
-                      </button>
-                    </div>
-                  </form>
+                  <>
+                    <h3>
+                      {item.assessment?.priority.toFixed(1)} / 100 · {item.assessment?.decision}
+                    </h3>
+                    <p>
+                      {item.assessment?.model.version} · {item.assessment?.reason}
+                    </p>
+                    <p>
+                      {item.assessment?.evidence.paths.length} historical paths ·{" "}
+                      {item.assessment?.evidence.shared.length} shared observations
+                    </p>
+                    {item.assessment && (
+                      <div className="riskBreakdown">
+                        <p>Account scores · {item.assessment.model.provider}</p>
+                        <div className="line">
+                          Payer{" "}
+                          <strong>
+                            {item.assessment.account_scores[item.payment.sender]?.toFixed(1)}
+                          </strong>
+                        </div>
+                        <div className="line">
+                          Recipient{" "}
+                          <strong>
+                            {item.assessment.account_scores[item.payment.receiver]?.toFixed(1)}
+                          </strong>
+                        </div>
+                        <small>
+                          Payment thresholds · Verify {item.assessment.policy.verify} / Hold{" "}
+                          {item.assessment.policy.hold}
+                        </small>
+                      </div>
+                    )}
+                    <details key={item.id} open>
+                      <summary>Evidence at payment time</summary>
+                      {item.assessment?.evidence.cycles.map((path, j) => (
+                        <div key={j} className="cycle">
+                          <h3>Historical cycle · {path.length} transfers</h3>
+                          {path.map((tx) => (
+                            <div key={tx.id}>
+                              <strong>
+                                {name(tx.sender)} → {name(tx.receiver ?? "Exit")}
+                              </strong>
+                              <small>
+                                {money(tx.amount_paise)} ·{" "}
+                                {tx.occurred_at.slice(0, 16).replace("T", " ")} UTC
+                              </small>
+                              <small>{tx.id}</small>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                      <details>
+                        <summary>All supporting paths</summary>
+                        {item.assessment?.evidence.paths.map((path, i) => (
+                          <p key={i}>
+                            {path
+                              .map(
+                                (x) =>
+                                  name(x.sender) +
+                                  " → " +
+                                  name(x.receiver ?? "Exit") +
+                                  " · " +
+                                  money(x.amount_paise) +
+                                  " · " +
+                                  x.id,
+                              )
+                              .join(" / ")}
+                          </p>
+                        ))}
+                        {item.assessment?.evidence.shared.map((link, i) => (
+                          <p key={i}>
+                            {link.kind} · {link.reference}
+                          </p>
+                        ))}
+                        {!item.assessment?.evidence.paths.length && (
+                          <p>No settled paths for this payment.</p>
+                        )}
+                      </details>
+                    </details>
+                    {item.assessment?.decision === "allow" ? null : reviewed ? (
+                      <p>
+                        Recorded · {reviewed.decision.disposition} ·{" "}
+                        {new Date(reviewed.recorded_at).toLocaleString()}
+                      </p>
+                    ) : (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const f = new FormData(e.currentTarget);
+                          c.run("alerts/" + item.id + "/decisions", {
+                            reason: f.get("reason"),
+                            disposition: (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                              "value",
+                            ),
+                          });
+                        }}
+                      >
+                        <label>
+                          Review reason
+                          <select name="reason">
+                            <option value="insufficient_evidence">Insufficient evidence</option>
+                            <option value="expected_activity">Expected activity</option>
+                            <option value="ordered_transfers">Ordered transfers</option>
+                          </select>
+                        </label>
+                        <div className="line">
+                          <button value="confirm" disabled={c.busy}>
+                            Confirm
+                          </button>
+                          <button disabled={c.busy} value="dismiss">
+                            Dismiss
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </>
                 )}
               </>
             )}
           </section>
+          <Controls client={c} />
         </aside>
       </div>
     </>
@@ -416,45 +521,47 @@ function Workspace({ route }: { route: string }) {
   const c = useWorkspace(!pay);
   const s = c.state;
   return (
-    <div className={pay ? "pay shell" : "admin shell"}>
-      <nav>
-        <a href="/">◈ FraudShield</a>
-        <a href={pay ? "#/investigate" : "#/pay"}>{pay ? "Investigator" : "Payments"}</a>
-        {!pay && (
-          <a href={evaluation ? "#/investigate" : "#/evaluation"}>
-            {evaluation ? "Dashboard" : "Evaluation"}
-          </a>
-        )}
-      </nav>
-      <div className="content">
-        <div className="line">
-          <h1>{pay ? "Your wallet" : evaluation ? "Evaluation" : "Investigation"}</h1>
-          <b>{c.live ? "● Live" : "Connecting…"}</b>
-        </div>
-        {s && (
-          <p className="source">
-            Synthetic · {s.active}　/　
-            {s.model.provider === "mock" ? "Mock predictions" : "GraphSAGE"} · {s.model.version}
-          </p>
-        )}
-        {c.error && (
-          <div role="alert">
-            {c.error} <button onClick={c.retry}>Retry</button>
+    <Names.Provider value={s?.replay?.names ?? {}}>
+      <div className={pay ? "pay shell" : "admin shell"}>
+        <nav>
+          <a href="/">◈ FraudShield</a>
+          <a href={pay ? "#/investigate" : "#/pay"}>{pay ? "Investigator" : "Payments"}</a>
+          {!pay && (
+            <a href={evaluation ? "#/investigate" : "#/evaluation"}>
+              {evaluation ? "Dashboard" : "Evaluation"}
+            </a>
+          )}
+        </nav>
+        <div className="content">
+          <div className="line">
+            <h1>{pay ? "Your wallet" : evaluation ? "Evaluation" : "Investigation"}</h1>
+            <b>{c.live ? "● Live" : "Connecting…"}</b>
           </div>
-        )}
-        {!s ? (
-          <p>Loading workspace…</p>
-        ) : pay ? (
-          <Wallet key={s.active} client={{ ...c, state: s }} />
-        ) : !s.admin ? (
-          <p>Investigator access is required.</p>
-        ) : evaluation ? (
-          <Evaluation />
-        ) : (
-          <Investigate client={{ ...c, state: s }} />
-        )}
+          {s && (
+            <p className="source">
+              Synthetic · {s.replay?.source ?? s.active}　/　
+              {s.model.provider === "mock" ? "Mock predictions" : "GraphSAGE"} · {s.model.version}
+            </p>
+          )}
+          {c.error && (
+            <div role="alert">
+              {c.error} <button onClick={c.retry}>Retry</button>
+            </div>
+          )}
+          {!s ? (
+            <p>Loading workspace…</p>
+          ) : pay ? (
+            <Wallet key={s.active} client={{ ...c, state: s }} />
+          ) : !s.admin ? (
+            <p>Investigator access is required.</p>
+          ) : evaluation ? (
+            <Evaluation />
+          ) : (
+            <Investigate client={{ ...c, state: s }} />
+          )}
+        </div>
       </div>
-    </div>
+    </Names.Provider>
   );
 }
 function App() {

@@ -403,3 +403,60 @@ html:has(meta[name="ring-preview"]) .launch {
 .shell .canvas {
   position: relative;
 }
+.shell .replayAction {
+  background: var(--accent);
+  color: var(--paper);
+  margin: 0 0 16px;
+  width: 100%;
+  font-size: 15px;
+}
+.shell .pendingNote,
+.shell .focusLine {
+  padding: 12px 14px;
+  border-radius: 9px;
+  margin: 12px 0;
+  background: var(--paper);
+  border-left: 4px solid var(--accent);
+  font-size: 15px;
+}
+.shell .pendingNote,
+.shell .focusLine[data-phase="pending"] {
+  color: #ffca5c;
+  border-color: #ffbd39;
+  background: #43311d;
+}
+.shell .rose,
+.shell .focusLine:is([data-phase="held"], [data-phase="verification_required"]) {
+  color: #ff8b9a;
+  border-color: #ff596d;
+}
+.shell .coral {
+  color: #ff996d;
+}
+.shell .riskBreakdown,
+.shell .cycle {
+  padding: 14px;
+  margin: 14px 0;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.shell .cycle h3 {
+  color: #ffb58c;
+  margin: 0;
+}
+.shell .cycle div {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.shell .cycle small {
+  font-size: 12px;
+  font-family: Consolas, monospace;
+}
+.shell .detail button {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+}
+.shell .canvas {
+  height: clamp(390px, 52vh, 660px);
+}
