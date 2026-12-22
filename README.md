@@ -77,6 +77,8 @@ On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate`
 
 Open [the local workspace](http://127.0.0.1:8000/). Check for **Connected**, then expand **Follow the four transfers**. Stop the service with Ctrl+C. A missing connection can be retried after restarting the service. If port 8000 is occupied, close your own previous instance first. Keep the server on loopback.
 
+For a shared synthetic demo, set `$env:RING_TUNNEL_ORIGIN="https://your-name.ngrok-free.dev"` in PowerShell before running `python -m ring_review`. Use your exact HTTPS origin without a trailing slash. Configure the local ngrok agent to rewrite Host to 127.0.0.1:8000 and forward the original host and HTTPS protocol. Use the same tunnel URL on both devices and refresh both tabs after restarting the server. Localhost continues to work. Anyone who can access the tunnel can use the shared demo role, so restrict tunnel access to participants and stop the tunnel after the demo. Remove the setting with `Remove-Item Env:RING_TUNNEL_ORIGIN` before restarting for local-only use.
+
 Install dependencies while online. After bundling, run python -m ring_review offline. SQLite stores demo state locally. No .env file is required.
 
 ## Local payment simulation

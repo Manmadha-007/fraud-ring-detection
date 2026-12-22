@@ -107,6 +107,14 @@ def attach(
                 event["decision"] = decision
             queue.put_nowait(event)
 
+    def valid_origin(connection: Request | WebSocket) -> bool:
+        expected = (
+            origin
+            if hosted
+            else connection.scope.get("demo_origin", "http://" + connection.headers["host"])
+        )
+        return connection.headers.getlist("origin") == [expected]
+
     if not hosted:
 
         @app.get("/v1/demo")
@@ -114,7 +122,12 @@ def attach(
             if request.headers.get("x-demo") != "local":
                 raise HTTPException(403, "Local demo header required")
             response.set_cookie(
-                "ring_demo", cookie, httponly=True, samesite="strict", path="/v1"
+                "ring_demo",
+                cookie,
+                httponly=True,
+                secure="demo_origin" in request.scope,
+                samesite="strict",
+                path="/v1",
             )
             return {
                 "csrf": csrf,
@@ -131,8 +144,7 @@ def attach(
                 raise HTTPException(401, "Start a local demo session")
             uid, admin = "local", local_admin
         if request.method == "POST":
-            expected = origin if hosted else "http://" + request.headers["host"]
-            if request.headers.get("origin") != expected or (
+            if not valid_origin(request) or (
                 not hosted and request.headers.get("x-csrf-token") != csrf
             ):
                 raise HTTPException(403, "Invalid origin or session")
@@ -390,9 +402,8 @@ def attach(
 
     @app.websocket("/v1/events")
     async def events(socket: WebSocket) -> None:
-        expected = origin if hosted else "http://" + socket.headers["host"]
         if (
-            socket.headers.get("origin") != expected
+            not valid_origin(socket)
             or len(listeners) >= 16
             or (not hosted and socket.cookies.get("ring_demo") != cookie)
         ):
