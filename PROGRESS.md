@@ -1,11 +1,13 @@
 # Delivery board
 
+Use the [end-to-end roadmap](ROADMAP.md) for the recommended thread sequence, worked examples and timed judge rehearsal. This board tracks actual delivery.
+
 The owner is the accountable work lane. These are proposed assignments for successive feature threads. The active thread claims one row, records its branch and coordinates shared contracts by reviewed PR. The repository owner decides product scope and approves merges. No outside team members are assumed.
 
 | Check | Feature and journey | Owner | Status and dependency | Latest report or handoff |
 | --- | --- | --- | --- | --- |
-| [ ] | F00 · Engineering foundation | Codex · Platform | In review · [PR #1](https://github.com/Manmadha-007/fraud-ring-detection/pull/1) | Local workspace, CI and handoff. See verification below. |
-| [ ] | F01 · Scenario selection and observed ledger · J1 | Data and UI | **Next** after F00 | Start with the matched pair below. No detector yet. |
+| [x] | F00 · Engineering foundation | Codex · Platform | Merged · [PR #1](https://github.com/Manmadha-007/fraud-ring-detection/pull/1) | Local workspace, CI and handoff. See verification below. |
+| [ ] | F01 · Scenario selection and observed ledger · J1 | Data and UI | **Next** | Start with the matched pair below. No detector yet. |
 | [ ] | F02 · Temporal candidates and evidence trace · J1–J2 | Graph and UI | Queued after F01 | Deliver one complete relay journey, component scores and unranked coverage. |
 | [ ] | F03 · Baseline and threshold evaluation · J3 | Evaluation and UI | Queued after F02 | Compare account methods first. Add group matching, precision, recall, F1 and hard-negative counts on frozen runs. |
 | [ ] | F04 · Decisions and replay · J4 | Platform and UI | Queued after F02, scheduled after F03 | Require a simulated investigator, append-only decisions, conflicts and restart recovery. |
@@ -14,7 +16,7 @@ The owner is the accountable work lane. These are proposed assignments for succe
 
 ## Next thread · F01
 
-After the foundation is merged, branch from current main as `feat/scenario-preview`. If reviewing before merge, check out the foundation PR for context. Do not implement against the README-only base.
+Branch from updated main as `feat/scenario-preview`. The engineering foundation was merged in PR #1.
 
 1. Read the worked pair in [SPEC](SPEC.md) and the observation contracts in [ARCHITECTURE](ARCHITECTURE.md). Use the fixed cutoff, seed, two scenario views and INR paise. Retain the labelled teaching illustration only where clearly separated from the selected rows.
 2. Put strict observation types, generator and as-of projection under `ring_review/scenarios/`. Keep planted truth in a separate evaluator artifact with tests under `tests/`. Use the eight additional customer payments in SPEC. Derive preview counts from the ledger.
