@@ -34,7 +34,10 @@ export function Network({
   const cycle = (alert?.assessment?.evidence.cycles ?? data.evidence.cycles).find((path) =>
     path.some((e) => e.sender === (alert?.payment.receiver ?? replay?.recipient)),
   );
-  const historical = new Set(cycle?.map((e) => "event:" + e.id));
+  const exposures = Object.values(alert?.assessment?.exposures ?? {});
+  const historical = new Set(
+    (cycle?.map((e) => e.id) ?? exposures[0]?.cycle ?? []).map((id) => "event:" + id),
+  );
   const active = alert ? (phase === "settled" ? "event:" : "attempt:") + alert.id : "";
   const nodes = data.nodes.map((n) => ({ ...n, label: label(n) }));
   const [selected, select] = useState<Element>();
@@ -125,11 +128,20 @@ export function Network({
   useEffect(() => {
     const cy = engine.current;
     if (!cy) return;
+    const exposureEdges = exposures.flatMap((hit) => [
+      ...hit.cycle.map((id) => "event:" + id),
+      ...hit.path.map(
+        (edge) =>
+          (data.edges.some((e) => e.id === "event:" + edge.id) ? "event:" : "attempt:") + edge.id,
+      ),
+    ]);
     const marked = new Set(
       path.length
         ? path
         : alert?.assessment?.decision !== "allow" && alert?.assessment
-          ? [...historical, ...alert.assessment.evidence.paths.flat().map((p) => "event:" + p.id)]
+          ? exposureEdges.length
+            ? exposureEdges
+            : [...historical, ...alert.assessment.evidence.paths.flat().map((p) => "event:" + p.id)]
           : [],
     );
     const preferred = new Set([active, selection, ...marked, ...extra, ...historical]);

@@ -503,7 +503,12 @@ export function update(
             (score === undefined ? "Unscored" : risk + " " + score.toFixed(1) + "/100") +
             " · " +
             edges.filter((e) => e.source === n.id || e.target === n.id).length +
-            " visible links"
+            " visible links" +
+            (n.exposure_hops
+              ? " · Current cycle exposure: " +
+                n.exposure_hops +
+                (n.exposure_hops === 1 ? " hop" : " hops")
+              : "")
           : title,
         id: n.id,
         title: title.length > 14 ? title.slice(0, 10) + "…" : title,

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from ring_review.demo import scenario
+from ring_review.exposure import DEFAULT_EXPOSURE, ExposurePolicy
 from ring_review.model import MockModelProvider, ModelProvider
 from ring_review.payments import Attempt, Conflict, Ledger, Policy, Review
 from ring_review.replay import Replay
@@ -32,12 +33,14 @@ class Workspace(BaseModel):
     policy: Policy
     mock: Literal["normal", "suspicious", "critical"] = "normal"
 
-    def open(self, model: ModelProvider) -> Ledger:
+    def open(
+        self, model: ModelProvider, exposure_policy: ExposurePolicy = DEFAULT_EXPOSURE
+    ) -> Ledger:
         book = self.books[self.active]
         provider = (
             MockModelProvider(self.mock) if isinstance(model, MockModelProvider) else model
         )
-        ledger = Ledger(book.view, provider, self.policy)
+        ledger = Ledger(book.view, provider, self.policy, exposure_policy)
         ledger.attempts = {a.id: a for a in book.attempts}
         ledger.requests = {a.payment.request_id: a.id for a in book.attempts}
         ledger.reviews = book.reviews.copy()

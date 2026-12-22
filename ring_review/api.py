@@ -14,6 +14,7 @@ from pydantic import Field, ValidationError
 from starlette.websockets import WebSocketDisconnect
 
 from ring_review.demo import scenario
+from ring_review.exposure import ExposurePolicy
 from ring_review.inspection import network
 from ring_review.metrics import metrics
 from ring_review.model import GraphSAGEProvider, Loader, MockModelProvider, ModelProvider
@@ -74,6 +75,9 @@ def attach(
     app: FastAPI, hosted: bool, loader: Loader | None, path: Path | None, origin: str | None
 ) -> None:
     model = configured_model(loader)
+    exposure_policy = ExposurePolicy.model_validate_json(
+        os.getenv("RING_EXPOSURE_POLICY", "{}")
+    )
     prediction = "idle"
 
     @app.get("/v1/model")
@@ -162,7 +166,7 @@ def attach(
             and any(a.status == "pending" for a in state.books[state.active].attempts)
         ):
             raise Conflict
-        return Context(uid, auth, admin, revision, state, state.open(model))
+        return Context(uid, auth, admin, revision, state, state.open(model, exposure_policy))
 
     async def save(ctx: Context, admin: bool = False) -> None:
         if admin:

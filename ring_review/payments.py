@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ring_review.exposure import DEFAULT_EXPOSURE, Exposure, ExposurePolicy, propagate
 from ring_review.graph import Evidence, investigate
 from ring_review.model import ModelInfo, ModelProvider
 from ring_review.scenarios.records import Payment, Snapshot, project
@@ -35,6 +36,9 @@ class Policy(Input):
 
 
 class Assessment(Input):
+    exposures: dict[str, Exposure] = Field(default_factory=dict)
+    exposure_policy: ExposurePolicy | None = None
+    assessed_at: datetime | None = None
     model: ModelInfo
     policy: Policy
     snapshot_id: str
@@ -53,6 +57,8 @@ class Attempt(Input):
     status: Literal["pending", "verification_required", "held", "settled", "declined", "failed"]
     assessment: Assessment | None = None
     settled_at: datetime | None = None
+    initiated_at: datetime | None = None
+    completed_at: datetime | None = None
 
 
 class Decision(Input):
@@ -67,8 +73,17 @@ class Review(Input):
 
 
 def assess(
-    view: Snapshot, payment: RequestPayment, model: ModelProvider, policy: Policy
+    view: Snapshot,
+    payment: RequestPayment,
+    model: ModelProvider,
+    policy: Policy,
+    attempts: dict[str, Attempt] | None = None,
+    exposure_policy: ExposurePolicy = DEFAULT_EXPOSURE,
 ) -> Assessment:
+    now = datetime.now(UTC)
+    network = investigate(view, {a.id for a in view.accounts})
+    features = propagate(view, network, attempts or {}, exposure_policy, now)
+    exposures = {k: features[k] for k in (payment.sender, payment.receiver) if k in features}
     evidence = investigate(view, {payment.sender, payment.receiver})
     scores = {key: 100 * value for key, value in model.predict(view).items()}
     contributors: tuple[str, ...] = (payment.sender,)
@@ -105,7 +120,34 @@ def assess(
                 "The payment requires at least verification."
             )
         break
+    if scores[payment.receiver] > priority:
+        priority = scores[payment.receiver]
+        contributors = (payment.receiver,)
+        reason = "receiver score"
+    for cycle in network.cycles:
+        if (
+            any(tuple(p.id for p in cycle) == hit.cycle for hit in exposures.values())
+            and cycle not in evidence.cycles
+        ):
+            evidence.cycles.append(cycle)
+    evidence.truncated |= network.truncated
+    for key, hit in exposures.items():
+        role = "Sender" if key == payment.sender else "Receiver"
+        # A contact may trigger verification, never a hold without independent evidence.
+        adjusted = min(float(policy.verify), scores[key] + exposure_policy.bonus * hit.strength)
+        if len(hit.path) == 1 and exposure_policy.verify_direct:
+            adjusted = float(policy.verify)
+            detail = f"{role} has direct candidate cycle exposure. Verification required."
+        else:
+            detail = f"{role} has network exposure at distance {len(hit.path)}."
+        if adjusted >= priority:
+            priority = adjusted
+            contributors = (key,)
+            reason = detail
     return Assessment(
+        exposures=exposures,
+        exposure_policy=exposure_policy,
+        assessed_at=now,
         model=model.info,
         policy=policy,
         snapshot_id=view.fingerprint(),
@@ -130,7 +172,14 @@ class Conflict(Exception):
 
 
 class Ledger:
-    def __init__(self, view: Snapshot, model: ModelProvider, policy: Policy):
+    def __init__(
+        self,
+        view: Snapshot,
+        model: ModelProvider,
+        policy: Policy,
+        exposure_policy: ExposurePolicy = DEFAULT_EXPOSURE,
+    ):
+        self.exposure_policy = exposure_policy
         self.view = view
         self.model = model
         self.policy = policy
@@ -157,7 +206,9 @@ class Ledger:
             list(self.view.associations),
             at,
         )
-        return item.model_copy(update={"status": "settled", "settled_at": at})
+        return item.model_copy(
+            update={"status": "settled", "settled_at": at, "completed_at": datetime.now(UTC)}
+        )
 
     def initiate(self, p: RequestPayment) -> Attempt:
         return self.complete(self.begin(p))
@@ -176,7 +227,9 @@ class Ledger:
             raise Conflict
         if len(self.requests) >= 200:
             raise Conflict
-        item = Attempt(id=uuid4().hex, payment=p, status="pending")
+        item = Attempt(
+            id=uuid4().hex, payment=p, status="pending", initiated_at=datetime.now(UTC)
+        )
         self.attempts[item.id] = item
         self.requests[p.request_id] = item.id
         return item
@@ -187,7 +240,9 @@ class Ledger:
             return item
         p = item.payment
         try:
-            result = assess(self.view, p, self.model, self.policy)
+            result = assess(
+                self.view, p, self.model, self.policy, self.attempts, self.exposure_policy
+            )
         except Exception:
             self.prediction = "failed"
             self.attempts[item.id] = item.model_copy(update={"status": "failed"})

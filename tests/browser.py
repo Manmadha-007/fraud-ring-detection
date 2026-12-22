@@ -366,6 +366,31 @@ class BrowserCheck(unittest.TestCase):
                     )
                     expect(incoming).to_contain_text("Payment received")
                     expect(credit).to_have_text("₹10,300.00")
+                    # A fresh transfer to X must account for X's own settled contact with C.
+                    wallet.get_by_label("From account").select_option(label="Account 06")
+                    wallet.get_by_label("Recipient", exact=True).select_option(
+                        label="X · New payer"
+                    )
+                    wallet.get_by_label("Amount in rupees").fill("300")
+                    wallet.get_by_role("button", name="Send payment").click()
+                    expect(banner).to_have_attribute("data-phase", "verification_required")
+                    expect(dashboard.locator(".risk")).to_contain_text(
+                        "Receiver has direct candidate cycle exposure"
+                    )
+                    expect(dashboard.locator(".risk")).to_contain_text(
+                        "X · New payer → C · Recipient (settled)"
+                    )
+                    expect(wallet.get_by_role("button", name="Verify payment")).to_be_visible()
+                    dashboard.wait_for_function(
+                        """() => {
+                          const cy = document.querySelector('.canvas')._cyreg.cy;
+                          return cy.edges('.cycleEdge.trace').length === 3 &&
+                            cy.edges('.trace').some(e =>
+                              e.source().data('info').startsWith('X ·')
+                              && e.target().data('info').startsWith('C ·'));
+                        }"""
+                    )
+                    dashboard.screenshot(path="test-results/exposure.png")
                     wallet.set_viewport_size({"width": 1366, "height": 768})
                     wallet.get_by_role("button", name="New replay").click()
                     expect(banner).to_contain_text("Historical")

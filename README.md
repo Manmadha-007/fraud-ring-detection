@@ -155,6 +155,20 @@ The replay uses a two-hop extract of 11 settled transfers in the last 24 hours o
 
 At default thresholds, the normal mock gives both accounts 10/100. The recipient appears in a time-ordered cycle and a corroborating converging group, so the payment requires at least verification (50/100). Approve the simulated verification to settle, or decline it. The critical mock demonstrates a hold. Changing the amount or an account label does not itself trigger this rule. The historical replay is local only and its data stays out of Git.
 
+### Temporal network exposure
+
+With the normal mock and the prepared historical replay, send ₹300 from X to C and verify it. Select Account 06 as sender and X as recipient. Send another ₹300. The second payment requests verification because X interacted with C after the ordered 05 → 11 → C → 05 cycle closed. The dashboard shows the original contact status alongside the model scores. Account names play no part in scoring.
+
+The server rebuilds exposure from the current book on graph reads and before each assessment. Both endpoint scores and the existing core checks remain independent. Direct exposure sets a verification floor. Otherwise the exposed endpoint score gets up to `bonus × strength` points, capped at the verification threshold. A higher existing score always wins. Exposure alone cannot trigger a hold. The saved assessment freezes the path, policy and decision.
+
+Set `RING_EXPOSURE_POLICY` to a JSON object before startup to override these defaults.
+
+```json
+{"hops":2,"direction":"both","half_life_hours":12,"minimum":0.2,"attenuation":0.5,"settled":1.0,"verification_required":0.6,"held":0.35,"verify_direct":true,"bonus":15}
+```
+
+Direction is relative to the newly exposed account. Incoming follows the money and outgoing traces back to the payer. Zero hops disables propagation, with a hard maximum of three. Each successive contact must be later. Strength multiplies each status weight by its exponential age decay and each extra hop by attenuation. The shortest active path wins, with the strongest retained at equal distance. Only settled edges can carry exposure beyond one hop. Set a status weight to zero to ignore it. Pending, failed and declined attempts never propagate. Existing untimed attempts cannot establish active attempted contact. The replay clock anchors historical observations at the first live request. Live contacts age in UTC. The existing bounded NetworkX search supplies candidate cycles and reports truncation.
+
 ### Explore the live network
 
 Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.

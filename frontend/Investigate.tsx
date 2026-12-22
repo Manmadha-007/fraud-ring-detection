@@ -313,6 +313,26 @@ export function Investigate({ client: c }: { client: Client }) {
                       <span>Hold ≥ {a.policy.hold}</span>
                     </div>
                     <p>{a.reason}</p>
+                    {Object.entries(a.exposures ?? {}).map(([account, hit]) => (
+                      <p key={account}>
+                        {name(account)} ·{" "}
+                        {hit.path.length === 1 ? "Direct exposure" : hit.path.length + " hops"} to{" "}
+                        {name(hit.member)} at assessment.{" "}
+                        {hit.path
+                          .map(
+                            (edge) =>
+                              name(edge.sender) +
+                              " → " +
+                              name(edge.receiver) +
+                              " (" +
+                              (edge.status === "verification_required"
+                                ? "awaiting verification"
+                                : edge.status) +
+                              ")",
+                          )
+                          .join(" · ")}
+                      </p>
+                    ))}
                   </section>
                   <section className="compare">
                     <h3>Account scores</h3>

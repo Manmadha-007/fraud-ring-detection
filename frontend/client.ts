@@ -22,6 +22,18 @@ export type Replay = {
   source: string;
   fingerprint: string;
 };
+export type Exposure = {
+  member: string;
+  cycle: string[];
+  path: {
+    id: string;
+    sender: string;
+    receiver: string;
+    status: "settled" | "verification_required" | "held";
+    at: string;
+  }[];
+  strength: number;
+};
 export type Attempt = {
   settled_at: string | null;
   id: string;
@@ -31,6 +43,7 @@ export type Attempt = {
     cutoff: string;
     model: Model;
     priority: number;
+    exposures?: Record<string, Exposure>;
     account_scores: Record<string, number>;
     contributors: string[];
     policy: { verify: number; hold: number };
@@ -53,6 +66,7 @@ export type State = {
   reviews: Record<string, { decision: { disposition: string }; recorded_at: string }>;
 };
 export type Element = {
+  exposure_hops?: number;
   id: string;
   kind: string;
   label?: string;
