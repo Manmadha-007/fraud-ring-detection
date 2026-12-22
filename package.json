@@ -1,0 +1,19 @@
+{
+  "name": "fraud-ring-checks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "python -m pip wheel --no-deps --no-build-isolation --wheel-dir dist .",
+    "start": "python -m ring_review",
+    "lint": "python -m ruff check . && node --check ring_review/web/status.js",
+    "typecheck": "python -m mypy && npx --yes --package=typescript@5.9.3 tsc -p tsconfig.json",
+    "format": "python -m ruff format . && npx --yes prettier@3.8.3 --write ring_review/web",
+    "format:check": "python -m ruff format --check . && npx --yes prettier@3.8.3 --check ring_review/web",
+    "test": "python -m pytest -q",
+    "test:browser": "python -m tests.browser",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:browser"
+  }
+}

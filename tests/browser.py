@@ -1,0 +1,116 @@
+"""Exercise a real local server in Chromium. No service or external network is required."""
+
+import os
+import socket
+import time
+import unittest
+from collections.abc import Iterator
+from contextlib import contextmanager
+from threading import Thread
+
+import uvicorn
+from playwright.sync_api import Browser, Page, Request, Route, expect, sync_playwright
+
+from ring_review.app import app
+
+
+@contextmanager
+def local_server() -> Iterator[str]:
+    config = uvicorn.Config(app, log_level="error", access_log=False)
+    server = uvicorn.Server(config)
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        worker = Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+        worker.start()
+        try:
+            deadline = time.monotonic() + 10
+            while not server.started:
+                if not worker.is_alive() or time.monotonic() > deadline:
+                    raise RuntimeError("Could not start the browser test server")
+                time.sleep(0.02)
+            yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+        finally:
+            server.should_exit = True
+            worker.join(timeout=5)
+            if worker.is_alive():
+                raise RuntimeError("Browser test server did not stop")
+
+
+class BrowserCheck(unittest.TestCase):
+    def exercise(self, page: Page, base: str) -> None:
+        errors: list[str] = []
+        external: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+
+        def record_request(request: Request) -> None:
+            if not request.url.startswith(base + "/"):
+                external.append(request.url)
+
+        page.on("request", record_request)
+        page.goto(base)
+        expect(page.get_by_role("heading", name="Case review")).to_be_visible()
+        expect(page.get_by_role("status")).to_contain_text("Connected")
+        expect(page.get_by_text("Illustration", exact=True)).to_be_visible()
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("button", name="Check again")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(page.locator("summary")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("row")).to_have_count(5)
+        expect(page.get_by_role("table")).to_contain_text("09:29")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+        waiting: list[Route] = []
+        page.route("**/v1/health", waiting.append)
+        with page.expect_request("**/v1/health"):
+            page.get_by_role("button").click()
+        expect(page.get_by_role("button")).to_be_disabled()
+        expect(page.get_by_role("status")).to_contain_text("Checking connection")
+        page.wait_for_function("document.querySelector('#retry').disabled")
+        self.assertEqual(len(waiting), 1)
+        waiting[0].continue_()
+        expect(page.get_by_role("button")).to_be_enabled()
+        page.unroute("**/v1/health")
+
+        def unavailable(route: Route) -> None:
+            route.fulfill(status=503, body="internal detail")
+
+        page.route("**/v1/health", unavailable)
+        page.get_by_role("button").click()
+        expect(page.get_by_role("status")).to_contain_text("Connection unavailable")
+        expect(page.locator("body")).not_to_contain_text("internal detail")
+        expect(page.get_by_role("table")).to_be_visible()
+        page.unroute("**/v1/health", unavailable)
+        page.route("**/v1/health", lambda route: route.fulfill(json={"scope": "real"}))
+        page.get_by_role("button").click()
+        expect(page.get_by_role("button", name="Retry connection")).to_be_enabled()
+        expect(page.get_by_role("status")).to_contain_text("Connection unavailable")
+        page.unroute("**/v1/health")
+        page.get_by_role("button").click()
+        expect(page.get_by_role("status")).to_contain_text("Connected")
+        self.assertEqual(external, [])
+        self.assertEqual(errors, [])
+
+    def run_size(self, browser: Browser, base: str, width: int, height: int) -> None:
+        page = browser.new_page(
+            viewport={"width": width, "height": height}, reduced_motion="reduce"
+        )
+        try:
+            self.exercise(page, base)
+        finally:
+            page.close()
+
+    def test_workspace(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                for width, height in [(1440, 900), (390, 844), (320, 720)]:
+                    with self.subTest(width=width):
+                        self.run_size(browser, base, width, height)
+                        print(f"Chromium {width}x{height} passed")
+            finally:
+                browser.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
