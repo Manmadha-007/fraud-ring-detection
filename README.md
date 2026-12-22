@@ -1,5 +1,9 @@
 # Financial fraud ring detection
 
+> **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
+>
+> Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.
+
 > **Phase 7 · Local integration**
 > Run `./Start-Phase7.ps1` in PowerShell here for the frozen GraphSAGE demo. Open Payments and Investigation in the same browser, then Ring queue and Model comparison. Use `-Judge` for read-only case review. Standard development startup still uses mock scoring. See the [integration report](reports/phase7/README.md) and [setup and hosting checklist](reports/phase7/operations.md). Private artifacts are required.
 

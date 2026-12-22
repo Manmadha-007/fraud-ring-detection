@@ -108,7 +108,7 @@ def run():
         )
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path=os.environ["RING_BROWSER_PATH"])
-            page = b.new_page()
+            page = b.new_context().new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.set_default_timeout(9500)
@@ -189,7 +189,22 @@ def run():
                     "UI permission",
                 )
                 if role == "judge":
+                    other = page.context.new_page()
+                    other.route("**/*", serve)
+                    other.goto(SITE + "/#/cases")
+                    other.get_by_label("Email").fill("investigator@example.invalid")
+                    other.get_by_label("Password").fill(secrets.token_hex(12))
+                    other.get_by_role("button", name="Sign in", exact=True).click()
+                    expect(other.locator(".accountBar")).to_contain_text("investigator")
+                    expect(page.locator(".accountBar")).to_contain_text("judge")
                     page.get_by_role("button", name="Sign out").click()
+                    expect(page.get_by_label("Email")).to_be_visible()
+                    expect(other.locator(".accountBar")).to_contain_text("investigator")
+                    page.reload()
+                    expect(page.get_by_label("Email")).to_be_visible()
+                    other.reload()
+                    expect(other.locator(".accountBar")).to_contain_text("investigator")
+                    other.close()
                 else:
                     expired.add(role)
                     page.reload()

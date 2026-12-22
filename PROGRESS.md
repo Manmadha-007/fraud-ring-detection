@@ -1,7 +1,11 @@
 # Delivery board
 
+> **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
+>
+> Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.
+
 > **Phase 7 · Local integration**
-> Local lane feat/phase7-integration builds on main 9996072. The wallet uses P5-recent-six-v1. The native review queue supports local inference and authenticated hosted replay. See [verification](reports/phase7/README.md). Review the new schema, SDK and model adapter before pushing or deploying. Hosted proof and rollback remain open.
+> Local lane feat/phase7-integration builds on main 9996072. The wallet uses P5-recent-six-v1. The native review queue supports local inference and authenticated hosted replay. See [verification](reports/phase7/README.md). Review the schema, SDK and model adapter before merging. A hosted rollback rehearsal remains open.
 
 **Backend · feat/backend · 22 December 2026** — Local only, base f0b43f4, tested code 1659246. Reused observed Snapshot v1. Added account provider contracts, explicit mock modes, temporal NetworkX evidence, a simulated payment ledger, verification, one investigator review per alert and live events. No ML, data or migration changes.
 

@@ -5,11 +5,26 @@ const meta = (key: string) =>
   document.querySelector<HTMLMetaElement>('meta[name="ring-' + key + '"]')?.content;
 const url = meta("auth"),
   key = meta("key");
+// The SDK also uses storageKey for cross-tab broadcasts. Give each page its
+// own channel while keeping the persisted keys stable across reloads in this tab.
+function tabStorage(project: string) {
+  const channel = "ring-" + crypto.randomUUID();
+  const prefix = "ring-" + new URL(project).hostname;
+  const localKey = (name: string) => name.replace(channel, prefix);
+  return {
+    storageKey: channel,
+    storage: {
+      getItem: (name: string) => sessionStorage.getItem(localKey(name)),
+      setItem: (name: string, value: string) => sessionStorage.setItem(localKey(name), value),
+      removeItem: (name: string) => sessionStorage.removeItem(localKey(name)),
+    },
+  };
+}
 const client =
   origin && url && key
     ? createClient(url, key, {
         auth: {
-          storage: sessionStorage,
+          ...tabStorage(url),
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
@@ -81,7 +96,7 @@ export function Account({ children }: { children: ReactNode }) {
               if (error) show("Could not confirm logout. Close this tab.");
             }}
           >
-            Sign out
+            Sign out of this tab
           </button>
         </div>
         <div key={user}>{children}</div>
