@@ -63,6 +63,19 @@ class BrowserCheck(unittest.TestCase):
 
         page.on("request", record_request)
         page.goto(base)
+        expect(page.get_by_role("heading", name="Where did the money go?")).to_be_visible()
+        page.locator("#play").click()
+        expect(page.locator(".front .money")).to_have_text("₹948")
+        page.locator("#next").click()
+        expect(page.locator(".front .money")).to_have_text("₹740")
+        page.locator(".step").nth(3).click()
+        expect(page.locator(".front .money")).to_have_text("₹406.19")
+        page.get_by_role("button", name="Open menu").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.get_by_role("link", name="Service status").click()
         expect(page.get_by_role("heading", name="Case review")).to_be_visible()
         expect(page.get_by_role("status")).to_contain_text("Connected")
         expect(page.get_by_role("status")).to_contain_text("No investigation is open")
@@ -393,7 +406,7 @@ class BrowserCheck(unittest.TestCase):
                 page = browser.new_page()
                 page.route("**/*", serve)
                 with page.expect_request(api):
-                    page.goto(site)
+                    page.goto(site + "/#/status")
                 expect(page.get_by_role("status")).to_contain_text("Connected")
             finally:
                 browser.close()

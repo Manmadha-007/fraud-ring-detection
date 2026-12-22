@@ -1,3 +1,4 @@
+import { Landing } from "./Landing";
 import { Account } from "./Account";
 import { Cases } from "./Cases";
 import "./style.css";
@@ -155,8 +156,9 @@ function App() {
   }, []);
   const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
   const inside = ["pay", "investigate", "evaluation", "cases", "benchmark"].includes(route);
-  document.getElementById("home")!.hidden = inside;
-  if (!inside) return null;
+  document.getElementById("home")!.hidden = route !== "status";
+  if (route === "status") return null;
+  if (!inside) return <Landing />;
   return (
     <Account>
       {route === "cases" || route === "benchmark" ? (

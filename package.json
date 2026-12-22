@@ -11,7 +11,7 @@
     "prepare:synthetic": "python -m scripts.prepare_synthetic",
     "verify:data": "python -m scripts.verify_datasets",
     "audit:data": "python scripts/audit_ibm.py",
-    "bundle": "esbuild frontend/main.tsx --bundle --minify --legal-comments=inline --outfile=ring_review/web/fraudshield.js",
+    "bundle": "esbuild frontend/main.tsx --bundle --external:/assets/* --minify --legal-comments=inline --outfile=ring_review/web/fraudshield.js",
     "prebuild:web": "npm run bundle",
     "prestart": "npm run bundle",
     "prebuild": "npm run bundle",
