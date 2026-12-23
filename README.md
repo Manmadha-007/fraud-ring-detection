@@ -11,6 +11,12 @@ Threadturn follows synthetic payments through a directed graph. An investigator 
 3. Open **Ring queue**, select world 037 and inspect the evidence for a candidate. Compare the pattern with a legitimate settlement. The queue uses frozen research scenarios separate from the wallet ledger.
 4. Use **Model comparison** to compare rankings. Hosted access requires a provisioned demo account. Check the provider at [/v1/model](http://127.0.0.1:8000/v1/model) when running locally.
 
+## Account evaluation
+
+Open [Evaluation](https://fraud-ring-detection-umber.vercel.app/#/evaluation) as an investigator. The slider compares frozen recent GraphSAGE and local XGBoost at the same numerical cutoff. Their scales differ. This is a synthetic validation slice of Refined Relay-v3 worlds 037–039, independent of wallet actions and policy rules. The eligible population excludes passive distribution recipients and unsupported relay collectors. At 50, GraphSAGE finds 192 of 212 positives among 1,451 flags. Precision is undefined when there are no flags.
+
+To reproduce the aggregate counts in a private analysis checkout, run `python -m analysis.phase7.account_metrics` with the original frozen validation outputs, checksum manifests, matching replay observations and truth, and pinned GraphSAGE bundle. Commit only the aggregate table in ring_review/account_metrics.json. No account IDs, per-account scores or labels are needed by the service.
+
 ## Model evidence
 
 The notebooks contain executed results and use aggregate data beside each file. Start with the final account and ring comparisons. Training code and model definitions are linked separately.

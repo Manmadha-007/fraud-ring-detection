@@ -14,7 +14,7 @@ import uvicorn
 from fastapi import FastAPI
 from playwright.sync_api import Browser, Page, Request, Route, expect, sync_playwright
 
-from ring_review.app import app
+from ring_review.app import app, create_app
 
 
 @contextmanager
@@ -872,6 +872,36 @@ class BrowserCheck(unittest.TestCase):
                 expect(page.locator("noscript")).to_be_visible()
                 page.locator("summary").click()
                 expect(page.get_by_role("row")).to_have_count(5)
+            finally:
+                browser.close()
+
+    def test_live_decision_without_rest_refresh(self) -> None:
+        with local_server(create_app(None, None)) as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                page = browser.new_page()
+                page.goto(base + "/#/investigate")
+                expect(page.get_by_text("● Live")).to_be_visible()
+                # Freeze REST at the previous revision. The stream must still settle the edge.
+                stale = page.request.get(base + "/v1/workspace").json()
+                page.route("**/v1/workspace", lambda route: route.fulfill(json=stale))
+                demo = page.request.get(base + "/v1/demo", headers={"x-demo": "local"}).json()
+                result = page.request.post(
+                    base + "/v1/payments",
+                    headers={"origin": base, "x-csrf-token": demo["csrf"]},
+                    data={
+                        "request_id": "stream",
+                        "sender": "a",
+                        "receiver": "b",
+                        "amount_paise": 100,
+                    },
+                ).json()
+                expect(
+                    page.get_by_role("button", name="Copy transaction ID")
+                ).to_have_attribute("title", result["id"])
+                expect(page.locator("aside .pill")).to_have_text("settled")
+                expect(page.get_by_text("Account scores", exact=True)).to_be_visible()
+                expect(page.locator(".focusLine")).to_have_attribute("data-phase", "settled")
             finally:
                 browser.close()
 

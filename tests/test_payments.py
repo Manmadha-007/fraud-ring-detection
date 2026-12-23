@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from pathlib import Path
@@ -141,6 +142,27 @@ class Payments(unittest.TestCase):
                 self.assertEqual(socket.receive_json()["status"], "settled")
                 self.assertEqual(c.post(path, json={"approve": True}).status_code, 409)
                 self.assertEqual(len(c.get("/v1/ledger").json()["payments"]), 1)
+
+    def test_result_stream_tracks_persisted_revisions(self) -> None:
+        c = self.client("suspicious")
+        self.login(c)
+        with c.websocket_connect(
+            "ws://localhost/v1/events?phases=1&snapshot=1&results=1"
+        ) as ws:
+            attempt = c.post(URL, json=BODY).json()
+            pending = ws.receive_json()
+            self.assertEqual(json.loads(pending["attempt"])["status"], "pending")
+            final = ws.receive_json()
+            self.assertEqual(final["event"], "payment")
+            self.assertEqual(json.loads(final["attempt"]), attempt)
+            self.assertEqual(int(final["revision"]), int(pending["revision"]) + 1)
+            self.assertEqual(int(final["revision"]), c.get("/v1/workspace").json()["revision"])
+            confirmed = c.post(f"{URL}/{attempt['id']}/verify", json={"approve": True}).json()
+            # No redundant assessment or alert refresh between the two decisions.
+            update = ws.receive_json()
+            self.assertEqual(update["status"], "settled")
+            self.assertEqual(json.loads(update["attempt"]), confirmed)
+            self.assertEqual(int(update["revision"]), int(final["revision"]) + 1)
 
     def test_hold_review(self) -> None:
         c = self.client("critical")

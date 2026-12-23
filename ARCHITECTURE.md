@@ -1,5 +1,11 @@
 # Architecture and decisions
 
+## Investigation delivery and account evaluation
+
+An investigator requests /v1/events?phases=1&snapshot=1&results=1. For this opt-in stream, both attempt and payment carry the view, serialized attempt and saved ledger revision. A payment includes its assessment, so redundant assessment and alert notifications are omitted. Owner matching and hosted authentication on delivery remain in effect. Clients without results=1 retain their prior event format. The investigator updates the selected payment and edge from the event and reconciles balances, evidence and graph in the background. Older revisions cannot overwrite the decision. Reconnect reloads authoritative state.
+
+The investigator-only /v1/metrics endpoint reads an aggregate table matching the deployed model version and digest independently of the live payment ledger. The bundled response adds positives, selected counts and baseline_name. Each offline threshold row contains GraphSAGE hits and flags followed by local XGBoost hits and flags. Precision is null for zero flags. Explicit RING_EVALUATION exports take precedence. Mock or mismatched providers remain pending.
+
 ## Runtime
 
 The React wallet sends requests to FastAPI. The GraphSAGE adapter scores the observed payment graph, then the payment policy records the assessment and emits ledger events. The case queue uses separate frozen development worlds. See the [model adapter](ring_review/adapter.py) and [serving parity](reports/phase7/README.md).
