@@ -1,5 +1,9 @@
 # Delivery board
 
+## Live investigation and account metrics
+
+Codex · fix/instant-investigation-metrics from 191b0e7. Added opt-in persisted payment updates, a stale-response browser regression and threshold counts from three verified development replays. No changes to weights, payment policy, training or database schema. Checked with the pinned model, mobile wallet, desktop investigator and the evaluation slider at 0, 10, 50 and 100. The bundled table covers 11,116 eligible accounts and 212 positives. See the release PR for CI and deployment status. Verify one hosted synthetic payment and sign-out after both services update.
+
 ## Threadturn payment defense integration
 
 PR #8 follow-up · Combined the latest local sign-in globe, linked home logo, shared spacing and arrow controls with the investigation, verification and photo flows from #7. The original service animation is preserved on #/status. The sign-out browser test also checks navigation back to the home page.

@@ -1,5 +1,11 @@
 # Architecture and decisions
 
+## Investigation delivery and account evaluation
+
+An investigator requests /v1/events?phases=1&snapshot=1&results=1. For this opt-in stream, both attempt and payment carry the view, serialized attempt and saved ledger revision. A payment includes its assessment, so redundant assessment and alert notifications are omitted. Owner matching and hosted authentication on delivery remain in effect. Clients without results=1 retain their prior event format. The investigator updates the selected payment and edge from the event and reconciles balances, evidence and graph in the background. Older revisions cannot overwrite the decision. Reconnect reloads authoritative state.
+
+The investigator-only /v1/metrics endpoint reads an aggregate table matching the deployed model version and digest independently of the live payment ledger. The bundled response adds positives, selected counts and baseline_name. Each offline threshold row contains GraphSAGE hits and flags followed by local XGBoost hits and flags. Precision is null for zero flags. Explicit RING_EVALUATION exports take precedence. Mock or mismatched providers remain pending.
+
 > **Phase 7 · Local integration**
 > Current local flow runs React → FastAPI → point-in-time temporal GraphSAGE → existing payment policy → persisted ledger and events. The independent /v1/review route uses development populations and a separate history. Proposed hosted flow uses Supabase Auth → FastAPI → user-scoped PostgREST with backend proof. Hosted full-world review serves verified replays only. See [integration decisions](reports/phase7/integration.md).
 

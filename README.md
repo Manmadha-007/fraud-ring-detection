@@ -1,5 +1,11 @@
 # Financial fraud ring detection
 
+### Account evaluation
+
+Open [Evaluation](https://fraud-ring-detection-umber.vercel.app/#/evaluation) as an investigator. The slider compares frozen recent GraphSAGE and Phase 2 local XGBoost at the same numerical cutoff. Their scales differ. This is a synthetic validation slice of Refined Relay-v3 worlds 037–039, independent of wallet actions and policy rules. The eligible population excludes passive distribution recipients and unsupported relay collectors. At 50, GraphSAGE finds 192 of 212 positives among 1,451 flags. Precision is undefined when there are no flags.
+
+To reproduce the aggregate counts in a private analysis checkout, run `python -m analysis.phase7.account_metrics` with the original Phase 5 validation outputs, checksum manifests, matching replay observations and truth, and pinned GraphSAGE bundle. Commit only the aggregate table in ring_review/account_metrics.json. No account IDs, per-account scores or labels are needed by the service.
+
 Run npm start and open [Threadturn](http://127.0.0.1:8000/#/threadturn) for the local synthetic walkthrough. Replay the five transfers, or use the menu to enter the wallet, investigation or ring queue. The replay is a fixed World 038 example independent of the active session. The [service check](http://127.0.0.1:8000/#/status) retains the teaching illustration. Preview builds and browsers without JavaScript keep the offline illustration.
 
 The root and #/threadturn open the same landing page. After sign-in, use the shared header to switch workspaces or sign out. Hosted sessions are per tab. Local sign-out clears the demo and sender cookies and closes the workspace in other local tabs. It does not erase the shared demo ledger.

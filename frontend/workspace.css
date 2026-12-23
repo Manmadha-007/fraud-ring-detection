@@ -497,3 +497,36 @@
     font-size: 13px;
   }
 }
+
+.workArea .admin .content {
+  max-width: 1080px;
+}
+.accountMetrics table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 var(--s4);
+  table-layout: fixed;
+  font-size: clamp(13px, 2vw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.accountMetrics :is(td, th) {
+  text-align: right;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.accountMetrics th:first-child {
+  text-align: left;
+}
+.accountMetrics tr > :nth-child(2) {
+  color: #08643c;
+  font-weight: 700;
+}
+.accountMetrics [aria-busy="true"] table {
+  opacity: 0.6;
+}
+.workArea .admin .accountMetrics input[type="range"] {
+  width: 100%;
+  accent-color: #08643c;
+  cursor: pointer;
+}
