@@ -468,20 +468,12 @@ export function Cases({ compare }: { compare: boolean }) {
     ) || [];
   return (
     <main className="shell cases">
-      <nav>
-        <a href="/">◈ FraudShield</a>
-        <a href="#/pay">Payments</a>
-        <a href="#/investigate">Investigation</a>
-        <a href={compare ? "#/cases" : "#/benchmark"}>
-          {compare ? "Ring queue" : "Model comparison"}
-        </a>
-      </nav>
       <section>
-        <small>REFINED RELAY-V3　/　SYNTHETIC DATA ONLY</small>
+        <small>Refined Relay-v3 · Synthetic data only</small>
         <h1>{compare ? "Model comparison" : "Ring queue"}</h1>
         <p>
-          Frozen development worlds · Separate from the payment simulation. Scores indicate
-          priority, not guilt.
+          These scenarios are separate from the payment simulation. Scores help prioritize reviews
+          and do not establish fraud.
         </p>
         {cat && (
           <div className="sheet actions">

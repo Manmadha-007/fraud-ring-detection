@@ -217,3 +217,20 @@
     padding: 10px 14px;
   }
 }
+
+.launch {
+  background: #f7f6ef;
+  color: #101510;
+  font-family: Fig, sans-serif;
+}
+.launch :is(h1, h2, nav b) {
+  font-family: Bric, sans-serif;
+}
+.launch nav b svg {
+  stroke: none;
+  width: 34px;
+  height: 34px;
+}
+.launch nav #statusSession:before {
+  display: none;
+}

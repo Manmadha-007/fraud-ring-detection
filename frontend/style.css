@@ -312,13 +312,6 @@ html:has(meta[name="ring-preview"]) .launch {
 .shell .canvas {
   position: relative;
 }
-.shell .replayAction {
-  background: var(--accent);
-  color: var(--paper);
-  margin: 0 0 16px;
-  width: 100%;
-  font-size: 15px;
-}
 .shell .pendingNote,
 .shell .focusLine {
   padding: 12px 14px;

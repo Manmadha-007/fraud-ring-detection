@@ -81,10 +81,28 @@ on("unlock", () => {
   el("role").textContent = token ? "Key loaded · verified on save" : "Local judge";
   el("access").open = false;
 });
-on("lock", () => {
+function clearKey() {
   token = "";
   el("key").value = "";
   el("role").textContent = "Local judge";
+}
+on("lock", clearKey);
+on("signOut", async () => {
+  clearKey();
+  localStorage.setItem("threadturn.local-demo", "out");
+  const response = await fetch("/v1/demo/logout", {
+    method: "POST",
+    headers: { "X-Demo": "local" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Could not confirm local sign-out.");
+  location.replace("/#/cases");
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === "threadturn.local-demo" && event.newValue === "out") {
+    clearKey();
+    location.replace("/#/cases");
+  }
 });
 async function recent() {
   el("history").innerHTML =

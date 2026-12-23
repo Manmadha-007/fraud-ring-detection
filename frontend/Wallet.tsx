@@ -90,7 +90,7 @@ function Phone({
             </div>
             <strong>{money(balance)}</strong>
             <div className="cardFoot">
-              ◈ FraudShield <span>INR</span>
+              threadturn <span>INR</span>
             </div>
           </div>
           {children}
@@ -169,7 +169,7 @@ function Corridor({
         />
       </div>
       <div className="gateLabel">
-        <strong>FraudShield</strong>
+        <strong>Threadturn</strong>
         <span>{phase === "settled" && !done ? "Sending payment" : captions[phase]}</span>
       </div>
     </div>

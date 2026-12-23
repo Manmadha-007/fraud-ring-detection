@@ -105,6 +105,17 @@ let localKey = "";
 export function unlock(value: string) {
   localKey = value;
 }
+export async function endLocalDemo() {
+  csrf = "";
+  localKey = "";
+  const response = await fetch("/v1/demo/logout", {
+    method: "POST",
+    headers: { "X-Demo": "local" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Local sign-out failed");
+}
+
 export function signIn(token: string) {
   bearer = token ? "Bearer " + token.trim() : "";
 }

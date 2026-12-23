@@ -2,6 +2,8 @@
 
 Run npm start and open [Threadturn](http://127.0.0.1:8000/#/threadturn) for the local synthetic walkthrough. Replay the five transfers, or use the menu to enter the wallet, investigation or ring queue. The replay is a fixed World 038 example independent of the active session. The [service check](http://127.0.0.1:8000/#/status) retains the teaching illustration. Preview builds and browsers without JavaScript keep the offline illustration.
 
+The root and #/threadturn open the same landing page. After sign-in, use the shared header to switch workspaces or sign out. Hosted sessions are per tab. Local sign-out clears the demo and sender cookies and closes the workspace in other local tabs. It does not erase the shared demo ledger.
+
 The hero draws five synthetic transfers in sequence and keeps each completed segment green. Subsequent laps highlight the active transfer over the complete ring. Reduced motion shows the full path immediately.
 
 > **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
@@ -9,7 +11,7 @@ The hero draws five synthetic transfers in sequence and keeps each completed seg
 > Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.
 
 > **Phase 7 · Local integration**
-> Run `./Start-Phase7.ps1` in PowerShell here for the frozen GraphSAGE demo. Open Payments and Investigation in the same browser, then Ring queue and Model comparison. Use `-Judge` for read-only case review. Standard development startup still uses mock scoring. See the [integration report](reports/phase7/README.md) and [setup and hosting checklist](reports/phase7/operations.md). Private artifacts are required.
+> Run `./Start-Phase7.ps1` in PowerShell here for the frozen GraphSAGE demo. Open Payments and Investigation in the same browser, then Ring queue and Model comparison. Use `-Judge` for read-only case review. Local startup with npm start uses GraphSAGE when the private bundle is installed. For the mock walkthrough set `RING_MODEL=mock` explicitly. See the [integration report](reports/phase7/README.md) and [setup and hosting checklist](reports/phase7/operations.md). Private artifacts are required.
 
 This project investigates whether several payments form a coordinated ring. A legitimate settlement service can look similar, so the intended workflow shows both the evidence and a plausible benign explanation.
 
@@ -116,7 +118,7 @@ Choose settings before starting the server. The standard local server persists s
 | RING_VIEW | `empty` starts with a through f. After local preparation, `mixed` and `settlement-only` read the observed teaching files. Use IDs from GET /v1/ledger for these views. |
 | RING_MOCK_SCENARIO | `normal`, `suspicious`, `critical` assign every account 10, 60 or 95 respectively for workflow tests. |
 | RING_VERIFY and RING_HOLD | Inclusive integer thresholds. Defaults are 50 and 85. Require 1 ≤ verify < hold ≤ 100. |
-| RING_MODEL | Defaults to `mock`. Selecting `graphsage` requires the ML export adapter and bundle under RING_BUNDLE (default models/graphsage). Startup fails without them. |
+| RING_MODEL | Local CLI auto-selects the installed bundle or uses labelled mock scoring when absent. With GraphSAGE it uses a separate .local/phase7-graphsage.sqlite3 ledger unless RING_DB is set. Selecting `graphsage` requires the ML export adapter and bundle under RING_BUNDLE (default models/graphsage). Startup fails without them. |
 
 Use GET /v1/model to check the provider and last prediction status. See the [API contract](ARCHITECTURE.md#local-simulation-contract) for alerts, events and limitations.
 
@@ -185,6 +187,8 @@ For **Verification Evidence → View Capture**, select the private investigator 
 Encrypted images stay in process memory for at most 15 minutes. Cancel after submission to remove the photo before confirmation. Declining, changing scenarios, starting another replay or stopping the process clears relevant images. End a session by switching scenarios or stopping the server. Closing a tab alone does not end a shared session. Previews clear when hidden and investigator views close after 30 seconds. Audit metadata remains with the local payment record. Only one demo process is supported. Do not use production customer images or enable body logging.
 
 ### Temporal network exposure
+
+With the frozen P5-recent-six-v1 model, the prepared historical replay at default thresholds holds X → C at about 91.52/100. The held attempt provides contact evidence for subsequent review without transferring any funds. The account scores, ordered cycle and exposure rule are separate evidence. A score is a review priority, not a fraud probability.
 
 With the normal mock and the prepared historical replay, send ₹300 from X to C and verify it. Select Account 06 as sender and X as recipient. Send another ₹300. The second payment requests verification because X interacted with C after the ordered 05 → 11 → C → 05 cycle closed. The dashboard shows the original contact status alongside the model scores. Account names play no part in scoring.
 
