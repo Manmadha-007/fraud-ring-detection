@@ -24,7 +24,7 @@ Full comparative CPU replay including source reads and graph preparation took me
 
 ## Requirements before live shadow use
 
-- Secure a representative, authorized, time-separated cohort with verified merchant relationships, settlement purpose, reconciliations, delayed outcomes and independent review. Establish costs, review capacity and acceptable harm with investigators. Retire both Phase 5 cohorts from model selection.
+- Secure a representative, authorized, time-separated cohort with verified merchant relationships, settlement purpose, reconciliations, delayed outcomes and independent review. Establish costs, review capacity and acceptable harm with investigators. Retire both Frozen evaluation cohorts from model selection.
 - Run point-in-time parity checks on duplicates, late arrivals, clock boundaries, identity merges and link outages. Measure a minimal worker on target infrastructure, including cold starts, memory headroom, concurrent work, queue backpressure and recovery. Isolate trusted deserialization from user input.
 - Record immutable version, cutoff, decision, evidence references and reviewer outcome under retention and access controls. Track missingness, population drift, queue saturation, family recall, confirmed benign exposure, calibration and time to adjudication. Use delayed-label windows. Agree on stop limits before the first trial.
 - Fail closed on integrity, authorization or time leakage. Disable scoring behind a feature flag and revert to the last reviewed artifact or an unavailable state. Rehearse restoration and reconcile outstanding cases. Obtain independent model-risk, security and business sign-off before any customer impact.

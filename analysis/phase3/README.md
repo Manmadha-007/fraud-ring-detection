@@ -1,8 +1,8 @@
-# Phase 3 offline replay
+# GraphSAGE offline replay
 
 [Validation report](../../reports/phase3/README.md) · [Versions](../../reports/phase3/environment.json)
 
-Use the existing Phase 2 analysis environment and the frozen Refined Relay-v3, Phase 1 and Phase 2 private artifacts. From the project root in PowerShell, run the following to reproduce the authorized experiments. The commands replace derived Phase 3 outputs. Keep a copy of an earlier experiment if needed. No dataset generation, deployment, external service or reserved label access is required.
+Use the existing Account baselines analysis environment and the frozen Refined Relay-v3, Graph construction and Account baselines private artifacts. From the project root in PowerShell, run the following to reproduce the authorized experiments. The commands replace derived GraphSAGE outputs. Keep a copy of an earlier experiment if needed. No dataset generation, deployment, external service or reserved label access is required.
 
 ```powershell
 $env:PYTHONPATH="$PWD;$PWD/analysis/eda"
@@ -45,7 +45,7 @@ experimental_candidates = candidate_scores(snapshot)
 
 The arrays contain raw scores in snapshot account order, including isolates. Restrict account review to last-day active rows. Each standard queue entry keeps two unrounded contributors plus evidence. Use the separate candidate API only for research. The serialized logistic calibration maps logit scores clipped to [0.000001, 0.999999] through the stored intercept and slope. The F1 thresholds apply to raw predictions. A queue score is a prioritization signal and cannot establish guilt.
 
-The runtime application, release ranking, reserved assessments and Phase 4 have no dependency on this directory.
+The runtime application, release ranking, reserved assessments and Hybrid models have no dependency on this directory.
 
 ## Settlement follow-up
 
@@ -63,11 +63,11 @@ foreach ($step in "graph","fit","eval","stress","audit","queues","replay") {
 
 For local observed replay use `analysis.phase3.settlement_replay.predict(snapshot, variant="limited", rate=.02)`. The alternative `variant="no_device"` uses the subsequent device-free fit. Choose .01, .02 or .03 as the training false-positive ceiling for diagnostics. Outputs are raw scores in snapshot order, active alert flags, and the unchanged top-two ranking with witnesses. The offline threshold does not change the application. Only load trusted models. The private manifest records checksums, seed and folds. spec.json and stress_policy.json record feature order and policy thresholds. The device-free model uses the same account tree parameters as the reduced fit. The follow-up report is a reviewed record of this run. Check measured values before using it for other runs.
 
-## Phase 3 history and business activity
+## GraphSAGE history and business activity
 
 [Report](../../reports/phase3/context/README.md) · [Executed notebook](../../reports/phase3/context/11-history-and-context.ipynb)
 
-Run after the base and settlement experiments using the same PowerShell environment. The commands reuse the on-disk Refined Relay-v3 histories, observed graphs and private Phase 3 artifacts. They write separate derived files in data/phase3-context and aggregates in reports/phase3/context. No generation or external services are required.
+Run after the base and settlement experiments using the same PowerShell environment. The commands reuse the on-disk Refined Relay-v3 histories, observed graphs and private GraphSAGE artifacts. They write separate derived files in data/phase3-context and aggregates in reports/phase3/context. No generation or external services are required.
 
 ```powershell
 foreach ($step in "features","nodes","fit","graph","eval","diagnostics","replay") {

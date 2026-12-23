@@ -1,8 +1,5 @@
 # Free live demo and data plan
 
-> **Phase 7 · Local integration**
-> Use the [Phase 7 runbook](reports/phase7/operations.md) before the historical plan below. No public rollout has been approved. Render needs the private build URL and graph dependencies. Vercel also needs the Supabase URL and public key. Four migrations require review.
-
 The live HTTPS demo is required. The local install is a fallback. The current workspace displays an illustration and checks service health. Hosted mode can verify an existing bearer token. A Vercel integration is present on the repository. Production connectivity and live role checks remain unverified.
 
 ## Hosted request flow
@@ -56,7 +53,7 @@ supabase gen types typescript --linked --schema public > supabase/database.types
 
 5. Review the generated type diff. The checked-in type is the initial local contract. Never push seed.sql to a hosted database. It uses fake Auth users from tests/platform.mjs. Membership defaults to judge. An operator must approve investigator membership separately. Never use editable profile metadata for authorization.
 6. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Render only and redeploy. Use the project HTTPS URL and sb_publishable_ key. The public schema must be exposed through the Data API with explicit grants and RLS. No database password or service role key is needed by the app. GET /v1/session expects a Supabase bearer access token. It verifies the user through Auth and queries PostgREST with the same token under RLS. It returns only the role. Missing configuration yields 503 and missing credentials yield 401 when configured. A frontend sign-in form and case writes are future work.
-7. Test the production URL from a clean browser. Check the health call, denial of an unrelated origin, judge and investigator identity, and cold start after 15 idle minutes. Check Supabase is active before judging because Free projects can pause after one week of inactivity. Record URLs, commit, free plans and timing in PROGRESS.md. For rollback, redeploy the last verified revision on both services and keep compatible migrations. Never reset a shared database.
+7. Test the production URL from a clean browser. Check the health call, denial of an unrelated origin, judge and investigator identity, and cold start after 15 idle minutes. Check Supabase is active before judging because Free projects can pause after one week of inactivity. Record URLs, commit, free plans and timing in the release record. For rollback, redeploy the last verified revision on both services and keep compatible migrations. Never reset a shared database.
 
 ## Local verification
 
@@ -66,7 +63,7 @@ Run npm run verify from the prepared README environment. The browser test uses i
 
 - Train GraphSAGE offline. Package a verified, versioned inference artifact and bounded synthetic snapshots. Compare hosted and local scores on identical inputs. Measure peak memory including cold load and concurrent requests against 512 MB. Limit inference concurrency and input size. If needed, export the trained layers to a smaller CPU runtime and retest parity.
 - Before enabling writes, implement Supabase migrations for scoped runs, alerts and append-only decisions. Test isolation, grants, RLS and server-side authorization. Keep SQLite local. Never rely on Render's temporary disk. Store only bounded synthetic evidence, never training populations.
-- Verify live inference, evidence, threshold metrics and durable case recovery across sleep and redeploy. Record timing, failed-run recovery, dataset and model versions and the URL in PROGRESS.md. A healthy shell alone does not pass release.
+- Verify live inference, evidence, threshold metrics and durable case recovery across sleep and redeploy. Record timing, failed-run recovery, dataset and model versions and the URL in the release record. A healthy shell alone does not pass release.
 
 ## Hosted demo workspace
 Apply all four reviewed migrations to an approved Supabase development project. Never apply the local seed online. Store a randomly generated high-entropy ASCII secret (at least 32 characters) as RING_STORAGE_PROOF on Render. As database owner, provision the matching SHA-256 digest in ring_private.backend.proof_hash using a bound parameter from a trusted tool. Never expose the secret to clients. The RLS policies check the FastAPI header and authenticated owner. Investigator access additionally requires a trusted membership assignment. Keep SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and RING_WEB_ORIGIN on Render. No service-role credentials. Missing proof disables the hosted workspace. Use one worker and the same signed-in identity for both tabs. WebSockets require the exact web origin and a Bearer token in the first frame. Reconnect and fetch current state after interruption. Hosted connectivity and CLI regeneration of database types remain unverified. The SDK uses per-tab session storage with password sign-in and session refresh. Use the configured Vercel origin only.

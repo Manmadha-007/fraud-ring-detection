@@ -29,7 +29,7 @@ models = {
     "weighted": "Weighted hybrid",
     "logistic": "Logistic hybrid",
     "device_free": "Device-free XGBoost",
-    "extended": "Phase 2 extended",
+    "extended": "Extended XGBoost",
     "direct_candidate": "Context tree",
     "direct_logistic": "Group logistic",
     "direct_rank": "Group rank fusion",

@@ -13,6 +13,8 @@ for (const bad of ["", "*", origin + ".evil.com", origin + "/path"]) {
   assert.equal(build(bad).status, 1);
 }
 assert.equal(build(origin).status, 0);
+// The status page must stay hidden even before the application bundle arrives.
+assert.match(read("test-results/web/index.html"), /<div id="home" hidden>/);
 for (const value of ["", origin]) {
   assert.equal(build(value, "preview").status, 0);
   const preview = read("test-results/preview/index.html");

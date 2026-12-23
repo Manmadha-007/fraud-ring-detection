@@ -60,3 +60,6 @@ ring_review/web/fraudshield.css
 
 *.npz
 *.zip
+
+# Rebuildable standalone report exports
+reports/**/index.html
