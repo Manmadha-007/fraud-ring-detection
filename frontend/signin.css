@@ -5,7 +5,8 @@
   min-height: 100dvh;
   padding: 0;
   position: relative;
-  background: #f7f6ef;
+  --access-paper: #f7f6ef;
+  background: var(--access-paper);
   color: #111713;
   font:
     500 16px/1.45 Fig,
@@ -76,28 +77,6 @@
   margin: -9px 0 12px;
   font-size: 17px;
 }
-.accessPanel label {
-  display: grid;
-  gap: 8px;
-  font-weight: 620;
-}
-.accessPanel input {
-  border: 1px solid #a9afa8;
-  background: transparent;
-  border-radius: 13px;
-  font:
-    500 17px Fig,
-    sans-serif;
-  color: #111713;
-  width: 100%;
-  min-width: 0;
-  padding: 16px;
-}
-.accessPanel input:focus {
-  border-color: #10703a;
-  outline: none;
-  box-shadow: 0 0 0 3px #28d87735;
-}
 .accessPanel button {
   font:
     650 16px Fig,
@@ -107,6 +86,145 @@
 .accessSubmit {
   width: 100%;
   margin-top: 6px;
+}
+.accessSlides {
+  display: grid;
+  gap: inherit;
+  overflow: clip;
+  overflow-clip-margin: 10px;
+  min-width: 0;
+}
+.accessSlides > div {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: inherit;
+  align-content: start;
+  min-width: 0;
+}
+.accessSlides .juryOptions {
+  translate: -110% 0;
+}
+.accessSlides[data-jury="true"] .credentialSlide {
+  translate: 110% 0;
+}
+.accessSlides[data-jury="true"] .juryOptions {
+  translate: 0 0;
+}
+.accessSlides [inert] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .accessSlides {
+    --slide-time: 560ms;
+  }
+  .accessSlides > div {
+    transition:
+      translate var(--slide-time) cubic-bezier(0.65, 0, 0.35, 1),
+      opacity var(--slide-time) cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .accessSlides .credentialSlide {
+    --item-offset: 18px;
+  }
+  .accessSlides
+    :is(.juryOptions button, .credentialSlide > .lbi, .credentialSlide > .accessSubmit) {
+    --enter: 200ms;
+    --reveal: 220ms;
+    opacity: 0;
+    translate: var(--item-offset, -18px) 0;
+    transition-property: opacity, translate, background-color, border-color;
+    transition-duration: var(--reveal), var(--reveal), 160ms, 160ms;
+    transition-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+    /* Mirror each button's interval within the panel slide. */
+    --exit: calc(var(--slide-time) - var(--enter) - var(--reveal));
+    transition-delay: var(--exit), var(--exit), 0ms, 0ms;
+  }
+  .accessSlides .juryOptions button:nth-child(2),
+  .accessSlides .credentialSlide > .lbi + .lbi {
+    --enter: 270ms;
+  }
+  .accessSlides .juryOptions button:nth-child(3),
+  .accessSlides .credentialSlide > .accessSubmit {
+    --enter: 340ms;
+  }
+  .accessSlides > [aria-hidden="false"] :is(.juryOptions button, .lbi, .accessSubmit) {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: var(--enter), var(--enter), 0ms, 0ms;
+  }
+}
+.accessDivider {
+  border-top: 1px solid #c7cec6;
+  padding-top: 10px;
+  text-align: center;
+}
+.juryOptions [role="group"] {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.accessPanel .juryOptions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-radius: 24px;
+  border: 1px solid #a9afa8;
+  background: transparent;
+  color: var(--button-ink);
+}
+.juryOptions button:is(:hover, :focus-visible) {
+  background: var(--button-green);
+  border-color: transparent;
+}
+#app .accessPanel .accessDivider button.juryShortcut {
+  cursor: pointer;
+  font-weight: 650;
+  display: inline-grid;
+  vertical-align: middle;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: #21583e;
+  font-size: 15px;
+  transform: none;
+  scale: none;
+}
+.juryShortcut > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 8px;
+  opacity: 1;
+  translate: 0 0;
+}
+.juryShortcut > [aria-hidden="true"] {
+  opacity: 0;
+  translate: 18px 0;
+  pointer-events: none;
+}
+.juryShortcut > [aria-hidden="true"]:last-child {
+  translate: -18px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .juryShortcut > span {
+    transition:
+      translate 640ms cubic-bezier(0.42, 0, 0.58, 1),
+      opacity 360ms ease-in-out 280ms;
+  }
+  .juryShortcut > [aria-hidden="true"] {
+    transition-delay: 0ms;
+  }
+}
+.juryOptions .icon,
+.juryShortcut .icon {
+  width: 16px;
+  height: 16px;
+}
+.juryShortcut:is(:hover, :focus-visible) > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .accessPanel button:disabled {
   opacity: 0.65;
@@ -139,12 +257,6 @@
   }
   .accessBrand:active svg {
     transform: scale(0.95);
-  }
-  .accessPanel input {
-    transition:
-      background-color 0.24s,
-      color 0.24s,
-      box-shadow 0.2s;
   }
 }
 @media (max-width: 1024px) {
@@ -190,43 +302,241 @@
     margin-bottom: 2px;
   }
 }
-.juryEntry {
+
+/*! Label input by Bencho (https://bencho.dev/licence), MIT. Adapted for Threadturn. */
+/* ══ Label input ═══════════════════════════════════════════
+   lab/LabelInput.tsx. Positioned at the root for the canvas
+   halo — see the note on .gen. */
+.lbi {
+  --fill-on: var(--button-ink);
+  --fill-slab: var(--access-paper);
+  --font-ui: Fig, sans-serif;
+  --ink: #10703a;
+  --ink-3: #37433d;
+  --ink-4: #48544c;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  font-family: var(--font-ui);
   display: grid;
-  text-align: center;
-  gap: 9px;
+  place-items: center;
+  /* room above the field for the lifted label */
+  padding-top: 12px;
+}
+
+/* no fill: the field is only its outline */
+.lbi-box {
+  position: relative;
+  background: transparent;
+  cursor: text;
+}
+
+/* ── the outline ────────────────────────────────────────────
+   Always whole. At rest a hairline of grey; focused, the ink
+   at a hair heavier; left filled, a grey a step darker than
+   rest. The gap across the top is the only part that moves. */
+.lbi-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lbi-ring path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fill-on, #17181a) 32%, var(--fill-slab, #ffffff));
+  stroke-width: 1;
+  stroke-linecap: butt;
+  transition:
+    stroke 220ms ease,
+    stroke-width 220ms ease;
+}
+
+.lbi[data-focus="true"] .lbi-ring path {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.lbi[data-filled="true"]:not([data-focus="true"]) .lbi-ring path {
+  stroke: color-mix(in srgb, var(--fill-on, #17181a) 32%, var(--fill-slab, #ffffff));
+}
+
+/* the gap: whole at rest, parting from its middle when the
+   label lifts. The dash is longer than the path so offset 0
+   is the whole line and -1 is none of it. */
+.lbi-ring .lbi-gap {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+  transition:
+    stroke 220ms ease,
+    stroke-width 220ms ease,
+    stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lbi:is([data-up="true"], :where(:has(input:autofill))) .lbi-gap {
+  stroke-dashoffset: -1;
+}
+
+/* ── the label ──────────────────────────────────────────────
+   Its placeholder self in the middle of the field, and its
+   lifted self centred on the top edge — the second is the
+   first moved up by half the field and scaled from its left. */
+.lbi-label {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: var(--lbi-x);
+  top: 50%;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: pre;
+  color: var(--ink-4);
+  transform-origin: left center;
+  transform: translateY(-50%);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms ease;
+  cursor: text;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lbi:is([data-up="true"], :where(:has(input:autofill))) .lbi-label {
+  transform: translateY(-50%) translateY(-26px) scale(0.78);
+  color: var(--ink-3);
+}
+
+.lbi[data-focus="true"] .lbi-label {
+  color: var(--fill-on, var(--ink));
+}
+
+.lbi-label span {
+  display: inline-block;
+}
+
+/* the hop: each letter lifts a hair and settles, one after the
+   next, so the word ripples as it rises */
+.lbi[data-focus="true"] .lbi-label span {
+  animation: lbi-hop 460ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 24ms);
+}
+
+.accessPage .lbi-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 0 var(--lbi-x);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--fill-on, var(--ink));
+  outline: none;
+}
+
+/* the reveal: the text passes through a soft blur rather than
+   snapping between dots and letters. Two names so a second
+   press restarts it. */
+.lbi-field[data-flip="1"] {
+  animation: lbi-flip-a 260ms ease-out;
+}
+
+.lbi-field[data-flip="0"] {
+  animation: lbi-flip-b 260ms ease-out;
+}
+
+.accessPanel button.lbi-eye {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: var(--ink-4);
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 180ms ease;
+}
+.lbi-eye:hover {
+  filter: drop-shadow(0 2px 2px rgb(18 23 19 / 22%));
+}
+.accessPanel button.lbi-eye:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lbi-ring path,
+  .lbi-ring .lbi-gap,
+  .lbi-label {
+    transition-duration: 160ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lbi[data-focus="true"] .lbi-label span,
+  .lbi-field[data-flip] {
+    animation: none;
+  }
+}
+
+@keyframes lbi-hop {
+  0% {
+    transform: translateY(0);
+  }
+  38% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes lbi-flip-a {
+  from {
+    filter: blur(3px);
+    opacity: 0.5;
+  }
+}
+
+@keyframes lbi-flip-b {
+  from {
+    filter: blur(3px);
+    opacity: 0.5;
+  }
+}
+
+.lbi-field:autofill {
+  box-shadow: inset 0 0 0 100px var(--fill-slab);
+}
+.lbi-field:focus {
+  caret-color: var(--ink);
+}
+.lbi:has([aria-invalid="true"]) .lbi-ring path {
+  stroke: var(--error);
+}
+.lbi-error {
+  justify-self: start;
+  margin: 6px 0 0 var(--s2);
   font-size: 14px;
+  color: var(--error);
 }
-.accessPage .accessPanel .juryEntry button.accessSubmit[type="button"] {
-  margin: 0;
-  background: var(--button-green);
-  color: var(--button-ink);
-}
-.accessPage .accessPanel .juryEntry button.accessSubmit[type="button"]:hover {
-  color: white;
-  background: #21583e;
-}
-.juryEntry span {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 8px;
-  color: #48544c;
-}
-.juryEntry span::before,
-.juryEntry span::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #c7cec6;
-}
-@media (min-width: 1025px) and (max-height: 900px) {
-  .accessPanel form {
-    gap: 12px;
+@media (forced-colors: active) {
+  .lbi-ring path {
+    stroke: CanvasText;
   }
-  .accessPanel .accessIntro {
-    margin: 0;
-  }
-  .accessPanel input {
-    padding-block: 12px;
+  .accessPage .lbi-field:focus-visible {
+    outline: 2px solid Highlight;
   }
 }

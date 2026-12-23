@@ -290,7 +290,7 @@ function Trace({ c }: { c: Evidence }) {
 function Bench({ d, cat }: { d: Summary; cat: Catalog }) {
   return (
     <div className="sheet">
-      <h2>Development evaluation</h2>
+      <h2>Detection results</h2>
       <p>
         {d.hits} of {d.truth} episodes matched · {d.alerts} reviews · Precision {pct(d.precision)} ·
         Recall {pct(d.recall)} · F1 {pct(d.f1)}
@@ -307,10 +307,7 @@ function Bench({ d, cat }: { d: Summary; cat: Catalog }) {
           .join(" · ")}
       </p>
       <h3>Fixed group comparison · up to 25 reviews each</h3>
-      <p>
-        One-to-one matches. The relay formula and distribution leads have separate scopes. Never add
-        queues.
-      </p>
+      <p>Each review can match one episode. Compare relay and distribution results separately.</p>
       {Object.entries(d.comparison).map(([k, v]) => (
         <p key={k}>
           {cat.models[k]} · {v.hits} hits / {v.alerts} reviews · {v.benign} benign
@@ -369,9 +366,16 @@ export function Cases({ compare }: { compare: boolean }) {
   async function init() {
     try {
       const v = await api<Catalog>("review/catalog");
-      setCat(v);
       if (!v.worlds.includes(38)) pick(v.worlds[0] ?? 38);
-      if (!origin) recent(await api("review/runs"));
+      if (!origin) {
+        const saved = await api<Run[]>("review/runs");
+        recent(saved);
+        const initial = v.worlds.includes(38) ? 38 : v.worlds[0];
+        setRun(
+          saved.find((r) => r.world === initial && r.mode === "replay" && r.state === "complete"),
+        );
+      }
+      setCat(v);
     } catch (e) {
       fail(String(e));
     }
@@ -470,17 +474,25 @@ export function Cases({ compare }: { compare: boolean }) {
   return (
     <main className="shell cases">
       <section>
-        <small>Refined Relay-v3 · Synthetic data only</small>
+        <small>Refined Relay-v3 · Synthetic data</small>
         <h1>{compare ? "Model comparison" : "Ring queue"}</h1>
         <p>
-          These scenarios are separate from the payment simulation. Scores help prioritize reviews
-          and do not establish fraud.
+          {compare
+            ? "Compare how each model ranks groups in the same synthetic scenario."
+            : "Review linked accounts and trace their payments. A high score alone doesn’t establish fraud."}
         </p>
         {cat && (
           <div className="sheet actions">
             <label>
               Scenario
-              <select value={world} onChange={(e) => pick(+e.target.value)}>
+              <select
+                value={world}
+                disabled={busy}
+                onChange={(e) => {
+                  pick(+e.target.value);
+                  setRun(undefined);
+                }}
+              >
                 {cat.worlds.map((i) => (
                   <option value={i} key={i}>
                     World 0{i}
@@ -490,7 +502,14 @@ export function Cases({ compare }: { compare: boolean }) {
             </label>
             <label>
               Execution
-              <select value={mode} onChange={(e) => choose(e.target.value)}>
+              <select
+                value={mode}
+                disabled={busy}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  setRun(undefined);
+                }}
+              >
                 <option value="replay">Verified replay</option>
                 {cat.worker && <option value="live">Local inference</option>}
               </select>
@@ -503,9 +522,17 @@ export function Cases({ compare }: { compare: boolean }) {
                 Recent runs
                 <select
                   value={run?.id || ""}
-                  onChange={(e) => setRun(runs.find((v) => v.id === e.target.value))}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const saved = runs.find((v) => v.id === e.target.value);
+                    setRun(saved);
+                    if (saved) {
+                      pick(saved.world);
+                      choose(saved.mode);
+                    }
+                  }}
                 >
-                  <option value="">Select</option>
+                  <option value="">Choose a run</option>
                   {runs
                     .filter((v) => v.state === "complete")
                     .map((r) => (
@@ -518,6 +545,15 @@ export function Cases({ compare }: { compare: boolean }) {
             )}
             {!cat.worlds.length && <p>Verified packages unavailable. Check the approved export.</p>}
           </div>
+        )}
+        {!error && (!cat || busy || (run && !batch)) && (
+          <p role="status">
+            {busy
+              ? "Checking transactions for linked groups…"
+              : !cat
+                ? "Loading scenarios…"
+                : "Loading saved results…"}
+          </p>
         )}
         {error && (
           <p role="alert">
@@ -592,12 +628,25 @@ export function Cases({ compare }: { compare: boolean }) {
             </div>
             {batch && (
               <>
-                <p className="run">
-                  World 0{run.world} · {run.mode} · {batch.coverage.cutoff} ·{" "}
-                  {batch.coverage.active} active · {batch.coverage.payments} payments ·{" "}
-                  {batch.strict} groups · {batch.leads} leads · freeze{" "}
-                  {batch.coverage.version.slice(0, 12)}
-                </p>
+                <div className="run">
+                  <span>
+                    {batch.coverage.active.toLocaleString("en-IN")} active accounts ·{" "}
+                    {batch.coverage.payments.toLocaleString("en-IN")} payments · {batch.strict}{" "}
+                    groups · {batch.leads} leads
+                  </span>
+                  <span>
+                    World 0{run.world} · {run.mode} ·{" "}
+                    <time dateTime={batch.coverage.cutoff}>
+                      {new Date(batch.coverage.cutoff).toLocaleString("en-GB", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                        timeZone: "UTC",
+                      })}{" "}
+                      UTC
+                    </time>{" "}
+                    · Snapshot {batch.coverage.version.slice(0, 12)}
+                  </span>
+                </div>
                 {compare ? (
                   metrics && <Bench d={metrics} cat={cat} />
                 ) : file && row ? (

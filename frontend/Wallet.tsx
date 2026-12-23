@@ -236,9 +236,15 @@ export function Wallet({ client: c }: { client: Client }) {
     setTo(i.payment.receiver);
     launch({ id: i.payment.request_id, amount: i.payment.amount_paise });
     land(false);
-    void c.run("payments/" + i.id + "/verify", { approve }).finally(() => {
-      lock.current = false;
-    });
+    const confirmed = approve && c.state.device_check;
+    void c
+      .run(
+        "payments/" + i.id + "/verify",
+        confirmed ? { approve, photo_confirmed: true, location_confirmed: true } : { approve },
+      )
+      .finally(() => {
+        lock.current = false;
+      });
   }
   function history(account: string, sender: boolean) {
     const list = payments.filter(
@@ -356,7 +362,16 @@ export function Wallet({ client: c }: { client: Client }) {
           </select>
         }
       >
-        {verify && item ? (
+        {verify && item && c.state.device_check ? (
+          <PaymentCheck
+            key={item.id}
+            flagged={item.assessment?.decision === "verify"}
+            amount={money(amount)}
+            recipient={name(to)}
+            locked={locked}
+            respond={(approve) => act(item, approve)}
+          />
+        ) : verify && item ? (
           <div className="review" data-phase="verification_required">
             <b>Verify {money(amount)}</b>
             <p>Send to {name(to)}? Confirm only if you recognize this simulated payment.</p>
@@ -474,6 +489,185 @@ export function Wallet({ client: c }: { client: Client }) {
         </div>
         {history(to, false)}
       </Phone>
+    </div>
+  );
+}
+
+function PaymentCheck({
+  flagged,
+  amount,
+  recipient,
+  locked,
+  respond,
+}: {
+  flagged: boolean;
+  amount: string;
+  recipient: string;
+  locked: boolean;
+  respond: (approve: boolean) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const photo = useRef<HTMLCanvasElement>(null);
+  const [camera, setCamera] = useState(false);
+  const [captured, setCaptured] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [place, setPlace] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState("");
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    card.current?.scrollIntoView({
+      block: "nearest",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }, [captured, camera, error, place]);
+
+  useEffect(() => {
+    if (!camera) return;
+    const preview = video.current!;
+    let closed = false;
+    let stream: MediaStream | undefined;
+    const stop = () => stream?.getTracks().forEach((track) => track.stop());
+    async function start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false,
+        });
+        if (closed) return stop();
+        preview.srcObject = stream;
+        await preview.play();
+        if (!closed) setReady(true);
+      } catch {
+        if (closed) return;
+        setCamera(false);
+        setError("Camera unavailable. Allow camera access and try again, or decline.");
+      }
+    }
+    void start();
+    function pause() {
+      if (document.hidden) setCamera(false);
+    }
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      closed = true;
+      stop();
+      preview.srcObject = null;
+      document.removeEventListener("visibilitychange", pause);
+    };
+  }, [camera]);
+
+  function capture() {
+    const source = video.current!;
+    const canvas = photo.current!;
+    if (!source.videoWidth || source.readyState < 2) return;
+    canvas.width = 320;
+    canvas.height = Math.round((320 * source.videoHeight) / source.videoWidth);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    setCaptured(true);
+    setCamera(false);
+  }
+  function locate() {
+    setError("");
+    setPlace("");
+    if (!navigator.geolocation) return setError("Location is unavailable in this browser.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPlace(coords.latitude.toFixed(2) + ", " + coords.longitude.toFixed(2));
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setError("Location unavailable. Check location permissions and try again, or decline.");
+      },
+      { timeout: 12000, maximumAge: 0 },
+    );
+  }
+  return (
+    <div ref={card} className="review paymentCheck" data-phase="verification_required">
+      <b>
+        Send {amount} to {recipient}?
+      </b>
+      {flagged && (
+        <p className="riskNote">Flagged for review. Decline if you don’t recognize this payment.</p>
+      )}
+      <div className="checkSteps">
+        <div inert={captured} aria-hidden={captured}>
+          <strong>1 of 2 · Take a selfie</strong>
+          <p>Your photo stays on this device. This demo doesn’t match faces.</p>
+          <div className="selfieFrame">
+            {!camera && (
+              <svg
+                viewBox="0 0 64 64"
+                width="72"
+                height="72"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M5 18V9Q5 5 9 5H18M46 5H55Q59 5 59 9V18M59 46V55Q59 59 55 59H46M18 59H9Q5 59 5 55V46" />
+                <circle cx="32" cy="25" r="10" />
+                <path d="M14 50C16 33 48 33 50 50" />
+              </svg>
+            )}
+            <video ref={video} muted playsInline hidden={!camera} aria-label="Camera preview" />
+          </div>
+          {camera ? (
+            <button className="primary" disabled={!ready || locked} onClick={capture}>
+              Take photo
+            </button>
+          ) : (
+            <button
+              className="primary"
+              disabled={locked}
+              onClick={() => {
+                setError("");
+                setReady(false);
+                setCaptured(false);
+                setCamera(true);
+              }}
+            >
+              Open camera
+            </button>
+          )}
+        </div>
+        <div inert={!captured} aria-hidden={!captured}>
+          <strong>2 of 2 · Check your location</strong>
+          <canvas ref={photo} aria-label="Your photo" />
+          <p>Check your photo and location before sending. Both stay on this device.</p>
+          <button disabled={!captured || locked || locating} onClick={locate}>
+            {locating ? "Finding location…" : place ? "Update location" : "Use my location"}
+          </button>
+          {place && <p role="status">Approximate location · {place}</p>}
+          <button
+            className="primary"
+            disabled={locked || !captured || !place}
+            onClick={() => respond(true)}
+          >
+            Confirm and send
+          </button>
+          <button
+            disabled={locked || locating}
+            onClick={() => {
+              setPlace("");
+              setError("");
+              setCaptured(false);
+              if (photo.current) photo.current.width = 0;
+            }}
+          >
+            Back to photo
+          </button>
+        </div>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <button disabled={locked} onClick={() => respond(false)}>
+        Decline
+      </button>
     </div>
   );
 }

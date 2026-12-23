@@ -244,7 +244,7 @@ class Ledger:
         self.requests[p.request_id] = item.id
         return item
 
-    def complete(self, item: Attempt) -> Attempt:
+    def complete(self, item: Attempt, *, confirm_routine: bool = False) -> Attempt:
         item = self.attempts[item.id]
         if item.status != "pending":
             return item
@@ -259,7 +259,7 @@ class Ledger:
             return self.attempts[item.id]
         self.prediction = "complete"
         item = item.model_copy(update={"assessment": result})
-        if result.decision == "allow":
+        if result.decision == "allow" and not confirm_routine:
             item = self.settle(item)
         else:
             item = item.model_copy(

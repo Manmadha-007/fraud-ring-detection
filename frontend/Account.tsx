@@ -1,3 +1,4 @@
+import { LabelInput } from "./LabelInput";
 import { Arrow } from "./Arrow";
 import { createPortal } from "react-dom";
 import { Landing } from "./Threadturn";
@@ -43,6 +44,15 @@ const juryKey = "threadturn.jury";
 const juryName = "guest · Jury demo";
 const demoState = "threadturn.local-demo";
 export function Account({ children, route }: { children: ReactNode; route: string }) {
+  const localSignIn = !origin && route === "signin";
+  const [juryOpen, setJuryOpen] = useState(false);
+  function openDemo(target: string) {
+    setJuryOpen(false);
+    localStorage.setItem(demoState, "active");
+    setDemo("active");
+    show("");
+    if (target !== route) location.replace("#/" + target);
+  }
   const [demo, setDemo] = useState(() => (origin ? null : localStorage.getItem(demoState)));
   useEffect(() => {
     if (origin) return;
@@ -113,16 +123,18 @@ export function Account({ children, route }: { children: ReactNode; route: strin
   }, []);
   const signedIn = origin ? !!user && !reset : demo !== "out";
   useEffect(() => {
-    if (!children) return;
-    const title = signedIn
-      ? destinations.find(([path]) => path === route)?.[1]
-      : user && reset
-        ? "Update password"
-        : "Sign in";
+    if (!children && !localSignIn) return;
+    const title =
+      signedIn && !localSignIn
+        ? destinations.find(([path]) => path === route)?.[1]
+        : user && reset
+          ? "Update password"
+          : "Sign in";
     document.title = (title || "Workspace") + " · Threadturn";
   }, [route, signedIn, user, reset, children]);
 
-  async function enterJury() {
+  async function enterJury(target: string) {
+    if (!origin) return openDemo(target);
     wait(true);
     show("Opening your jury workspace…");
     try {
@@ -130,6 +142,8 @@ export function Account({ children, route }: { children: ReactNode; route: strin
       if (!token?.startsWith("jury_")) throw new Error();
       sessionStorage.setItem(juryKey, token);
       signIn(token);
+      setJuryOpen(false);
+      location.hash = "/" + target;
       set(juryName);
       show("");
     } catch {
@@ -193,9 +207,9 @@ export function Account({ children, route }: { children: ReactNode; route: strin
       ? createPortal(<SignOut logout={logout} />, document.getElementById("statusSession")!)
       : null;
   }
-  if (!children) return <Landing logout={active ? logout : undefined} />;
+  if (!children && !localSignIn) return <Landing logout={active ? logout : undefined} />;
 
-  if (!origin && signedIn)
+  if (!origin && signedIn && !localSignIn)
     return (
       <div className="workArea">
         <WorkspaceHeader route={route} logout={logout} />
@@ -216,6 +230,48 @@ export function Account({ children, route }: { children: ReactNode; route: strin
         {children}
       </div>
     );
+  const slides = (credentials: ReactNode) => (
+    <>
+      {" "}
+      <div className="accessSlides" data-jury={juryOpen}>
+        <div className="credentialSlide" inert={juryOpen} aria-hidden={juryOpen}>
+          {credentials}{" "}
+        </div>
+        <div className="juryOptions" id="jury-options" inert={!juryOpen} aria-hidden={!juryOpen}>
+          <h1>Jury demo</h1>
+          <p className="accessIntro">
+            {origin ? "Choose a private workspace for one hour." : "Choose a workspace to explore."}
+          </p>
+          <div role="group" aria-label="Choose a jury workspace">
+            {destinations
+              .filter(([path]) => ["pay", "investigate", "evaluation"].includes(path))
+              .map(([path, label]) => (
+                <button key={path} type="button" disabled={busy} onClick={() => enterJury(path)}>
+                  {label} <Arrow direction="out" />
+                </button>
+              ))}
+          </div>
+        </div>
+      </div>
+      <div className="accessDivider">
+        <button
+          type="button"
+          className="juryShortcut"
+          disabled={busy}
+          aria-expanded={juryOpen}
+          aria-controls="jury-options"
+          onClick={() => setJuryOpen(!juryOpen)}
+        >
+          <span aria-hidden={juryOpen}>
+            Continue as jury <Arrow direction="right" />
+          </span>
+          <span aria-hidden={!juryOpen}>
+            <Arrow direction="back" /> Back to sign in
+          </span>
+        </button>
+      </div>
+    </>
+  );
   const brand = (
     <a className="accessBrand" href="/#top" aria-label="Threadturn home">
       <Mark />
@@ -231,19 +287,36 @@ export function Account({ children, route }: { children: ReactNode; route: strin
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              localStorage.setItem(demoState, "active");
-              setDemo("active");
-              show("");
+              openDemo(localSignIn ? "investigate" : route);
             }}
           >
             {brand}
-            <h1>Signed out</h1>
-            <p className="accessIntro">
-              This local demo uses simulated accounts. No password is required.
-            </p>
-            <button className="accessSubmit" disabled={busy}>
-              Continue local demo <Arrow direction="out" />
-            </button>
+            {localSignIn ? (
+              slides(
+                <>
+                  <h1>Sign in</h1>
+                  <p className="accessIntro">
+                    Use a sample email and password, or continue as jury without signing in.
+                  </p>
+                  <LabelInput field="Email" demo />
+                  <LabelInput field="Password" demo />
+                  <button className="accessSubmit" disabled={busy}>
+                    Sign in
+                  </button>
+                </>,
+              )
+            ) : (
+              <>
+                {" "}
+                <h1>Signed out</h1>
+                <p className="accessIntro">
+                  This local demo uses simulated accounts. No password is required.
+                </p>
+                <button className="accessSubmit" disabled={busy}>
+                  Continue local demo <Arrow direction="out" />
+                </button>
+              </>
+            )}{" "}
             <p role="status">{message}</p>
           </form>
         ) : (
@@ -281,52 +354,53 @@ export function Account({ children, route }: { children: ReactNode; route: strin
               }}
             >
               {brand}
-              <h1>{user && reset ? "Update password" : "Sign in"}</h1>
-              <p className="accessIntro">
-                {user && reset
-                  ? "Choose a new password for your account."
-                  : "Explore synthetic payments without a password."}
-              </p>
-              {!reset && (
-                <div className="juryEntry">
-                  <button
-                    type="button"
-                    className="accessSubmit"
-                    disabled={busy}
-                    onClick={enterJury}
-                  >
-                    Continue as jury <Arrow direction="out" />
+              {!reset ? (
+                slides(
+                  <>
+                    <h1>Sign in</h1>
+                    <p className="accessIntro">Use your account or continue as jury.</p>
+                    <LabelInput field="Email" />
+                    <LabelInput field="Password" />
+                    <button className="accessSubmit" disabled={busy}>
+                      {busy ? "Please wait…" : "Sign in"}
+                    </button>
+                    <button id="recover" formNoValidate disabled={busy}>
+                      Send recovery link <Arrow direction="right" />
+                    </button>
+                  </>,
+                )
+              ) : (
+                <>
+                  {" "}
+                  <h1>{user && reset ? "Update password" : "Sign in"}</h1>
+                  <p className="accessIntro">
+                    {user && reset
+                      ? "Choose a new password for your account."
+                      : "Explore synthetic payments without a password."}
+                  </p>
+                  {!(user && reset) && (
+                    <label>
+                      Email
+                      <input required name="email" type="email" autoComplete="username" />
+                    </label>
+                  )}
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      name="password"
+                      required
+                      autoComplete={reset ? "new-password" : "current-password"}
+                    />
+                  </label>
+                  <button className="accessSubmit" disabled={busy}>
+                    {busy ? "Please wait…" : user && reset ? "Save password" : "Sign in"}
+                    <Arrow direction="out" />
                   </button>
-                  <p>Private demo workspace · Expires in 1 hour</p>
-                  <span>or sign in with email</span>
-                </div>
-              )}
-              <p role="status">{message}</p>
-              {!(user && reset) && (
-                <label>
-                  Email
-                  <input required name="email" type="email" autoComplete="username" />
-                </label>
-              )}
-              <label>
-                Password
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  autoComplete={reset ? "new-password" : "current-password"}
-                />
-              </label>
-              <button className="accessSubmit" disabled={busy}>
-                {busy ? "Please wait…" : user && reset ? "Save password" : "Sign in"}
-                <Arrow direction="out" />
-              </button>
-              {!reset && (
-                <button id="recover" formNoValidate disabled={busy}>
-                  Send recovery link <Arrow direction="right" />
-                </button>
-              )}
-              {!reset && (
+                </>
+              )}{" "}
+              <p role="status">{message}</p>{" "}
+              {!reset && !juryOpen && (
                 <details className="accessHelp">
                   <summary>Need an account?</summary>
                   <p>
