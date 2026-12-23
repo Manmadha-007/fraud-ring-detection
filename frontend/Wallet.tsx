@@ -630,11 +630,12 @@ function PaymentCheck({
             <video ref={video} muted playsInline hidden={!camera} aria-label="Camera preview" />
           </div>
           {camera ? (
-            <button className="primary" disabled={!ready || locked} onClick={capture}>
+            <button key="shutter" className="primary" disabled={!ready || locked} onClick={capture}>
               Take photo
             </button>
           ) : (
             <button
+              key="open-camera"
               className="primary"
               disabled={locked}
               onClick={() => {

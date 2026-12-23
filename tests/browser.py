@@ -387,12 +387,31 @@ class BrowserCheck(unittest.TestCase):
             finally:
                 browser.close()
 
+    def take_payment_photo(self, page: Page) -> None:
+        page.get_by_role("button", name="Open camera", exact=True).click()
+        video = page.locator(".selfieFrame video")
+        expect(video).to_be_visible()
+        shutter = page.get_by_role("button", name="Take photo", exact=True)
+        expect(shutter).to_be_enabled()
+        page.locator(".checkSteps").evaluate(
+            "(panel) => Promise.all(panel.getAnimations({subtree:true})"
+            ".map(a=>a.finished.catch(()=>{})))"
+        )
+        shutter.click()
+        canvas = page.locator(".paymentCheck canvas")
+        expect(canvas).to_have_attribute("width", "320")
+        self.assertTrue(
+            canvas.evaluate(
+                """c => {const [r,g,b,a]=c.getContext('2d').getImageData(100,100,1,1).data;
+            return g > r && g > b && a === 255}"""
+            )
+        )
+        self.assertEqual(page.evaluate("window.deviceTrack.readyState"), "ended")
+
     def confirm_payment(self, page: Page) -> None:
         submit = page.get_by_role("button", name="Confirm and send")
         expect(page.get_by_role("button", name="Use my location")).to_have_count(0)
-        page.get_by_role("button", name="Open camera").click()
-        expect(page.locator(".selfieFrame video")).to_be_visible()
-        page.get_by_role("button", name="Take photo").click()
+        self.take_payment_photo(page)
         expect(submit).to_be_disabled()
         page.get_by_role("button", name="Use my location").click()
         expect(page.locator(".paymentCheck")).to_contain_text("12.34, 56.78")
@@ -423,6 +442,23 @@ class BrowserCheck(unittest.TestCase):
                     permissions=["camera", "geolocation"],
                     geolocation={"latitude": 12.34, "longitude": 56.78},
                 )
+                # Exercise the real video and canvas path with a known synthetic frame.
+                page.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>{
+                    const c=document.createElement('canvas');
+                    c.width=320; c.height=240;
+                    const ctx=c.getContext('2d');
+                    const stream=c.captureStream(24);
+                    window.deviceTrack=stream.getVideoTracks()[0];
+                    const paint=()=>{
+                        if(stream.active){
+                            ctx.fillStyle='#087f42';
+                            ctx.fillRect(0,0,320,240);
+                            requestAnimationFrame(paint);
+                        }
+                    };
+                    paint();
+                    return stream;
+                }""")
 
                 errors: list[str] = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
@@ -444,9 +480,7 @@ class BrowserCheck(unittest.TestCase):
                 send.evaluate("button => { button.click(); button.click() }")
                 expect(page.locator(".corridor")).to_have_attribute("data-phase", "pending")
                 expect(receiver).to_have_text("₹10,000.00")
-                page.get_by_role("button", name="Open camera").click()
-                page.get_by_role("button", name="Take photo").click()
-                expect(page.locator(".paymentCheck canvas")).to_have_attribute("width", "320")
+                self.take_payment_photo(page)
                 page.get_by_role("button", name="Back to photo").click()
                 expect(receiver).to_have_text("₹10,000.00")
                 self.confirm_payment(page)
