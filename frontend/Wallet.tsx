@@ -518,7 +518,7 @@ function PaymentCheck({
   useEffect(() => {
     card.current?.scrollIntoView({
       block: "nearest",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      behavior: "instant",
     });
   }, [captured, camera, error, place]);
 
@@ -537,7 +537,15 @@ function PaymentCheck({
         if (closed) return stop();
         preview.srcObject = stream;
         await preview.play();
-        if (!closed) setReady(true);
+        if (closed) return;
+        // play() can resolve before the first camera frame has been presented.
+        if (typeof preview.requestVideoFrameCallback === "function") {
+          preview.requestVideoFrameCallback(() => {
+            if (!closed) setReady(true);
+          });
+        } else {
+          setReady(true);
+        }
       } catch {
         if (closed) return;
         setCamera(false);
@@ -560,7 +568,11 @@ function PaymentCheck({
   function capture() {
     const source = video.current!;
     const canvas = photo.current!;
-    if (!source.videoWidth || source.readyState < 2) return;
+    if (!source.videoWidth || !source.videoHeight || source.readyState < 2) {
+      setCamera(false);
+      setError("The camera lost its preview. Reopen it to take your photo.");
+      return;
+    }
     canvas.width = 320;
     canvas.height = Math.round((320 * source.videoHeight) / source.videoWidth);
     const ctx = canvas.getContext("2d");
