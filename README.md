@@ -6,6 +6,12 @@ Threadturn follows synthetic payments through a directed graph. An investigator 
 
 For passwordless access, choose **Sign in** and then **Continue as jury**. Duplicate the signed-in tab to share one temporary workspace between Payments and Investigation.
 
+## Local jury preview with payment history
+
+Run `npm run bundle` and `npm run prepare:replay` with the project environment active. For the optional camera step, configure `RING_CAPTURE_CONFIG` using the local capture instructions below. Start `python -m scripts.jury_preview` and open [Payments](http://127.0.0.1:8013/#/pay). Choose **Continue as jury**, duplicate the tab and switch the duplicate to Investigation. Each sign-in starts its own synthetic World 04 replay. A new replay keeps the previous scenario in the same session. Use synthetic frames or consenting adult testers only. The camera is optional. Submitting a photo still requires separate payment confirmation.
+
+The preview binds to loopback and excludes production credentials. Email sign-in requires the real hosted configuration. Without private artifacts the preview labels mock scoring and the research queue may be unavailable. Hosted jury replay is opt-in with `RING_JURY_REPLAY=1` and a verified extract prepared at build time. Leave this unset for the original hosted behavior. Hosted photo capture remains disabled.
+
 ## Jury walkthrough
 
 1. Open the landing page and trace the five transfers. This fixed example illustrates how a payment path closes.
