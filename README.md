@@ -4,12 +4,20 @@ Threadturn follows synthetic payments through a directed graph. An investigator 
 
 [Hosted demo](https://fraud-ring-detection-umber.vercel.app/) · [Final evaluation](reports/phase5/README.md) · [Model cards](reports/phase5/model-cards.md) · [Architecture](ARCHITECTURE.md)
 
+For passwordless access, choose **Sign in** and then **Continue as jury**. Duplicate the signed-in tab to share one temporary workspace between Payments and Investigation.
+
+## Local jury preview with payment history
+
+Run `npm run bundle` and `npm run prepare:replay` with the project environment active. For the optional camera step, configure `RING_CAPTURE_CONFIG` using the local capture instructions below. Start `python -m scripts.jury_preview` and open [Payments](http://127.0.0.1:8013/#/pay). Choose **Continue as jury**, duplicate the tab and switch the duplicate to Investigation. Each sign-in starts its own synthetic World 04 replay. A new replay keeps the previous scenario in the same session. Use synthetic frames or consenting adult testers only. The camera is optional. Submitting a photo still requires separate payment confirmation.
+
+The preview binds to loopback and excludes production credentials. Email sign-in requires the real hosted configuration. Without private artifacts the preview labels mock scoring and the research queue may be unavailable. Hosted jury replay is opt-in with `RING_JURY_REPLAY=1` and a verified extract prepared at build time. Leave this unset for the original hosted behavior. Hosted photo capture remains disabled.
+
 ## Jury walkthrough
 
 1. Open the landing page and trace the five transfers. This fixed example illustrates how a payment path closes.
 2. Open **Payments** and **Investigation** in separate tabs with the same demo identity. Send a synthetic payment and inspect its assessment and ledger entries. Confirm a verification request if prompted.
 3. Open **Ring queue**, select world 037 and inspect the evidence for a candidate. Compare the pattern with a legitimate settlement. The queue uses frozen research scenarios separate from the wallet ledger.
-4. Use **Model comparison** to compare rankings. Hosted access requires a provisioned demo account. Check the provider at [/v1/model](http://127.0.0.1:8000/v1/model) when running locally.
+4. Use **Model comparison** to compare rankings. Jury sessions end on sign-out, after one hour, or when the API restarts. Use a provisioned account for saved work. Check the provider at [/v1/model](http://127.0.0.1:8000/v1/model) when running locally.
 
 ## Account evaluation
 

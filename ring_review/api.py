@@ -18,6 +18,7 @@ from ring_review.captures import TTL, Captures, Upload, Viewer
 from ring_review.demo import scenario
 from ring_review.exposure import ExposurePolicy
 from ring_review.inspection import network
+from ring_review.jury import JURY_SITE, JurySessions
 from ring_review.metrics import metrics
 from ring_review.model import GraphSAGEProvider, Loader, MockModelProvider, ModelProvider
 from ring_review.payments import (
@@ -68,6 +69,9 @@ class Context:
     revision: int
     state: Workspace
     ledger: Ledger
+    photos: Captures
+    sender: str | None
+    jury_replay: bool
 
     def require_admin(self) -> None:
         if not self.admin:
@@ -75,10 +79,20 @@ class Context:
 
 
 def attach(
-    app: FastAPI, hosted: bool, loader: Loader | None, path: Path | None, origin: str | None
+    app: FastAPI,
+    hosted: bool,
+    loader: Loader | None,
+    path: Path | None,
+    origin: str | None,
+    *,
+    local_jury: bool = False,
 ) -> None:
+    if local_jury and (not hosted or origin != JURY_SITE):
+        raise ValueError("The jury preview requires its loopback origin")
+    jury_capture = Captures(os.getenv("RING_CAPTURE_CONFIG") if local_jury else None)
+    jury_replay = local_jury or os.getenv("RING_JURY_REPLAY") == "1"
     photos = Captures(None if hosted else os.getenv("RING_CAPTURE_CONFIG"))
-    app.state.photos = photos.config is not None
+    app.state.photos = photos.config is not None or jury_capture.config is not None
     model = configured_model(loader)
     exposure_policy = ExposurePolicy.model_validate_json(
         os.getenv("RING_EXPOSURE_POLICY", "{}")
@@ -92,13 +106,15 @@ def attach(
     if hosted and not os.getenv("RING_STORAGE_PROOF"):
         return
     store = Store(path, hosted)
+    jury = JurySessions()
+    app.state.jury = jury
     cookie = secrets.token_urlsafe()
     csrf = secrets.token_urlsafe()
     listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
     phases: set[asyncio.Queue[dict[str, str]]] = set()
     snapshots: set[asyncio.Queue[dict[str, str]]] = set()
     results: set[asyncio.Queue[dict[str, str]]] = set()
-    in_flight: set[str] = set()
+    in_flight: set[tuple[str, str]] = set()
     local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
     def publish(
@@ -175,11 +191,61 @@ def attach(
                 )
             return {"signed_out": True}
 
+    if hosted:
+
+        @app.post("/v1/jury")
+        async def start_jury(request: Request, response: Response) -> dict[str, str]:
+            if (
+                not valid_origin(request)
+                or request.headers.get("content-type") != "application/json"
+            ):
+                raise HTTPException(403, "Invalid jury request")
+            token = jury.start()
+            auth = "Bearer " + token
+            profile = jury.sessions[auth]
+            try:
+                if jury_replay:
+                    revision, state = await profile.store.load(auth, model)
+                    state.active = add_replay(state)
+                    await profile.store.save(auth, revision, state, True)
+                if jury_capture.config:
+                    profile.photos.config = jury_capture.config
+                    if not request.cookies.get("jury_sender"):
+                        response.set_cookie(
+                            "jury_sender",
+                            secrets.token_urlsafe(),
+                            httponly=True,
+                            samesite="strict",
+                            path="/v1",
+                        )
+            except Exception:
+                jury.close(auth)
+                raise
+            return {"token": token}
+
+        @app.post("/v1/jury/logout")
+        async def end_jury(request: Request) -> bool:
+            auth = request.headers.get("authorization", "")
+            if not valid_origin(request) or not jury.lookup(auth):
+                raise HTTPException(403, "Invalid jury request")
+            jury.close(auth)
+            return True
+
+    async def authenticate(auth: str) -> tuple[str, bool]:
+        profile = jury.lookup(auth)
+        if profile:
+            return profile.uid, True
+        uid, actor = await identity(auth)
+        return uid, actor.role == "investigator"
+
+    def storage(auth: str) -> Store:
+        profile = jury.lookup(auth) if hosted else None
+        return profile.store if profile else store
+
     async def principal(request: Request) -> tuple[str, bool]:
         auth = request.headers.get("authorization", "")
         if hosted:
-            uid, actor = await identity(auth)
-            admin = actor.role == "investigator"
+            return await authenticate(auth)
         else:
             if request.cookies.get("ring_demo") != cookie:
                 raise HTTPException(401, "Start a local demo session")
@@ -196,7 +262,7 @@ def attach(
                 raise HTTPException(403, "Invalid origin or session")
             if request.headers.get("content-type", "").split(";")[0] != "application/json":
                 raise HTTPException(415, "JSON required")
-        revision, state = await store.load(auth, model)
+        revision, state = await storage(auth).load(auth, model)
         if (
             request.method == "POST"
             and request.headers.get("x-view", state.active) != state.active
@@ -208,12 +274,23 @@ def attach(
             and any(a.status == "pending" for a in state.books[state.active].attempts)
         ):
             raise Conflict
-        return Context(uid, auth, admin, revision, state, state.open(model, exposure_policy))
+        profile = jury.lookup(auth) if hosted else None
+        return Context(
+            uid,
+            auth,
+            admin,
+            revision,
+            state,
+            state.open(model, exposure_policy),
+            profile.photos if profile else photos,
+            request.cookies.get("jury_sender" if profile else "ring_sender"),
+            profile is not None and jury_replay,
+        )
 
     async def save(ctx: Context, admin: bool = False) -> None:
         if admin:
             ctx.require_admin()
-        await store.save(ctx.auth, ctx.revision, ctx.state, admin)
+        await storage(ctx.auth).save(ctx.auth, ctx.revision, ctx.state, admin)
         ctx.revision += 1
 
     @app.exception_handler(RequestValidationError)
@@ -233,9 +310,7 @@ def attach(
         return ctx.ledger.view
 
     @router.get("/workspace")
-    async def workspace(
-        request: Request, ctx: Annotated[Context, Depends(access)]
-    ) -> dict[str, Any]:
+    async def workspace(ctx: Annotated[Context, Depends(access)]) -> dict[str, Any]:
         s = ctx.state
         choices = list(dict.fromkeys([*s.books, "empty", "relay"]))
         if not hosted:
@@ -249,15 +324,13 @@ def attach(
             "admin": ctx.admin,
             "active": s.active,
             "replay": s.books[s.active].replay,
-            "can_replay": not hosted and REPLAY_PATH.is_file(),
+            "can_replay": (not hosted or ctx.jury_replay) and REPLAY_PATH.is_file(),
             "choices": choices,
             "model": ctx.ledger.model.info,
             "policy": s.policy,
-            "capture_public": photos.config.public if photos.config else None,
-            "available_captures": list(photos.images) if ctx.admin else [],
-            "capture_eligible": [
-                k for k, v in photos.owners.items() if v == request.cookies.get("ring_sender")
-            ],
+            "capture_public": ctx.photos.config.public if ctx.photos.config else None,
+            "available_captures": list(ctx.photos.images) if ctx.admin else [],
+            "capture_eligible": [k for k, v in ctx.photos.owners.items() if v == ctx.sender],
             "balances": balances(ctx.ledger),
             "payments": list(reversed(ctx.ledger.attempts.values())),
             "reviews": ctx.ledger.reviews if ctx.admin else {},
@@ -272,7 +345,7 @@ def attach(
 
     @router.post("/payments")
     async def initiate(
-        request: Request, payment: RequestPayment, ctx: Annotated[Context, Depends(access)]
+        payment: RequestPayment, ctx: Annotated[Context, Depends(access)]
     ) -> Attempt:
         nonlocal prediction
         ledger = ctx.ledger
@@ -284,15 +357,16 @@ def attach(
         except ValueError:
             raise HTTPException(422, "Invalid endpoints") from None
         if item.status == "pending":
-            if item.id in in_flight:
+            flight = (ctx.uid, item.id)
+            if flight in in_flight:
                 return item
-            in_flight.add(item.id)
+            in_flight.add(flight)
             try:
                 if fresh:
                     ctx.state.capture(ledger)
                     await save(ctx)
-                    if photos.config and request.cookies.get("ring_sender"):
-                        photos.owners[item.id] = request.cookies["ring_sender"]
+                    if ctx.photos.config and ctx.sender:
+                        ctx.photos.owners[item.id] = ctx.sender
                 publish(ctx, "attempt", item.id, "pending")
                 item = await asyncio.to_thread(ledger.complete, item)
                 ctx.state.capture(ledger)
@@ -309,26 +383,28 @@ def attach(
                 if item.id in ledger.alerts():
                     publish(ctx, "alert", item.id, "open")
             finally:
-                in_flight.discard(item.id)
+                in_flight.discard(flight)
         if item.status not in ("pending", "verification_required"):
-            photos.owners.pop(item.id, None)
+            ctx.photos.owners.pop(item.id, None)
         if item.status == "failed":
             raise HTTPException(503, {"message": "Inference failed", "id": item.id})
         return item
 
-    def owner(request: Request, key: str) -> None:
-        if not photos.config or photos.owners.get(key) != request.cookies.get(
-            "ring_sender", ""
-        ):
+    def owner(ctx: Context, key: str) -> None:
+        if not ctx.photos.config or not ctx.sender or ctx.photos.owners.get(key) != ctx.sender:
             raise HTTPException(403, "Use the browser that started this payment")
 
     @router.post("/captures")
     async def capture(
-        key: str, body: Upload, request: Request, ctx: Annotated[Context, Depends(access)]
+        key: str, body: Upload, ctx: Annotated[Context, Depends(access)]
     ) -> VerificationRecord:
-        owner(request, key)
+        owner(ctx, key)
         item = await lookup(key, ctx)
-        if item.status != "verification_required" or item.verification or key in photos.images:
+        if (
+            item.status != "verification_required"
+            or item.verification
+            or key in ctx.photos.images
+        ):
             raise Conflict
         now = datetime.now(UTC)
         record = VerificationRecord(
@@ -339,13 +415,13 @@ def attach(
             capture_status="submitted",
             outcome="awaiting_confirmation",
         )
-        photos.add(key, body)
+        ctx.photos.add(key, body)
         ctx.ledger.attempts[key] = item.model_copy(update={"verification": record})
         ctx.state.capture(ctx.ledger)
         try:
             await save(ctx)
         except BaseException:
-            photos.drop(key)
+            ctx.photos.drop(key)
             raise
         publish(ctx, "verification", key, "submitted")
         return record
@@ -355,28 +431,26 @@ def attach(
         key: str, viewer: Viewer, ctx: Annotated[Context, Depends(access)]
     ) -> Upload:
         ctx.require_admin()
-        photos.authorize(viewer)
+        ctx.photos.authorize(viewer)
         item = await lookup(key, ctx)
         record = item.verification
         if (
-            key not in photos.images
+            key not in ctx.photos.images
             or not record
             or not record.expires_at
             or record.expires_at <= datetime.now(UTC)
             or record.capture_status != "submitted"
         ):
             raise HTTPException(410, "Capture no longer available")
-        return photos.images[key]
+        return ctx.photos.images[key]
 
     @router.post("/captures/{key}/remove")
-    async def remove_photo(
-        key: str, request: Request, ctx: Annotated[Context, Depends(access)]
-    ) -> None:
-        owner(request, key)
+    async def remove_photo(key: str, ctx: Annotated[Context, Depends(access)]) -> None:
+        owner(ctx, key)
         item = await lookup(key, ctx)
         if not item.verification or item.status != "verification_required":
             raise Conflict
-        photos.drop(key)
+        ctx.photos.drop(key)
         ctx.ledger.attempts[key] = item.model_copy(
             update={
                 "verification": item.verification.model_copy(
@@ -390,14 +464,13 @@ def attach(
 
     @router.post("/payments/{key}/verify")
     async def verify(
-        request: Request,
         key: str,
         verification: Verification,
         ctx: Annotated[Context, Depends(access)],
     ) -> Attempt:
         prior = await lookup(key, ctx)
-        if key in photos.owners:
-            owner(request, key)
+        if key in ctx.photos.owners:
+            owner(ctx, key)
         if (
             verification.approve
             and balances(ctx.ledger)[prior.payment.sender] < prior.payment.amount_paise
@@ -420,9 +493,9 @@ def attach(
         ctx.ledger.attempts[key] = item
         ctx.state.capture(ctx.ledger)
         await save(ctx)
-        photos.owners.pop(key, None)
+        ctx.photos.owners.pop(key, None)
         if not verification.approve:
-            photos.drop(key)
+            ctx.photos.drop(key)
         publish(ctx, "payment", key, item.status)
         return item
 
@@ -488,10 +561,8 @@ def attach(
         publish(ctx, "settings", ctx.state.active, "updated")
         return body.policy
 
-    @router.post("/scenarios/replay")
-    async def replay(ctx: Annotated[Context, Depends(access)]) -> str:
-        ctx.require_admin()
-        if hosted or not REPLAY_PATH.is_file():
+    def add_replay(state: Workspace) -> str:
+        if not REPLAY_PATH.is_file():
             raise HTTPException(404, "Prepare the local historical replay first")
         source = Snapshot.model_validate_json(REPLAY_PATH.read_bytes())
         if (
@@ -501,7 +572,15 @@ def attach(
             raise HTTPException(409, "Unexpected historical data version")
         view, meta = create_replay(source)
         name = "history-" + meta.payer[:12]
-        ctx.state.books[name] = Book(view=view, replay=meta)
+        state.books[name] = Book(view=view, replay=meta)
+        return name
+
+    @router.post("/scenarios/replay")
+    async def replay(ctx: Annotated[Context, Depends(access)]) -> str:
+        ctx.require_admin()
+        if hosted and not ctx.jury_replay:
+            raise HTTPException(404, "Historical replay unavailable")
+        name = add_replay(ctx.state)
         return await select(Selection(name=name), ctx)
 
     @router.post("/scenarios/select")
@@ -516,7 +595,7 @@ def attach(
                 raise HTTPException(404, "Unknown scenario") from None
         ctx.state.active = body.name
         await save(ctx, True)
-        photos.clear()
+        ctx.photos.clear()
         publish(ctx, "scenario", body.name, "selected")
         return body.name
 
@@ -525,6 +604,8 @@ def attach(
         name: str, request: Request, ctx: Annotated[Context, Depends(access)]
     ) -> str:
         ctx.require_admin()
+        if hosted and jury.lookup(ctx.auth):
+            raise HTTPException(403, "Use the built-in jury scenarios")
         try:
             selection = Selection(name=name)
             view = Snapshot.model_validate_json(await request.body())
@@ -568,7 +649,7 @@ def attach(
         if hosted:
             try:
                 token = await asyncio.wait_for(socket.receive_text(), 5)
-                uid, _ = await identity(token)
+                uid, _ = await authenticate(token)
             except (HTTPException, TimeoutError, WebSocketDisconnect):
                 await socket.close(code=1008)
                 return
@@ -579,7 +660,7 @@ def attach(
                 while True:
                     message = await queue.get()
                     if hosted:
-                        await identity(token)
+                        await authenticate(token)
                     await socket.send_json(message)
             except HTTPException:
                 await socket.close(code=1008)
