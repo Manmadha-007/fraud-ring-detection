@@ -20,7 +20,7 @@ dependencies = [
 include = ["ring_review*"]
 
 [tool.setuptools.package-data]
-ring_review = ["web/*.html", "web/*.css", "web/*.js", "web/*.ttf", "web/*-OFL.txt"]
+ring_review = ["account_metrics.json", "web/*.html", "web/*.css", "web/*.js", "web/*.ttf", "web/*-OFL.txt"]
 
 [tool.ruff]
 target-version = "py312"

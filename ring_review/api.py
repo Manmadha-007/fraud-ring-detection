@@ -97,6 +97,7 @@ def attach(
     listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
     phases: set[asyncio.Queue[dict[str, str]]] = set()
     snapshots: set[asyncio.Queue[dict[str, str]]] = set()
+    results: set[asyncio.Queue[dict[str, str]]] = set()
     in_flight: set[str] = set()
     local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
@@ -106,12 +107,19 @@ def attach(
         for queue, owner in listeners.items():
             if owner != ctx.uid or (kind in {"attempt", "assessment"} and queue not in phases):
                 continue
+            # Result subscribers get the saved assessment with the payment itself.
+            if queue in results and kind in {"assessment", "alert"}:
+                continue
             if queue.full():
                 queue.get_nowait()
             event = {"event": kind, "id": key, "status": state}
-            if kind == "attempt" and queue in snapshots:
+            if (kind == "attempt" and queue in snapshots) or (
+                kind == "payment" and queue in results
+            ):
                 event["view"] = ctx.state.active
                 event["attempt"] = ctx.ledger.attempts[key].model_dump_json()
+                if queue in results:
+                    event["revision"] = str(ctx.revision)
             if decision:
                 event["decision"] = decision
             queue.put_nowait(event)
@@ -167,7 +175,7 @@ def attach(
                 )
             return {"signed_out": True}
 
-    async def access(request: Request) -> Context:
+    async def principal(request: Request) -> tuple[str, bool]:
         auth = request.headers.get("authorization", "")
         if hosted:
             uid, actor = await identity(auth)
@@ -176,6 +184,11 @@ def attach(
             if request.cookies.get("ring_demo") != cookie:
                 raise HTTPException(401, "Start a local demo session")
             uid, admin = "local", local_admin
+        return uid, admin
+
+    async def access(request: Request) -> Context:
+        uid, admin = await principal(request)
+        auth = request.headers.get("authorization", "")
         if request.method == "POST":
             if not valid_origin(request) or (
                 not hosted and request.headers.get("x-csrf-token") != csrf
@@ -201,6 +214,7 @@ def attach(
         if admin:
             ctx.require_admin()
         await store.save(ctx.auth, ctx.revision, ctx.state, admin)
+        ctx.revision += 1
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> JSONResponse:
@@ -277,7 +291,6 @@ def attach(
                 if fresh:
                     ctx.state.capture(ledger)
                     await save(ctx)
-                    ctx.revision += 1
                     if photos.config and request.cookies.get("ring_sender"):
                         photos.owners[item.id] = request.cookies["ring_sender"]
                 publish(ctx, "attempt", item.id, "pending")
@@ -532,10 +545,12 @@ def attach(
 
     @router.get("/metrics")
     async def evaluation(
-        ctx: Annotated[Context, Depends(access)], threshold: int = 50
+        actor: Annotated[tuple[str, bool], Depends(principal)], threshold: int = 50
     ) -> dict[str, Any]:
-        ctx.require_admin()
-        return metrics(ctx.ledger.model.info, threshold)
+        # Frozen evaluation is independent of a user's ledger and scenario.
+        if not actor[1]:
+            raise HTTPException(403, "Investigator access required")
+        return metrics(model.info, threshold)
 
     app.include_router(router)
 
@@ -575,6 +590,8 @@ def attach(
             phases.add(queue)
             if socket.query_params.get("snapshot") == "1":
                 snapshots.add(queue)
+                if socket.query_params.get("results") == "1":
+                    results.add(queue)
         listeners[queue] = uid
         try:
             async with asyncio.TaskGroup() as tasks:
@@ -587,4 +604,5 @@ def attach(
         finally:
             listeners.pop(queue, None)
             snapshots.discard(queue)
+            results.discard(queue)
             phases.discard(queue)
