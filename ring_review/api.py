@@ -249,7 +249,7 @@ def attach(
             "admin": ctx.admin,
             "active": s.active,
             "replay": s.books[s.active].replay,
-            "can_replay": ctx.admin and REPLAY_PATH.is_file(),
+            "can_replay": not hosted and REPLAY_PATH.is_file(),
             "choices": choices,
             "model": ctx.ledger.model.info,
             "policy": s.policy,
@@ -491,8 +491,8 @@ def attach(
     @router.post("/scenarios/replay")
     async def replay(ctx: Annotated[Context, Depends(access)]) -> str:
         ctx.require_admin()
-        if not REPLAY_PATH.is_file():
-            raise HTTPException(404, "Prepare the historical replay first")
+        if hosted or not REPLAY_PATH.is_file():
+            raise HTTPException(404, "Prepare the local historical replay first")
         source = Snapshot.model_validate_json(REPLAY_PATH.read_bytes())
         if (
             source.fingerprint()
