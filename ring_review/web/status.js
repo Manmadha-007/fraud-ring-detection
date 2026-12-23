@@ -46,19 +46,20 @@ async function checkConnection() {
     summary.textContent = "Connected";
     detail.textContent =
       "No investigation is open. Detection is not available in this build. Explore the illustrated path to see how transfers connect.";
-    retry.textContent = "Check again";
+    element("#retryLabel").textContent = "Check again";
   } catch {
     state.dataset.kind = "error";
     summary.textContent = "Connection unavailable";
     detail.textContent =
       "Try again when the review service is available. The illustration remains available.";
-    retry.textContent = "Retry connection";
+    element("#retryLabel").textContent = "Retry connection";
   } finally {
     retry.removeAttribute("disabled");
   }
 }
 
 if (document.querySelector('meta[name="ring-preview"]')) {
+  element("#home").hidden = false;
   summary.textContent = "Illustration preview";
   detail.textContent = "This preview has no API connection. Explore the example transfers below.";
   retry.hidden = true;

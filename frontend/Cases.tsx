@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { useEffect, useState, useRef } from "react";
 import cytoscape from "cytoscape";
 import { origin, api, unlock } from "./client";
@@ -468,20 +469,12 @@ export function Cases({ compare }: { compare: boolean }) {
     ) || [];
   return (
     <main className="shell cases">
-      <nav>
-        <a href="/">◈ FraudShield</a>
-        <a href="#/pay">Payments</a>
-        <a href="#/investigate">Investigation</a>
-        <a href={compare ? "#/cases" : "#/benchmark"}>
-          {compare ? "Ring queue" : "Model comparison"}
-        </a>
-      </nav>
       <section>
-        <small>REFINED RELAY-V3　/　SYNTHETIC DATA ONLY</small>
+        <small>Refined Relay-v3 · Synthetic data only</small>
         <h1>{compare ? "Model comparison" : "Ring queue"}</h1>
         <p>
-          Frozen development worlds · Separate from the payment simulation. Scores indicate
-          priority, not guilt.
+          These scenarios are separate from the payment simulation. Scores help prioritize reviews
+          and do not establish fraud.
         </p>
         {cat && (
           <div className="sheet actions">
@@ -503,7 +496,7 @@ export function Cases({ compare }: { compare: boolean }) {
               </select>
             </label>
             <button disabled={busy || !cat.worlds.length} className="action" onClick={start}>
-              {busy ? "Running…" : "Run detection"}
+              {busy ? "Running…" : "Run detection"} <Arrow direction="right" />
             </button>
             {!origin && (
               <label>
@@ -615,7 +608,7 @@ export function Cases({ compare }: { compare: boolean }) {
                         void load();
                       }}
                     >
-                      Back to queue
+                      <Arrow direction="back" /> Back to queue
                     </button>
                     <h2>
                       {arch ? "Original decision" : "Case"} · {file.case.id.slice(0, 10)} /{" "}
@@ -682,7 +675,7 @@ export function Cases({ compare }: { compare: boolean }) {
                           <input name="reason" required minLength={3} maxLength={500} />
                         </label>
                         <button className="action" disabled={busy}>
-                          Record decision
+                          Record decision <Arrow direction="right" />
                         </button>
                       </form>
                     )}
@@ -694,7 +687,7 @@ export function Cases({ compare }: { compare: boolean }) {
                       {logs.map((d) => (
                         <p key={d.id}>
                           <button onClick={() => historical(d.id)}>
-                            Reopen {d.case_id.slice(0, 8)}
+                            Reopen {d.case_id.slice(0, 8)} <Arrow direction="out" />
                           </button>{" "}
                           {d.created} · {d.disposition}
                         </p>
@@ -732,7 +725,9 @@ export function Cases({ compare }: { compare: boolean }) {
                               <tr key={r.id}>
                                 <td>{r.rank}</td>
                                 <td>
-                                  <button onClick={() => inspect(r)}>{r.id.slice(0, 9)} ↗</button>
+                                  <button onClick={() => inspect(r)}>
+                                    {r.id.slice(0, 9)} <Arrow direction="out" />
+                                  </button>
                                 </td>
                                 <td>{r.family}</td>
                                 <td>{r.score.toFixed(5)}</td>

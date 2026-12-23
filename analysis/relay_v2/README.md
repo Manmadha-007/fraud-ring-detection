@@ -1,8 +1,6 @@
-# Relay-v2 · offline experiment
+# Synthetic benchmark generation
 
-[IBM first](../../reports/eda-v2/00-ibm-first.ipynb) · [Population](../../reports/eda-v2/01-population.ipynb) · [Shortcuts and paths](../../reports/eda-v2/02-shortcuts-and-paths.ipynb) · [Report](../../reports/eda-v2/README.md)
-
-These notebooks run from the included aggregate JSON. Open the three files in order in Jupyter or run the execution step below. The notebooks contain standard PNG and plain text outputs. GitHub needs no kernel, widgets, external chart server or private data to display them.
+[Aggregate inputs](../../reports/eda-v2/README.md)
 
 Always review the IBM window first. The generator reads the saved IBM reference before generation and verification. Rebuild that reference with the benchmark command below whenever the source pack changes. Check repeat share, busiest-account concentration, degree and components using the same definitions. Test role coverage, leakage and missing evidence within Relay only. Never select a generator by held-out performance. The report renderer rejects a changed inventory or search count until the Markdown has been reviewed.
 

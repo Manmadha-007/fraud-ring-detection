@@ -4,15 +4,8 @@ Build a dependable live and offline investigation journey on synthetic payments.
 
 ## Start a thread
 
-1. Read [PROGRESS.md](PROGRESS.md) for the next unblocked feature and its owner. If the request is simply “start”, take **F01** while it is queued. Read [SPEC.md](SPEC.md) for acceptance and the worked scenario.
-2. Read [ARCHITECTURE.md](ARCHITECTURE.md) before touching data, types, interfaces or access, and [DESIGN.md](DESIGN.md) before UI work. Follow [README.md](README.md) for setup and verification. Use [DATA.md](DATA.md) for sources, limits and reproducibility.
-3. Check `git status -sb` and existing changes. Respect other work. Plan the smallest end-to-end slice, record the lane and scope in PROGRESS, and identify any changed contract. Resolve ordinary implementation details. Label assumptions. Stop and ask if directions conflict or data could be lost.
+Read [README.md](README.md) for setup and verification, [ARCHITECTURE.md](ARCHITECTURE.md) for interfaces and [DATA.md](DATA.md) for source limits. Check Git status and preserve existing work. Document scope, changed contracts and verification in the pull request.
 
-## Keep sessions aligned
-
-- Before integration, fetch the remote when available. Compare `HEAD`, `origin/main` and any predecessor branch. Check tracked and untracked work before switching branches. Record stale references or unavailable remote checks.
-- Use [SPEC](SPEC.md) for acceptance, [ROADMAP](ROADMAP.md) for sequence, [PROGRESS](PROGRESS.md) for delivery and [ARCHITECTURE](ARCHITECTURE.md) for interfaces. Keep the current and proposed diagrams separate. Update the relevant flow and requirement evidence when behavior changes.
-- Record decisions, branch or PR, tested revision, verification limits and next action in PROGRESS. Use the merged PR as the authoritative commit record. Never assume that a local result is available on main.
 - Training remains paused until the [readiness gate](DATA.md#training-readiness-gate) is satisfied and the owner explicitly authorizes fitting. Keep data version, observation contract, model version and evaluation policy traceable. Do not regenerate the locked evaluation split to improve results.
 
 ## Engineering workflow
@@ -32,7 +25,7 @@ Build a dependable live and offline investigation journey on synthetic payments.
 
 ## Definition of Done
 
-- The SPEC journey works end to end. Run `npm run verify` in the activated environment. Format, lint, typecheck, tests and build must all pass. For IBM data changes also run `npm run audit:data` locally. CI must not download the dataset. Cover critical logic and check the main journey in a browser at desktop and phone sizes.
-- Validate inputs and enforce access on the server. Test rejection paths. Include honest loading, error with recovery and empty states. Follow DESIGN, including keyboard use, responsive layout and a readable alternative to graph interactions.
+- The README walkthrough works end to end. Run `npm run verify` in the activated environment. Format, lint, typecheck, tests and build must all pass. For IBM data changes also run `npm run audit:data` locally. CI must not download the dataset. Cover critical logic and check the main journey in a browser at desktop and phone sizes.
+- Validate inputs and enforce access on the server. Test rejection paths. Include honest loading, error with recovery and empty states. Check keyboard use, responsive layout and a readable alternative to graph interactions.
 - No unlabelled mocks, placeholders or fabricated results in shipped paths. Check changed metrics against hand-calculated examples.
-- Record owner, changes, verification, deviations and open issues in PROGRESS. Update affected contracts and docs in the same PR. Mark unverified work as such and leave it open.
+- Record owner, changes, verification, deviations and open issues in the pull request. Update affected contracts and docs in the same PR. Mark unverified work as such and leave it open.

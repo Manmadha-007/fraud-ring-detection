@@ -1,6 +1,8 @@
+import { Arrow } from "./Arrow";
 import { displayName } from "./client";
 import { useState, useRef, useEffect } from "react";
 import type { Client, Attempt, Transfer } from "./client";
+import { CaptureEvidence } from "./Capture";
 import { Network } from "./Network";
 import "./investigation.css";
 const money = (paise: number) =>
@@ -71,7 +73,9 @@ function Controls({ client: c }: { client: Client }) {
             </label>
           ))}
         </div>
-        <button disabled={c.busy}>Apply settings</button>
+        <button disabled={c.busy} className="action">
+          Apply settings <Arrow direction="right" />
+        </button>
       </form>
     </details>
   );
@@ -170,7 +174,7 @@ export function Investigate({ client: c }: { client: Client }) {
             aria-pressed={trace.length > 0 && trace.join() === ids.join()}
             onClick={() => highlight(ids)}
           >
-            {title} {i + 1} · {row.length} transfers ↗
+            {title} {i + 1} · {row.length} transfers <Arrow direction="out" />
           </button>
           {row.map((t) => (
             <div key={t.id} className="proofRow">
@@ -211,6 +215,7 @@ export function Investigate({ client: c }: { client: Client }) {
           <Network
             key={c.state.active}
             data={c.graph}
+            payments={payments}
             alert={item}
             replay={replay}
             trace={trace}
@@ -301,7 +306,7 @@ export function Investigate({ client: c }: { client: Client }) {
                       aria-valuemin={0}
                       aria-valuemax={100}
                       style={{
-                        background: `linear-gradient(to right,#1baf89 ${a.policy.verify}%,#efa526 ${a.policy.verify}% ${a.policy.hold}%,#df5563 ${a.policy.hold}%)`,
+                        background: `linear-gradient(to right,var(--teal) ${a.policy.verify}%,#94a3b8 ${a.policy.verify}% ${a.policy.hold}%,#475569 ${a.policy.hold}%)`,
                       }}
                     >
                       <i style={{ left: a.priority + "%" }} />
@@ -312,6 +317,26 @@ export function Investigate({ client: c }: { client: Client }) {
                       <span>Hold ≥ {a.policy.hold}</span>
                     </div>
                     <p>{a.reason}</p>
+                    {Object.entries(a.exposures ?? {}).map(([account, hit]) => (
+                      <p key={account}>
+                        {name(account)} ·{" "}
+                        {hit.path.length === 1 ? "Direct exposure" : hit.path.length + " hops"} to{" "}
+                        {name(hit.member)} at assessment.{" "}
+                        {hit.path
+                          .map(
+                            (edge) =>
+                              name(edge.sender) +
+                              " → " +
+                              name(edge.receiver) +
+                              " (" +
+                              (edge.status === "verification_required"
+                                ? "awaiting verification"
+                                : edge.status) +
+                              ")",
+                          )
+                          .join(" · ")}
+                      </p>
+                    ))}
                   </section>
                   <section className="compare">
                     <h3>Account scores</h3>
@@ -326,6 +351,13 @@ export function Investigate({ client: c }: { client: Client }) {
                       );
                     })}
                   </section>
+                  {a.decision === "verify" && (
+                    <CaptureEvidence
+                      key={item.id}
+                      item={item}
+                      available={!!c.state.available_captures?.includes(item.id)}
+                    />
+                  )}
                   <section className="support">
                     <h3>Evidence at payment time</h3>
                     {evidence.truncated && <p>Search limit reached. Some paths may be missing.</p>}
@@ -358,7 +390,7 @@ export function Investigate({ client: c }: { client: Client }) {
                             )
                           }
                         >
-                          {name(l.account)} · {l.kind} · {l.reference} ↗
+                          {name(l.account)} · {l.kind} · {l.reference} <Arrow direction="out" />
                         </button>
                       ))}
                     </details>
@@ -379,7 +411,7 @@ export function Investigate({ client: c }: { client: Client }) {
                             )
                           }
                         >
-                          {group.map(name).join(" / ")} ↗
+                          {group.map(name).join(" / ")} <Arrow direction="out" />
                         </button>
                       ))}
                     </details>
@@ -411,7 +443,7 @@ export function Investigate({ client: c }: { client: Client }) {
                         </select>
                       </label>
                       <div className="line">
-                        <button value="confirm" disabled={c.busy}>
+                        <button className="action" value="confirm" disabled={c.busy}>
                           Confirm
                         </button>
                         <button disabled={c.busy} value="dismiss">

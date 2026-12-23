@@ -1,14 +1,17 @@
 import os
 import unittest
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from ring_review.adapter import FOLDS, VERSION
 from ring_review.app import create_app
 from ring_review.demo import scenario
-from ring_review.metrics import Result, summarize
+from ring_review.metrics import Result, metrics, summarize
+from ring_review.model import ModelInfo
 
 
 class Persistence(unittest.TestCase):
@@ -67,6 +70,35 @@ class Persistence(unittest.TestCase):
         self.assertEqual(
             c.post("/v1/payments", json=self.body, headers={"x-view": "empty"}).status_code, 409
         )
+
+    @patch.dict(os.environ, {"RING_EVALUATION": ""})
+    def test_aggregate_validation(self) -> None:
+        info = ModelInfo(
+            provider="graphsage",
+            version=VERSION,
+            artifact_digest=sha256("".join(FOLDS).encode()).hexdigest(),
+        )
+        self.assertEqual(
+            metrics(info.model_copy(update={"artifact_digest": "other"}), 50),
+            {"status": "pending"},
+        )
+        self.assertEqual(
+            metrics(info.model_copy(update={"version": "other"}), 50), {"status": "pending"}
+        )
+        table = metrics(info, 50)
+        self.assertEqual(table["accounts"], 11116)
+        self.assertEqual(table["positives"], 212)
+        self.assertEqual(table["selected"], {"model": 1451, "baseline": 0})
+        self.assertAlmostEqual(table["model"]["precision"], 192 / 1451)
+        self.assertAlmostEqual(table["model"]["recall"], 192 / 212)
+        self.assertAlmostEqual(table["model"]["f1"], 384 / (212 + 1451))
+        self.assertIsNone(table["baseline"]["precision"])
+        self.assertEqual(metrics(info, 0)["model"]["recall"], 1)
+        self.assertEqual(metrics(info, 100)["model"]["recall"], 0)
+        self.assertEqual(metrics(info, 10)["baseline"]["recall"], 132 / 212)
+        for key in ("model", "baseline"):
+            counts = [metrics(info, t)["selected"][key] for t in range(101)]
+            self.assertEqual(counts, sorted(counts, reverse=True))
 
     def test_cutoff(self) -> None:
         rows = [

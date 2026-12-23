@@ -1,13 +1,13 @@
 # Operator and developer guide
 
-[Report](README.md) · [Architecture and API](architecture.md) · [Release review](readiness.md)
+[Report](README.md) · [Architecture and API](../../ARCHITECTURE.md)
 
 ## Launch on the existing workstation
 
 Open PowerShell. Use one worker per store. Keep the process on loopback. The local simulation represents one workspace shared by anyone with access to the machine. Use synthetic notes only.
 
 ```powershell
-Set-Location 'D:\Graph Neural Network-Based Financial Fraud Ring Detection\fraud-ring'
+# From the repository root
 $env:Path = "$PWD\.venv\Scripts;$env:Path"
 python -m uvicorn ring_review.app:app --host 127.0.0.1 --port 8000
 ```
@@ -55,12 +55,10 @@ New-Item -ItemType Directory -Force data/phase6 | Out-Null
 & $py -m analysis.phase6.evidence
 python -m analysis.phase6.acceptance
 python -m analysis.phase6.journey
-& $py -m analysis.phase6.publish --execute
-& $py -m analysis.phase6.publish
 npm.cmd run verify
 ```
 
-Stop at any failure. Build overwrites derived Phase 6 scenario packages. Evaluation reads development outcomes only. The printed registry hash must match the reviewed constant in ring_review/investigate.py. A difference requires investigation. Do not change the pin to bypass an error. SQLite creates its tables on first access. The acceptance and browser scripts use temporary databases. Public notebooks need only the research environment and adjacent JSON. On a clean checkout browser and API exercises require the approved private packages.
+Stop at any failure. Build overwrites derived Investigation scenario packages. Evaluation reads development outcomes only. The printed registry hash must match the reviewed constant in ring_review/investigate.py. A difference requires investigation. Do not change the pin to bypass an error. SQLite creates its tables on first access. The acceptance and browser scripts use temporary databases. Public notebooks need only the research environment and adjacent JSON. On a clean checkout browser and API exercises require the approved private packages.
 
 ## Recovery
 

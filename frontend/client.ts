@@ -22,7 +22,27 @@ export type Replay = {
   source: string;
   fingerprint: string;
 };
+export type Exposure = {
+  member: string;
+  cycle: string[];
+  path: {
+    id: string;
+    sender: string;
+    receiver: string;
+    status: "settled" | "verification_required" | "held";
+    at: string;
+  }[];
+  strength: number;
+};
 export type Attempt = {
+  verification?: {
+    transaction_id: string;
+    account_id: string;
+    recorded_at: string;
+    expires_at: string | null;
+    capture_status: "submitted" | "removed" | "skipped";
+    outcome: string;
+  } | null;
   settled_at: string | null;
   id: string;
   payment: { request_id: string; sender: string; receiver: string; amount_paise: number };
@@ -31,6 +51,7 @@ export type Attempt = {
     cutoff: string;
     model: Model;
     priority: number;
+    exposures?: Record<string, Exposure>;
     account_scores: Record<string, number>;
     contributors: string[];
     policy: { verify: number; hold: number };
@@ -40,6 +61,9 @@ export type Attempt = {
   };
 };
 export type State = {
+  capture_public?: string | null;
+  available_captures?: string[];
+  capture_eligible?: string[];
   revision: number;
   replay: Replay | null;
   can_replay: boolean;
@@ -53,6 +77,7 @@ export type State = {
   reviews: Record<string, { decision: { disposition: string }; recorded_at: string }>;
 };
 export type Element = {
+  exposure_hops?: number;
   id: string;
   kind: string;
   label?: string;
@@ -71,6 +96,10 @@ export type Metrics =
       split: string;
       dataset: string;
       accounts: number;
+      positives?: number;
+      baseline_name?: string;
+      selected?: { model: number; baseline: number };
+      threshold: number;
     };
 export const origin =
   document.querySelector<HTMLMetaElement>('meta[name="ring-api"]')?.content || "";
@@ -80,6 +109,17 @@ let localKey = "";
 export function unlock(value: string) {
   localKey = value;
 }
+export async function endLocalDemo() {
+  csrf = "";
+  localKey = "";
+  const response = await fetch("/v1/demo/logout", {
+    method: "POST",
+    headers: { "X-Demo": "local" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Local sign-out failed");
+}
+
 export function signIn(token: string) {
   bearer = token ? "Bearer " + token.trim() : "";
 }
@@ -133,14 +173,16 @@ export function useWorkspace(inspect: boolean) {
       timer = window.setTimeout(connect, 3000);
     };
     let view = "";
-    let entrance: Promise<unknown> | undefined;
+    let revision = -1;
+    let pendingAt = 0;
     const load = async () => {
       const i = ++sequence;
       const current = await api<State>("workspace");
-      if (closed || i !== sequence) return;
+      if (closed || i !== sequence || current.revision < revision) return;
       const network = inspect && current.admin ? await api<Graph>("graph") : undefined;
-      if (entrance && !document.hidden) await entrance;
-      if (closed || i !== sequence) return;
+
+      if (closed || i !== sequence || current.revision < revision) return;
+      revision = current.revision;
       view = current.active;
       setState(current);
       setGraph(network);
@@ -154,9 +196,10 @@ export function useWorkspace(inspect: boolean) {
         socket = new WebSocket(
           (origin || location.origin).replace(/^http/, "ws") +
             "/v1/events?phases=1" +
-            (inspect ? "&snapshot=1" : ""),
+            (inspect ? "&snapshot=1&results=1" : ""),
         );
         socket.onopen = () => {
+          if (closed) return;
           if (origin) socket?.send(bearer);
           setLive(true);
           setError("");
@@ -166,27 +209,60 @@ export function useWorkspace(inspect: boolean) {
           if (closed) return;
           const event = JSON.parse(data);
           if (event.attempt && event.view === view && inspect) {
-            // Fetching after the event can skip pending on fast inference.
             const item: Attempt = JSON.parse(event.attempt);
+            const next = Number(event.revision);
+            if (Number.isFinite(next) && next < revision) return;
+            if (Number.isFinite(next)) revision = next;
+            const pending = item.status === "pending";
+            const settled = item.status === "settled";
             const edge = {
-              id: "attempt:" + item.id,
-              kind: item.status,
+              id: (settled ? "event:" : "attempt:") + item.id,
+              kind: settled ? "transfer" : item.status,
               source: "account:" + item.payment.sender,
               target: "account:" + item.payment.receiver,
-              record: item.payment,
+              record: settled
+                ? { ...item.payment, id: item.id, occurred_at: item.settled_at }
+                : item.payment,
             };
-            ++sequence;
-            flushSync(() => {
-              setState(
-                (s) =>
-                  s && { ...s, payments: [item, ...s.payments.filter((x) => x.id !== item.id)] },
-              );
-              setGraph(
-                (g) => g && { ...g, edges: [edge, ...g.edges.filter((x) => x.id !== edge.id)] },
-              );
-            });
-            const banner = document.querySelector('.focusLine[data-phase="pending"]');
-            entrance = Promise.allSettled((banner?.getAnimations() ?? []).map((a) => a.finished));
+            const ticket = ++sequence;
+            const display = () => {
+              if (closed || ticket !== sequence) return;
+              flushSync(() => {
+                setState((s) => {
+                  if (!s || s.active !== view) return s;
+                  const known = s.payments.some((x) => x.id === item.id);
+                  return {
+                    ...s,
+                    payments: known
+                      ? s.payments.map((x) => (x.id === item.id ? item : x))
+                      : [item, ...s.payments],
+                  };
+                });
+                setGraph((g) => {
+                  if (!g) return g;
+                  const edges = g.edges.filter(
+                    (x) => x.id !== "attempt:" + item.id && x.id !== "event:" + item.id,
+                  );
+                  if (item.status !== "declined" && item.status !== "failed") edges.unshift(edge);
+                  return { ...g, edges };
+                });
+              });
+              // Reconcile balances and complete graph evidence once, off the display path.
+              if (!pending)
+                load().catch((e) => {
+                  if (!closed) setError(String(e));
+                });
+            };
+            if (pending) pendingAt = performance.now();
+            const delay =
+              origin ||
+              pending ||
+              document.hidden ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? 0
+                : Math.max(0, 180 - (performance.now() - pendingAt));
+            if (delay) window.setTimeout(display, delay);
+            else display();
             return;
           }
           load().catch((e) => setError(String(e)));

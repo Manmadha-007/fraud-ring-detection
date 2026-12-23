@@ -1,12 +1,15 @@
-import { Landing } from "./Landing";
+import { Arrow } from "./Arrow";
+import { destinations } from "./WorkspaceHeader";
 import { Account } from "./Account";
 import { Cases } from "./Cases";
 import "./style.css";
+import "./landing";
 import { Wallet } from "./Wallet";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { api, useWorkspace, type Client, type Metrics } from "./client";
 import { Investigate } from "./Investigate";
+import "./workspace.css";
 
 function ReplayAction({ client: c }: { client: Client }) {
   if (!c.state.admin || !c.state.can_replay) return null;
@@ -16,28 +19,42 @@ function ReplayAction({ client: c }: { client: Client }) {
       disabled={c.busy || c.state.payments[0]?.status === "pending"}
       onClick={() => c.run("scenarios/replay", {})}
     >
-      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300
+      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300 <Arrow direction="right" />
     </button>
   );
 }
 function Evaluation() {
   const [data, show] = useState<Metrics>(),
     [threshold, set] = useState(50),
+    [retry, reload] = useState(0),
     [error, fail] = useState("");
   useEffect(() => {
     let active = true;
-    api<Metrics>("metrics?threshold=" + threshold)
-      .then((m) => {
-        if (active) show(m);
-      })
-      .catch((e) => fail(String(e)));
+    fail("");
+    const timer = window.setTimeout(() => {
+      api<Metrics>("metrics?threshold=" + threshold)
+        .then((m) => {
+          if (active) show(m);
+        })
+        .catch((e) => {
+          if (active) fail(String(e));
+        });
+    }, 160);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [threshold]);
+  }, [threshold, retry]);
+  const updating = !data || (data.status === "ready" && data.threshold !== threshold);
   return (
-    <section className="panel">
+    <section className="panel accountMetrics">
       <h2>Account evaluation</h2>
+      {data?.status === "ready" && (
+        <p>
+          {data.dataset} · {data.split} · {data.accounts.toLocaleString("en-US")} eligible accounts
+          {data.positives !== undefined && <> · {data.positives} ring members</>}
+        </p>
+      )}
       <label>
         Score threshold · {threshold}
         <input
@@ -48,28 +65,57 @@ function Evaluation() {
           onChange={(e) => set(Number(e.target.value))}
         />
       </label>
-      {error ||
-        (!data ? (
-          "Loading…"
-        ) : data.status === "pending" ? (
-          <p>Evaluation pending. A matching trained export and evaluation file are required.</p>
-        ) : (
-          <>
-            <p>
-              {data.dataset} · {data.split} · {data.accounts} accounts
-            </p>
-            {(["model", "baseline"] as const).map((k) => (
-              <div key={k}>
-                <h3>{k}</h3>
-                {Object.entries(data[k]).map(([name, v]) => (
-                  <p key={name}>
-                    {name} · {v === null ? "Unavailable" : v.toFixed(3)}
-                  </p>
-                ))}
-              </div>
-            ))}
-          </>
-        ))}
+      {error ? (
+        <p role="alert">
+          {error} <button onClick={() => reload((n) => n + 1)}>Retry</button>
+        </p>
+      ) : data?.status === "pending" ? (
+        <p>Evaluation pending. A matching trained export and evaluation file are required.</p>
+      ) : !data ? (
+        <p>Loading frozen scores…</p>
+      ) : (
+        <div aria-live="polite" aria-busy={updating}>
+          <p>
+            {updating ? "Updating… Showing threshold " : "Results at threshold "}
+            {data.threshold}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">GraphSAGE</th>
+                <th scope="col">{data.baseline_name ?? "Baseline"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.selected && (
+                <tr>
+                  <th scope="row">Flagged</th>
+                  {(["model", "baseline"] as const).map((k) => (
+                    <td key={k}>{data.selected?.[k].toLocaleString("en-US")}</td>
+                  ))}
+                </tr>
+              )}
+              {(["precision", "recall", "f1"] as const).map((metric) => (
+                <tr key={metric}>
+                  <th scope="row">
+                    {{ precision: "Precision", recall: "Recall", f1: "F1" }[metric]}
+                  </th>
+                  {(["model", "baseline"] as const).map((k) => {
+                    const value = data[k][metric];
+                    return <td key={k}>{value === null ? "—" : (value * 100).toFixed(1) + "%"}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            Each model flags accounts at or above the selected score. A dash means the metric is
+            undefined. The models use different score scales.
+          </p>
+          <p>These synthetic results exclude payment rules and do not change live decisions.</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -77,70 +123,40 @@ function Evaluation() {
 function Workspace({ route }: { route: string }) {
   const pay = route === "pay",
     evaluation = route === "evaluation";
-  const c = useWorkspace(!pay);
+  const c = useWorkspace(route === "investigate");
   const s = c.state;
   return (
-    <>
-      <div className={pay ? "pay shell" : evaluation ? "admin shell" : "lab shell"}>
-        <nav>
-          <a href="/">◈ FraudShield</a>
-          {!pay && !evaluation && (
-            <>
-              <a href="#/pay">Payments</a>
-              <a aria-current="page" href="#/investigate">
-                Investigation
-              </a>
-              <a href="#/evaluation">Evaluation</a>
-            </>
-          )}
-          {!pay && (
-            <a href={evaluation ? "#/benchmark" : "#/cases"}>
-              {evaluation ? "Frozen benchmarks" : "Ring queue"}
-            </a>
-          )}
-          {!evaluation && <b className="connection">{c.live ? "● Live" : "Connecting…"}</b>}
-          {!evaluation && s && <ReplayAction client={{ ...c, state: s }} />}
-          {(pay || evaluation) && (
-            <a href={pay ? "#/investigate" : "#/pay"}>{pay ? "Investigator" : "Payments"}</a>
-          )}
-          {evaluation && (
-            <a href={evaluation ? "#/investigate" : "#/evaluation"}>
-              {evaluation ? "Dashboard" : "Evaluation"}
-            </a>
-          )}
-        </nav>
-        <div className="content">
-          {!pay && (
-            <div className="line">
-              <h1>{evaluation ? "Evaluation" : "Investigation"}</h1>
-              {evaluation && <b>{c.live ? "● Live" : "Connecting…"}</b>}
-            </div>
-          )}
+    <main className={pay ? "pay shell" : evaluation ? "admin shell" : "lab shell"}>
+      <div className="content">
+        <div className="workTitle">
+          <h1>{pay ? "Payments" : evaluation ? "Evaluation" : "Investigation"}</h1>
           {s && (
             <p className="source">
-              Synthetic · {s.replay?.source ?? s.active}　/　
+              Synthetic · {evaluation ? "Frozen scores" : (s.replay?.source ?? s.active)} ·{" "}
               {s.model.provider === "mock" ? "Mock predictions" : "GraphSAGE"} · {s.model.version}
             </p>
           )}
-          {c.error && (
-            <div role="alert">
-              {c.error} <button onClick={c.retry}>Retry</button>
-            </div>
-          )}
-          {!s ? (
-            <p>Loading workspace…</p>
-          ) : pay ? (
-            <Wallet key={s.active} client={{ ...c, state: s }} />
-          ) : !s.admin ? (
-            <p>Investigator access is required.</p>
-          ) : evaluation ? (
-            <Evaluation />
-          ) : (
-            <Investigate client={{ ...c, state: s }} />
-          )}
+          <b className="workLive">{c.live ? "● Live" : "Connecting…"}</b>
+          {!evaluation && s && <ReplayAction client={{ ...c, state: s }} />}
         </div>
+        {c.error && (
+          <div role="alert">
+            {c.error} <button onClick={c.retry}>Retry</button>
+          </div>
+        )}
+        {!s ? (
+          <p>Loading workspace…</p>
+        ) : pay ? (
+          <Wallet key={s.active} client={{ ...c, state: s }} />
+        ) : !s.admin ? (
+          <p>Investigator access is required.</p>
+        ) : evaluation ? (
+          <Evaluation />
+        ) : (
+          <Investigate client={{ ...c, state: s }} />
+        )}
       </div>
-    </>
+    </main>
   );
 }
 function App() {
@@ -155,13 +171,16 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
-  const inside = ["pay", "investigate", "evaluation", "cases", "benchmark"].includes(route);
+  const inside = destinations.some(([path]) => path === route);
+  useEffect(() => {
+    if (!inside)
+      document.title =
+        route === "status" ? "Service status · Threadturn" : "Threadturn · Payment investigations";
+  }, [inside, route]);
   document.getElementById("home")!.hidden = route !== "status";
-  if (route === "status") return null;
-  if (!inside) return <Landing />;
   return (
-    <Account>
-      {route === "cases" || route === "benchmark" ? (
+    <Account route={route}>
+      {!inside ? null : route === "cases" || route === "benchmark" ? (
         <Cases key={route} compare={route === "benchmark"} />
       ) : (
         <Workspace route={route} />

@@ -1,3 +1,22 @@
+@font-face {
+  font-family: Bric;
+  src: url("/assets/bricolage.ttf");
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Fig;
+  src: url("/assets/figtree.ttf");
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Mono;
+  src: url("/assets/ibmplexmono.ttf");
+  font-display: swap;
+  font-weight: 100 900;
+}
+
 :root {
   --paper: #f7f7f2;
   --surface: #ffffff;
@@ -21,4 +40,201 @@
   --s12: 48px;
   --corner: 8px;
   --quick: 140ms;
+}
+
+@keyframes threadturn-flight {
+  0% {
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.5);
+  }
+  42% {
+    transform: translate(var(--fly-x), var(--fly-y));
+    animation-timing-function: step-end;
+  }
+  43% {
+    transform: translate(calc(-1 * var(--fly-x)), calc(-1 * var(--fly-y)));
+    animation-timing-function: cubic-bezier(0.16, 0.8, 0.28, 1);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+:root {
+  --page-pad: clamp(20px, 5vw, 155px);
+  --page-space: clamp(8px, 0.85vw, 16px);
+  --panel-pad: clamp(16px, 2vw, 24px);
+  --button-ink: #121713;
+  --button-green: #55f58a;
+  --control-height: 46px;
+  --control-pad: 22px;
+  --control-font: 15px;
+  --control-gap: 12px;
+  --cta-height: 56px;
+  --cta-pad: 24px;
+  --cta-font: 17px;
+  --cta-gap: 20px;
+  --control-motion:
+    transform 320ms cubic-bezier(0.18, 0.85, 0.25, 1), background-color 220ms, color 220ms,
+    border-color 220ms, box-shadow 250ms;
+}
+@media (max-width: 1150px) {
+  :root {
+    --cta-height: 50px;
+    --cta-font: 15px;
+    --cta-pad: 19px;
+  }
+}
+@media (max-width: 960px) {
+  :root {
+    --cta-font: 14px;
+    --cta-gap: 8px;
+    --cta-pad: 14px;
+  }
+}
+@media (max-width: 740px) {
+  :root {
+    --control-height: 40px;
+    --control-font: 14px;
+    --control-pad: 14px;
+    --control-gap: 8px;
+    --cta-height: 46px;
+  }
+}
+@media (max-width: 370px) {
+  :root {
+    --cta-font: 13px;
+    --cta-pad: 10px;
+  }
+}
+
+.icon[data-flight] {
+  --fly-x: 100%;
+  --fly-y: -100%;
+  overflow: hidden;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+.icon[data-flight="right"] {
+  --fly-y: 0%;
+}
+.icon[data-flight="back"] {
+  --fly-x: -100%;
+  --fly-y: 0%;
+}
+.icon[data-flight="up"] {
+  --fly-x: 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button:enabled):is(:hover, :focus-visible) > .icon[data-flight] path,
+  .roles a:is(:hover, :focus-visible) b .icon[data-flight] path {
+    animation: threadturn-flight 420ms both;
+  }
+}
+
+/* Full-sized actions, header controls and compact tools share one interaction model. */
+:is(.workArea .shell, .reviewPage, .accessPage, [id="home"]) button:not([hidden]),
+.workSession .sessionExit,
+.launch .roles a b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap, var(--control-gap));
+  min-height: var(--size, var(--control-height));
+  max-width: 100%;
+  padding: 6px var(--inset-x, var(--control-pad));
+  border-radius: 50px;
+  border: 1px solid #bac4bb;
+  background: transparent;
+  color: var(--button-ink);
+  font:
+    650 var(--label, var(--control-font))/1.25 Fig,
+    sans-serif;
+  letter-spacing: -0.025em;
+  cursor: pointer;
+}
+:is(.accessPanel .accessSubmit, .workArea .shell .primary, .launch .roles b) {
+  --size: var(--cta-height);
+  --inset-x: var(--cta-pad);
+  --label: var(--cta-font);
+  --button-gap: var(--cta-gap);
+}
+:is(.workArea .shell, .reviewPage, .accessPage, [id="home"])
+  button:is(
+    .primary,
+    .action,
+    .replayAction,
+    .accessSubmit,
+    .sessionExit,
+    [id="retry"],
+    [id="signOut"]
+  ),
+.workSession button.sessionExit,
+.launch .roles a b {
+  background: var(--button-ink);
+  color: white;
+  border-color: transparent;
+}
+.launch .roles a:last-child b {
+  background: var(--button-green);
+  color: var(--button-ink);
+}
+:is(.workArea .shell, .workSession, .accessPage, .reviewPage, [id="home"])
+  button:enabled:is(:hover, :focus-visible):not([hidden]),
+.launch .roles a:is(:hover, :focus-visible) b {
+  background: var(--button-green);
+  color: var(--button-ink);
+  border-color: transparent;
+}
+:is(.workArea, .accessPage, .reviewPage, [id="home"]) button:focus-visible {
+  outline: 3px solid #086f47;
+  outline-offset: 3px;
+}
+:is(.workArea, .accessPage, .reviewPage, [id="home"]) button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.workArea, .accessPage, .reviewPage, [id="home"]) button,
+  .launch .roles a b {
+    transition: var(--control-motion);
+  }
+  :is(.workArea, .accessPage, .reviewPage, [id="home"]) button:enabled:hover,
+  .launch .roles a:hover b {
+    transform: scale(0.97);
+  }
+  :is(.workArea, .accessPage, .reviewPage, [id="home"]) button:enabled:active {
+    scale: 0.98;
+  }
+}
+
+/* Dense rows keep the same type, spacing and states without widening the ledger. */
+:is(.workArea, .reviewPage)
+  :is(table, .tools, .compact, .reference, .proof, .support, .popover, .entry)
+  button,
+.workArea .shell :is(.member, .feedRow, .follow),
+.workArea .shell aside form button {
+  --size: 36px;
+  --inset-x: 12px;
+  --label: 14px;
+  --button-gap: 8px;
+}
+:is(.workArea, .reviewPage)
+  :is(table, .tools, .compact, .reference, .proof, .support, .popover, .entry)
+  .icon[data-flight] {
+  width: 16px;
+  height: 16px;
+}
+:is(.workArea, .reviewPage) button:is(.active, [aria-pressed="true"]) {
+  background: #e3f2eb;
+  color: #065e37;
+}
+.reviewPage :is(input, select) {
+  min-height: var(--control-height);
+  border-radius: 12px;
+}
+.reviewPage nav button {
+  --inset-x: 14px;
 }

@@ -1,6 +1,6 @@
-# Phase 5 | Can Relay-v3 support an investigation queue?
+# Can Relay-v3 support an investigation queue?
 
-**Decision — keep the models offline.** The frozen weighted hybrid improved account ranking on independent synthetic worlds. Most alerts at the tested operating points still concern legitimate settlements. The strict queue excludes distribution by construction. No tested combination meets the agreed screening criteria in both cohorts. Leave the current application unchanged.
+**Decision — keep the models offline.** The frozen weighted hybrid improved account ranking on independent synthetic worlds. Most alerts at the tested operating points still concern legitimate settlements. The strict queue excludes distribution by construction. No tested combination meets the agreed screening criteria in both cohorts. The demo uses synthetic payments only.
 
 [Model cards](model-cards.md) · [Engineering review](engineering.md) · [Protocol](protocol.md) · [Run inventory](audit.json) · [Reproduction](../../analysis/phase5/README.md)
 
@@ -22,7 +22,7 @@ All active accounts consume ranking capacity. Eligible metrics exclude passive r
 
 | Frozen score | Validation AP | Test AP | Test ROC | Test matched | Shift AP | Shift matched | Hits test / shift |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Phase 2 extended XGBoost | .2331 | .2006 | .9406 | .4809 | .1867 | .4930 | 384 / 164 |
+| Extended XGBoost | .2331 | .2006 | .9406 | .4809 | .1867 | .4930 | 384 / 164 |
 | Recent GraphSAGE | .2502 | .2405 | .9548 | .5122 | .1980 | .4571 | 476 / 195 |
 | Profile GraphSAGE | .2575 | .2510 | .9591 | .5127 | .2044 | .4573 | 488 / 212 |
 | Device-free tree | .3226 | .2584 | .9563 | .4832 | .2407 | .4996 | 498 / 244 |
@@ -53,7 +53,7 @@ Each model has its own training-derived cutoff. The 2% label describes the train
 | Queue | Test hits at 10 | Test hits at 25 | Test benign at 25 | Shift hits at 10 | Shift hits at 25 | Shift benign at 25 |
 |---|---:|---:|---:|---:|---:|---:|
 | Relay expert only | 18 | 38 | 806 | 4 | 14 | 312 |
-| Phase 2 extended | 30 | 68 | 1,113 | 17 | 37 | 412 |
+| Extended | 30 | 68 | 1,113 | 17 | 37 | 412 |
 | Profile GraphSAGE | 27 | 70 | 1,098 | 10 | 41 | 415 |
 | Candidate tree | 29 | 67 | 1,098 | 18 | 42 | 420 |
 | Direct rank fusion | 28 | 77 | 1,117 | 17 | 42 | 418 |
