@@ -75,12 +75,18 @@ export function CaptureSheet({
   const submitted = item.verification?.capture_status === "submitted";
   const busy = client.busy || stage === "sending";
   const config = client.state.capture_public;
-  const canPhoto =
-    config &&
-    client.state.capture_eligible?.includes(item.id) &&
-    !item.verification &&
-    window.isSecureContext &&
-    !!navigator.mediaDevices?.getUserMedia;
+  const unavailable = !config
+    ? "Camera verification is not configured on this server."
+    : item.verification
+      ? "A photo has already been handled for this payment."
+      : !client.state.capture_eligible?.includes(item.id)
+        ? "Open this payment in the browser where you sent it. For a payment from an earlier server session, start a new payment."
+        : !window.isSecureContext
+          ? "Open FraudShield over HTTPS or localhost to use your camera."
+          : !navigator.mediaDevices?.getUserMedia
+            ? "Open FraudShield in a browser with camera support."
+            : "";
+  const canPhoto = !unavailable;
   function stop() {
     generation.current++;
     stream.current?.getTracks().forEach((track) => track.stop());
@@ -116,7 +122,7 @@ export function CaptureSheet({
     const id = generation.current;
     try {
       const media = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 480 } },
+        video: { facingMode: { ideal: "user" }, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       if (id !== generation.current) {
@@ -148,8 +154,16 @@ export function CaptureSheet({
   function take() {
     const v = video.current!;
     const side = Math.min(v.videoWidth, v.videoHeight);
-    if (!side) {
-      fail("Camera is starting. Try again.");
+    const track = stream.current?.getVideoTracks()[0];
+    if (
+      !track ||
+      track.readyState !== "live" ||
+      track.muted ||
+      v.paused ||
+      v.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+      !side
+    ) {
+      fail("Waiting for a live camera frame. Check the camera and try again.");
       return;
     }
     canvas
@@ -254,9 +268,10 @@ export function CaptureSheet({
                 {canPhoto ? (
                   <>
                     <p>
-                      An optional photo helps an authorized investigator review this payment. Only
-                      investigators with the demo key can open it. It is deleted when the demo
-                      resets or stops, or after 15 minutes, whichever comes first. No face matching.
+                      Your device’s camera will open for a live photo. You can review it before
+                      sharing. Only authorized investigators with the demo key can view it for
+                      payment review. It is deleted when the demo resets or stops, or after 15
+                      minutes, whichever comes first. No face matching.
                     </p>
                     <label>
                       <input
@@ -264,29 +279,32 @@ export function CaptureSheet({
                         checked={consent}
                         onChange={(e) => agree(e.target.checked)}
                       />
-                      I agree to capture and share a photo for review. I am a consenting adult or I
-                      am using synthetic images only.
+                      I consent to taking and sharing a live photo for review. Only consenting
+                      adults or synthetic test images may appear.
                     </label>
                     <button className="primary" disabled={!consent || busy} onClick={open}>
                       Open camera
                     </button>
                   </>
                 ) : (
-                  <p>
-                    Photo capture is unavailable. You can still confirm this payment without a
-                    photo.
-                  </p>
+                  <p>{unavailable} You can still confirm this payment without a photo.</p>
                 )}
               </>
             )}
             {stage === "opening" && <p>Waiting for camera permission…</p>}
-            <div className="photoFrame" hidden={!["live", "review", "sending"].includes(stage)}>
-              <video ref={video} muted playsInline hidden={stage !== "live"} />
+            <div className="photoFrame" hidden={stage === "intro"}>
+              <video
+                ref={video}
+                aria-label="Live camera preview"
+                muted
+                playsInline
+                hidden={stage !== "opening" && stage !== "live"}
+              />
               <canvas
                 ref={canvas}
                 width={size}
                 height={size}
-                hidden={stage === "live"}
+                hidden={stage === "live" || stage === "opening"}
                 aria-label="Captured photo preview"
               />
             </div>
@@ -297,10 +315,7 @@ export function CaptureSheet({
             )}
             {(stage === "review" || stage === "sending") && (
               <>
-                <p>
-                  Submit only a synthetic image or a photo of a consenting adult. You’ll confirm the
-                  payment separately.
-                </p>
+                <p>Review the photo before sharing. You’ll confirm the payment separately.</p>
                 <div className="photoActions">
                   <button disabled={busy} onClick={open}>
                     Retake

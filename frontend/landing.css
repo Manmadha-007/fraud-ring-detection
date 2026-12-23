@@ -25,8 +25,10 @@
 .launch nav {
   position: absolute;
   inset: 0 0 auto;
+  --bar: 72px;
+  --rule: #dfe9e6;
   height: var(--bar);
-  background: #fff;
+  background: inherit;
   padding: 0 4.4%;
   justify-content: space-between;
   border-bottom: 1px solid var(--rule);
@@ -37,8 +39,9 @@
   align-items: center;
   gap: 10px;
 }
-.launch nav b {
-  font-size: 22px;
+.launch nav svg {
+  width: 1em;
+  height: 1.125em;
 }
 .launch nav span {
   color: var(--muted);
@@ -49,7 +52,6 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #05966912;
   background: #059669;
 }
 .launch svg {
@@ -142,6 +144,11 @@
   font-size: 14px;
   margin: 0;
 }
+@media (max-width: 800px) {
+  .launch nav b {
+    font-size: 17px;
+  }
+}
 @media (max-width: 740px) {
   .launch h1 {
     font-size: clamp(30px, 7.6vw, 48px);
@@ -182,7 +189,6 @@
     font-size: 13px;
   }
   .launch nav b {
-    font-size: 18px;
     gap: 6px;
   }
   .launch nav span {
