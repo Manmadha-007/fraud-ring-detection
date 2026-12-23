@@ -61,6 +61,7 @@ export type Attempt = {
   };
 };
 export type State = {
+  device_check?: boolean;
   capture_public?: string | null;
   available_captures?: string[];
   capture_eligible?: string[];

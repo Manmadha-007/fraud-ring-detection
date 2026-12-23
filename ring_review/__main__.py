@@ -14,6 +14,8 @@ if __name__ == "__main__":
         os.environ["RING_MODEL"] = "graphsage"
     if os.getenv("RING_MODEL") == "graphsage":
         os.environ.setdefault("RING_DB", ".local/phase7-graphsage.sqlite3")
+    if not os.getenv("RING_TUNNEL_ORIGIN"):
+        os.environ.setdefault("RING_DEVICE_CHECK", "1")
     uvicorn.run(
         "ring_review.app:app",
         host="127.0.0.1",

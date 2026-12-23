@@ -4,11 +4,15 @@ Threadturn follows synthetic payments through a directed graph. An investigator 
 
 [Hosted demo](https://fraud-ring-detection-umber.vercel.app/) · [Final evaluation](reports/phase5/README.md) · [Model cards](reports/phase5/model-cards.md) · [Architecture](ARCHITECTURE.md)
 
-For passwordless access, choose **Sign in** and then **Continue as jury**. Duplicate the signed-in tab to share one temporary workspace between Payments and Investigation.
+For passwordless access, choose **Sign in**, then **Continue as jury** and select a workspace. Duplicate the signed-in tab to share one temporary workspace between Payments and Investigation.
+
+## Local wallet confirmation
+
+Run `python -m ring_review` on loopback. In Payments, take a selfie with a consenting adult or use a simulated camera, check the approximate location and confirm or decline. The browser sends two acknowledgements only. This demonstration does not authenticate identity. Held payments cannot proceed. Set `RING_DEVICE_CHECK=0` before starting for the original offline walkthrough without device permissions. The separate encrypted capture configuration takes precedence. Hosted camera and location access remain disabled.
 
 ## Local jury preview with payment history
 
-Run `npm run bundle` and `npm run prepare:replay` with the project environment active. For the optional camera step, configure `RING_CAPTURE_CONFIG` using the local capture instructions below. Start `python -m scripts.jury_preview` and open [Payments](http://127.0.0.1:8013/#/pay). Choose **Continue as jury**, duplicate the tab and switch the duplicate to Investigation. Each sign-in starts its own synthetic World 04 replay. A new replay keeps the previous scenario in the same session. Use synthetic frames or consenting adult testers only. The camera is optional. Submitting a photo still requires separate payment confirmation.
+Run `npm run bundle` and `npm run prepare:replay` with the project environment active. For the optional camera step, configure `RING_CAPTURE_CONFIG` using the local capture instructions below. Start `python -m scripts.jury_preview` and open [Payments](http://127.0.0.1:8013/#/pay). Choose **Continue as jury** and **Payments**, duplicate the tab and switch the duplicate to Investigation. Each sign-in starts its own synthetic World 04 replay. A new replay keeps the previous scenario in the same session. Use synthetic frames or consenting adult testers only. The camera is optional. Submitting a photo still requires separate payment confirmation.
 
 The preview binds to loopback and excludes production credentials. Email sign-in requires the real hosted configuration. Without private artifacts the preview labels mock scoring and the research queue may be unavailable. Hosted jury replay is opt-in with `RING_JURY_REPLAY=1` and a verified extract prepared at build time. Leave this unset for the original hosted behavior. Hosted photo capture remains disabled.
 

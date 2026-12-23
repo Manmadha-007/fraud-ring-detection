@@ -184,21 +184,20 @@ body:has(.edition #menu[open]) {
     overscroll-behavior: contain;
   }
   @media (prefers-reduced-motion: no-preference) {
-    @supports (transition-behavior: allow-discrete) and (clip-path: circle(hypot(50vw, 100dvh))) {
+    @supports (clip-path: circle(hypot(50vw, 100dvh))) {
       #menu {
-        clip-path: circle(0% at var(--menu-origin));
-        transition:
-          clip-path 520ms cubic-bezier(0.48, 0, 0.4, 1),
-          display 520ms allow-discrete,
-          overlay 520ms allow-discrete;
+        --reveal: 720ms;
+        --closed: circle(calc(var(--control-height) / 2) at var(--menu-origin));
+        clip-path: var(--closed);
+        transition: clip-path var(--reveal) cubic-bezier(0.58, 0, 0.7, 0.92);
       }
-      #menu[open] {
+      #menu[data-expanded] {
         clip-path: circle(hypot(var(--menu-x), 100dvh - var(--menu-y) + 2px) at var(--menu-origin));
-        transition: clip-path 720ms cubic-bezier(0.3, 0.08, 0.42, 1);
+        transition-timing-function: cubic-bezier(0.3, 0.08, 0.42, 1);
       }
       @starting-style {
-        #menu[open] {
-          clip-path: circle(0% at var(--menu-origin));
+        #menu[data-expanded] {
+          clip-path: var(--closed);
         }
       }
     }
@@ -208,60 +207,83 @@ body:has(.edition #menu[open]) {
     flex: none;
     background: black;
   }
-  #menu .toggle,
   #menu .right .pill {
     background: var(--button-ink);
     color: white;
     transition:
-      background-color 260ms ease 150ms,
-      color 145ms ease 215ms;
+      background-color 260ms ease 355ms,
+      color 145ms ease 410ms;
   }
-  #menu[open] .toggle {
-    background: white;
-    color: black;
-    transition-delay: 55ms, 105ms;
-  }
-  #menu[open] .right .pill {
+  #menu[data-expanded] .right .pill {
     background: var(--green);
     color: black;
     transition-delay: 105ms, 165ms;
   }
-  #menu[open] .right .pill:hover {
+  #menu[data-expanded] .right .pill:hover {
     background: white;
     transition-delay: 0ms;
+  }
+  /* Invert both bars as one shape so the center of the X stays solid. */
+  #menu .toggle {
+    position: relative;
+    isolation: isolate;
+    background: var(--button-ink);
+    color: white;
+    padding: 0;
+  }
+  #menu .toggle::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: white;
+    scale: 0;
+    transition: scale 260ms cubic-bezier(0.75, 0, 0.75, 0.9) 405ms;
+  }
+  #menu[data-expanded] .toggle::before {
+    scale: 1;
+    transition: scale 260ms ease 55ms;
+  }
+  #menu .menuBars {
+    display: grid;
+    position: relative;
+    mix-blend-mode: difference;
   }
   #menu .toggle i {
     grid-area: 1/1;
     translate: 0 -3.5px;
     rotate: 0deg;
+    /* Mirror the two opening intervals around the end of the reveal. */
     transition:
-      rotate 250ms cubic-bezier(0.42, 0, 0.25, 1),
-      translate 210ms ease 165ms;
+      rotate 330ms cubic-bezier(0.76, 0, 0.78, 0.22) 215ms,
+      translate 225ms cubic-bezier(0.75, 0, 0.65, 1) 460ms;
   }
   #menu .toggle i + i {
     translate: 0 3.5px;
   }
-  #menu[open] .toggle i {
+  #menu[data-expanded] .toggle i {
     translate: 0 0;
     rotate: 45deg;
     transition:
       translate 225ms cubic-bezier(0.35, 0, 0.25, 1) 35ms,
       rotate 330ms cubic-bezier(0.22, 0.78, 0.24, 1) 175ms;
   }
-  #menu[open] .toggle i + i {
+  #menu[data-expanded] .toggle i + i {
     rotate: -45deg;
   }
   @starting-style {
-    #menu[open] .right .pill,
-    #menu[open] .toggle {
-      background: #121713;
+    #menu[data-expanded] .right .pill {
+      background: var(--button-ink);
       color: white;
     }
-    #menu[open] .toggle i {
+    #menu[data-expanded] .toggle::before {
+      scale: 0;
+    }
+    #menu[data-expanded] .toggle i {
       translate: 0 -3.5px;
       rotate: 0deg;
     }
-    #menu[open] .toggle i + i {
+    #menu[data-expanded] .toggle i + i {
       translate: 0 3.5px;
       rotate: 0deg;
     }
@@ -457,13 +479,13 @@ body:has(.edition #menu[open]) {
     #menu .tile,
     #menu .links {
       opacity: 0;
-      translate: 0 8px;
+      translate: 0 12px;
       transition:
-        opacity 210ms ease,
-        translate 260ms ease,
+        opacity 295ms cubic-bezier(0.75, 0, 0.75, 0.9) calc(425ms - var(--enter, 170ms)),
+        translate 420ms cubic-bezier(0.75, 0, 0.8, 0.25) calc(300ms - var(--enter, 170ms)),
         background-color 220ms;
     }
-    #menu[open] :is(.tile, .links) {
+    #menu[data-expanded] :is(.tile, .links) {
       opacity: 1;
       translate: 0 0;
       transition:
@@ -496,7 +518,7 @@ body:has(.edition #menu[open]) {
       }
     }
     @starting-style {
-      #menu[open] :is(.tile, .links) {
+      #menu[data-expanded] :is(.tile, .links) {
         opacity: 0;
         translate: 0 12px;
       }

@@ -724,3 +724,87 @@
     display: none;
   }
 }
+
+.duo .paymentCheck {
+  background: #edf6ef;
+  color: #123a29;
+}
+.selfieFrame {
+  display: grid;
+  place-items: center;
+  height: 144px;
+  color: #21583e;
+  background: #d9eee1;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.selfieFrame video:not([hidden]) {
+  width: 100%;
+  min-width: 0;
+  height: 144px;
+  object-fit: contain;
+  background: #12221a;
+  transform: scaleX(-1);
+}
+.paymentCheck canvas {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+  float: right;
+  margin: 4px 0 8px 10px;
+  transform: scaleX(-1);
+}
+.shell .paymentCheck .riskNote {
+  border-left: 3px solid #b56715;
+  padding-left: 8px;
+  margin-block: 8px;
+  color: #743b0c;
+}
+.checkSteps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  overflow-clip-margin: 5px;
+  border-top: 1px solid #c7dcd0;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.checkSteps > div {
+  grid-area: 1 / 1;
+  align-self: start;
+  translate: 0 0;
+}
+.checkSteps > [inert] {
+  opacity: 0;
+  translate: 110% 0;
+}
+.checkSteps > [inert]:last-child {
+  translate: -110% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .checkSteps > div {
+    transition:
+      translate 560ms cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 560ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .checkSteps > div:not([inert]) button {
+    animation: paymentStepIn 220ms ease-in-out 200ms both;
+  }
+  .checkSteps > div:not([inert]) button:nth-of-type(2) {
+    animation-delay: 270ms;
+  }
+  .checkSteps > div:not([inert]) button:nth-of-type(3) {
+    animation-delay: 340ms;
+  }
+}
+@keyframes paymentStepIn {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.shell .paymentCheck [role="alert"] {
+  color: #912c24;
+}

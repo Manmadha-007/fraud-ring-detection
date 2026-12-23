@@ -179,6 +179,8 @@ def run():
                 expect(entry).to_be_in_viewport()
                 page.screenshot(path=OUT / f"jury-{width}.png")
                 entry.click()
+                page.get_by_role("button", name="Investigation", exact=True).click()
+                page.get_by_role("link", name="Ring queue", exact=True).click()
                 expect(page.locator(".workSession")).to_contain_text("Jury demo")
                 page.reload()
                 page.get_by_role("button", name="Run detection").click()

@@ -387,6 +387,130 @@ class BrowserCheck(unittest.TestCase):
             finally:
                 browser.close()
 
+    def take_payment_photo(self, page: Page) -> None:
+        page.get_by_role("button", name="Open camera", exact=True).click()
+        video = page.locator(".selfieFrame video")
+        expect(video).to_be_visible()
+        shutter = page.get_by_role("button", name="Take photo", exact=True)
+        expect(shutter).to_be_enabled()
+        page.locator(".checkSteps").evaluate(
+            "(panel) => Promise.all(panel.getAnimations({subtree:true})"
+            ".map(a=>a.finished.catch(()=>{})))"
+        )
+        shutter.click()
+        canvas = page.locator(".paymentCheck canvas")
+        expect(canvas).to_have_attribute("width", "320")
+        self.assertTrue(
+            canvas.evaluate(
+                """c => {const [r,g,b,a]=c.getContext('2d').getImageData(100,100,1,1).data;
+            return g > r && g > b && a === 255}"""
+            )
+        )
+        self.assertEqual(page.evaluate("window.deviceTrack.readyState"), "ended")
+
+    def confirm_payment(self, page: Page) -> None:
+        submit = page.get_by_role("button", name="Confirm and send")
+        expect(page.get_by_role("button", name="Use my location")).to_have_count(0)
+        self.take_payment_photo(page)
+        expect(submit).to_be_disabled()
+        page.get_by_role("button", name="Use my location").click()
+        expect(page.locator(".paymentCheck")).to_contain_text("12.34, 56.78")
+        with page.expect_request("**/verify") as sent:
+            submit.click()
+        self.assertEqual(
+            sent.value.post_data_json,
+            {"approve": True, "photo_confirmed": True, "location_confirmed": True},
+        )
+
+    def test_device_wallet(self) -> None:
+        from unittest.mock import patch
+
+        from ring_review.app import create_app
+
+        with patch.dict(
+            os.environ, {"RING_DEVICE_CHECK": "1", "RING_MODEL": "mock", "RING_VIEW": "empty"}
+        ):
+            device_app = create_app(None, None)
+        with local_server(device_app) as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(
+                executable_path=os.getenv("RING_BROWSER_PATH"),
+                args=["--use-fake-device-for-media-stream"],
+            )
+            try:
+                page = browser.new_page(
+                    viewport={"width": 1280, "height": 720},
+                    permissions=["camera", "geolocation"],
+                    geolocation={"latitude": 12.34, "longitude": 56.78},
+                )
+                # Exercise the real video and canvas path with a known synthetic frame.
+                page.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>{
+                    const c=document.createElement('canvas');
+                    c.width=320; c.height=240;
+                    const ctx=c.getContext('2d');
+                    const stream=c.captureStream(24);
+                    window.deviceTrack=stream.getVideoTracks()[0];
+                    const paint=()=>{
+                        if(stream.active){
+                            ctx.fillStyle='#087f42';
+                            ctx.fillRect(0,0,320,240);
+                            requestAnimationFrame(paint);
+                        }
+                    };
+                    paint();
+                    return stream;
+                }""")
+
+                errors: list[str] = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.goto(base + "/#/pay")
+                sender = page.locator(".Sender .funds strong")
+                receiver = page.locator(".Receiver .funds strong")
+                notice = page.locator(".incoming")
+                expect(sender).to_have_text("₹10,000.00")
+                expect(receiver).to_have_text("₹10,000.00")
+                expect(page.locator(".wire")).to_have_count(0)
+                page.get_by_label("Recipient", exact=True).select_option("c")
+                expect(page.locator(".Receiver .profile")).to_contain_text("Account C")
+                self.assertTrue(
+                    page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+                )
+                amount = page.get_by_label("Amount in rupees")
+                amount.fill("300")
+                send = page.get_by_role("button", name="Send payment")
+                send.evaluate("button => { button.click(); button.click() }")
+                expect(page.locator(".corridor")).to_have_attribute("data-phase", "pending")
+                expect(receiver).to_have_text("₹10,000.00")
+                self.take_payment_photo(page)
+                page.get_by_role("button", name="Back to photo").click()
+                expect(receiver).to_have_text("₹10,000.00")
+                self.confirm_payment(page)
+                expect(notice).to_contain_text("Payment received")
+                expect(receiver).to_have_text("₹10,300.00")
+                expect(sender).to_have_text("₹9,700.00")
+                expect(page.locator(".Receiver .entry")).to_have_count(1)
+                expect(page.locator(".Sender .entry")).to_have_count(1)
+                page.locator(".Receiver summary").click()
+                expect(page.locator(".Receiver details")).to_contain_text("mock")
+                page.screenshot(path="test-results/device-allow.png")
+                page.emulate_media(reduced_motion="reduce")
+                page.set_viewport_size({"width": 320, "height": 720})
+                amount.fill("1.25")
+                send.click()
+                self.confirm_payment(page)
+                expect(receiver).to_have_text("₹10,301.25")
+                amount.fill("2")
+                send.click()
+                expect(page.get_by_role("button", name="Use my location")).to_have_count(0)
+                page.get_by_role("button", name="Decline", exact=True).click()
+                expect(page.locator(".corridor")).to_have_attribute("data-phase", "declined")
+                expect(receiver).to_have_text("₹10,301.25")
+                self.assertTrue(
+                    page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                )
+                self.assertEqual(errors, [])
+            finally:
+                browser.close()
+
     def test_dual_wallet(self) -> None:
         from ring_review.app import create_app
 

@@ -7,7 +7,7 @@ import "./landing";
 import { Wallet } from "./Wallet";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { api, useWorkspace, type Client, type Metrics } from "./client";
+import { api, useWorkspace, type Client, type Metrics, type State } from "./client";
 import { Investigate } from "./Investigate";
 import "./workspace.css";
 
@@ -23,7 +23,7 @@ function ReplayAction({ client: c }: { client: Client }) {
     </button>
   );
 }
-function Evaluation() {
+function Evaluation({ state }: { state: State }) {
   const [data, show] = useState<Metrics>(),
     [threshold, set] = useState(50),
     [retry, reload] = useState(0),
@@ -45,6 +45,37 @@ function Evaluation() {
       window.clearTimeout(timer);
     };
   }, [threshold, retry]);
+  if (data?.status === "pending") {
+    const settled = state.payments.filter((p) => p.status === "settled");
+    const amount = settled.reduce((total, p) => total + p.payment.amount_paise, 0);
+    return (
+      <section className="panel evaluationSummary">
+        <h2>Payment activity</h2>
+        <dl>
+          <div>
+            <dt>Payments</dt>
+            <dd>{state.payments.length}</dd>
+          </div>
+          <div>
+            <dt>Settled</dt>
+            <dd>{settled.length}</dd>
+          </div>
+          <div>
+            <dt>Amount settled</dt>
+            <dd>
+              {(amount / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" })}
+            </dd>
+          </div>
+        </dl>
+        <h2>Account evaluation</h2>
+        <p>
+          Precision, recall and F1 are unavailable for this model. Open{" "}
+          <a href="#/benchmark">Model comparison</a> to review results from a separate ring
+          detection scenario.
+        </p>
+      </section>
+    );
+  }
   const updating = !data || (data.status === "ready" && data.threshold !== threshold);
   return (
     <section className="panel accountMetrics">
@@ -69,8 +100,6 @@ function Evaluation() {
         <p role="alert">
           {error} <button onClick={() => reload((n) => n + 1)}>Retry</button>
         </p>
-      ) : data?.status === "pending" ? (
-        <p>Evaluation pending. A matching trained export and evaluation file are required.</p>
       ) : !data ? (
         <p>Loading frozen scores…</p>
       ) : (
@@ -151,7 +180,7 @@ function Workspace({ route }: { route: string }) {
         ) : !s.admin ? (
           <p>Investigator access is required.</p>
         ) : evaluation ? (
-          <Evaluation />
+          <Evaluation state={s} />
         ) : (
           <Investigate client={{ ...c, state: s }} />
         )}
@@ -173,7 +202,7 @@ function App() {
   const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
   const inside = destinations.some(([path]) => path === route);
   useEffect(() => {
-    if (!inside)
+    if (!inside && route !== "signin")
       document.title =
         route === "status" ? "Service status · Threadturn" : "Threadturn · Payment investigations";
   }, [inside, route]);

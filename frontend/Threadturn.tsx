@@ -1,3 +1,4 @@
+import { origin } from "./client";
 import { Arrow } from "./Arrow";
 import { SignOut } from "./WorkspaceHeader";
 import { Mark } from "./Mark";
@@ -323,6 +324,23 @@ export function Landing({ logout }: { logout?: () => void }) {
   function select(i: number) {
     setStep(i);
   }
+  async function closeMenu(afterClose?: () => void) {
+    const dialog = menu.current;
+    if (!dialog?.open || !dialog.hasAttribute("data-expanded")) return;
+    dialog.removeAttribute("data-expanded");
+    // Keep the modal in the top layer until its actual clip transition ends.
+    // Reduced motion and browsers without a reveal have no transition to await.
+    const wipe = dialog
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === "clip-path",
+      );
+    if (wipe) await Promise.allSettled([wipe.finished]);
+    if (!dialog.isConnected || !dialog.open) return;
+    dialog.close();
+    afterClose?.();
+  }
   function navigate(event: MouseEvent<HTMLDivElement>) {
     const link = (event.target as Element).closest("a");
     if (
@@ -334,10 +352,17 @@ export function Landing({ logout }: { logout?: () => void }) {
       event.altKey
     )
       return;
-    menu.current?.close();
-    if (link.hasAttribute("data-history")) showHistory(true);
-    if (!link.hash.startsWith("#/")) {
-      event.preventDefault();
+    const inMenu = menu.current?.contains(link);
+    const route = link.hash.startsWith("#/");
+    if (!inMenu && route) return;
+    event.preventDefault();
+    function follow() {
+      if (!link) return;
+      if (route) {
+        location.hash = link.hash;
+        return;
+      }
+      if (link.hasAttribute("data-history")) showHistory(true);
       const target = document.getElementById(link.hash.slice(1));
       target?.setAttribute("tabindex", "-1");
       target?.focus({ preventScroll: true });
@@ -345,17 +370,20 @@ export function Landing({ logout }: { logout?: () => void }) {
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       });
     }
+    if (inMenu) void closeMenu(follow);
+    else follow();
   }
+  const signInHref = origin ? "#/investigate" : "#/signin";
   const sessionAction = logout ? (
     <SignOut
       className="pill green"
       logout={() => {
-        menu.current?.close();
-        logout();
+        if (menu.current?.open) void closeMenu(logout);
+        else logout();
       }}
     />
   ) : (
-    <a href="#/investigate" className="pill green">
+    <a href={signInHref} className="pill green">
       Sign in <Arrow direction="out" />
     </a>
   );
@@ -386,6 +414,7 @@ export function Landing({ logout }: { logout?: () => void }) {
               const gap = window.innerWidth - document.documentElement.clientWidth;
               menu.current?.style.setProperty("--menu-gap", gap + "px");
               setMenuOpen(true);
+              menu.current?.setAttribute("data-expanded", "");
               menu.current?.showModal();
               menu.current?.querySelector<HTMLElement>(".menubody")?.scrollTo(0, 0);
             }}
@@ -395,7 +424,16 @@ export function Landing({ logout }: { logout?: () => void }) {
           </button>
         </div>
       </header>
-      <dialog onClose={() => setMenuOpen(false)} ref={menu} id="menu" aria-label="Navigation">
+      <dialog
+        onCancel={(event) => {
+          event.preventDefault();
+          void closeMenu();
+        }}
+        onClose={() => setMenuOpen(false)}
+        ref={menu}
+        id="menu"
+        aria-label="Navigation"
+      >
         <header>
           <a href="#top" className="siglogo">
             <Mark />
@@ -404,13 +442,11 @@ export function Landing({ logout }: { logout?: () => void }) {
           <div className="right">
             {sessionAction}
 
-            <button
-              className="toggle"
-              aria-label="Close menu"
-              onClick={() => menu.current?.close()}
-            >
-              <i></i>
-              <i></i>
+            <button className="toggle" aria-label="Close menu" onClick={() => void closeMenu()}>
+              <span className="menuBars" aria-hidden="true">
+                <i></i>
+                <i></i>
+              </span>
             </button>
           </div>
         </header>
@@ -476,7 +512,7 @@ export function Landing({ logout }: { logout?: () => void }) {
               </div>
               <Arrow direction="out" />
             </a>
-            <a className="tile tile5" href="#/investigate">
+            <a className="tile tile5" href={logout ? "#/investigate" : signInHref}>
               <span>
                 {logout ? "Open" : "Sign in to"}
                 <br />
@@ -621,8 +657,8 @@ export function Landing({ logout }: { logout?: () => void }) {
             <details name="threadturn-faq">
               <summary>Does the demo move real money?</summary>
               <p>
-                No. The wallet uses simulated balances. Its history is separate from these frozen
-                case records.
+                No. The wallet uses simulated balances. Payments you make there won’t change the
+                seven transfers in this case.
               </p>
             </details>
             <details name="threadturn-faq">

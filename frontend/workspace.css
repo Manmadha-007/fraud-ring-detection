@@ -70,10 +70,14 @@
   height: 44px;
 }
 .workHeader nav {
+  position: relative;
+  isolation: isolate;
+  background: white;
   gap: 3px;
   justify-content: center;
 }
 .workHeader nav a {
+  position: relative;
   border-radius: 30px;
   padding: 10px clamp(10px, 1vw, 19px);
   font:
@@ -82,9 +86,45 @@
   letter-spacing: -0.025em;
   white-space: nowrap;
 }
-.workHeader nav a[aria-current] {
+.workHeader nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--tab-width, 0px);
+  height: var(--tab-height, 0px);
+  transform: translate(var(--tab-x, 0px), var(--tab-y, 0px));
+  border-radius: 30px;
   background: var(--ink);
+  pointer-events: none;
+}
+/* Keep labels legible as the dark pill passes underneath them. */
+.workHeader nav a span {
+  position: relative;
   color: white;
+  mix-blend-mode: difference;
+}
+.workHeader nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 14% 5px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--button-green);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.workHeader nav a:not([aria-current]):is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workHeader nav::before {
+    transition:
+      transform 480ms cubic-bezier(0.22, 0.86, 0.32, 1.12),
+      width 420ms cubic-bezier(0.22, 0.86, 0.32, 1.12);
+  }
+  .workHeader nav a::after {
+    transition: transform 320ms ease-out;
+  }
 }
 .workSession {
   gap: 15px;
@@ -203,11 +243,85 @@
   font-family: Bric, sans-serif;
   letter-spacing: -0.025em;
 }
+.workArea .admin .evaluationSummary {
+  margin: 0;
+}
+.evaluationSummary dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  padding-block: var(--s4);
+  margin: var(--s6) 0;
+  border-block: 1px solid var(--line);
+}
+.evaluationSummary dt {
+  color: var(--muted);
+}
+.evaluationSummary dd {
+  margin: 4px 0 0;
+  font:
+    600 clamp(22px, 2vw, 32px)/1.2 Bric,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.workArea .evaluationSummary a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.workArea .evaluationSummary p:last-child {
+  margin-bottom: 0;
+  max-width: 72ch;
+}
+@media (max-width: 640px) {
+  .evaluationSummary dl {
+    grid-template-columns: 1fr 1fr;
+  }
+  .evaluationSummary dl > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+.workArea .cases section > h1 {
+  margin: var(--s2) 0 var(--s3);
+}
+.workArea .cases section > p {
+  font:
+    500 16px/1.5 Fig,
+    sans-serif;
+  color: var(--muted);
+}
+.workArea .shell h2,
+.workArea .shell h3 {
+  font-family: Bric, sans-serif;
+  letter-spacing: -0.025em;
+}
 .workArea .cases th {
   font:
     600 14px Fig,
     sans-serif;
   background: #edf5ee;
+}
+.workArea .cases .run {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px var(--s4);
+  padding: 0 0 var(--s4);
+  margin-bottom: var(--s4);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.workArea .cases .run span:last-child {
+  font:
+    500 12px/1.5 Mono,
+    monospace;
+  color: var(--muted);
+}
+.workArea .cases .sheet > :first-child {
+  margin-top: 0;
+}
+.workArea .cases .sheet > :last-child {
+  margin-bottom: 0;
 }
 .workArea :is(select, input) {
   accent-color: #087542;
@@ -425,10 +539,6 @@
   min-height: var(--control-height);
   display: inline-flex;
   align-items: center;
-}
-.workArea .workHeader nav a:hover {
-  background: var(--button-green);
-  color: var(--button-ink);
 }
 .workArea .admin.shell {
   color-scheme: light;

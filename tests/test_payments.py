@@ -117,6 +117,25 @@ class Payments(unittest.TestCase):
         )
         self.assertEqual(hosted.post(URL, json=BODY).status_code, 404)
 
+    def test_device_confirmation(self) -> None:
+        with patch.dict(os.environ, {"RING_DEVICE_CHECK": "1"}):
+            c = self.client()
+        self.login(c)
+        first = c.post(URL, json=BODY).json()
+        self.assertEqual(first["assessment"]["model"]["provider"], "mock")
+        self.assertEqual(first["status"], "verification_required")
+        self.assertEqual(c.post(URL, json=BODY).json(), first)
+        path = f"{URL}/{first['id']}/verify"
+        for missing in ({}, {"photo_confirmed": True}, {"location_confirmed": True}):
+            self.assertEqual(c.post(path, json={"approve": True, **missing}).status_code, 422)
+        self.assertFalse(c.get("/v1/ledger").json()["payments"])
+        confirmation = {"approve": True, "photo_confirmed": True, "location_confirmed": True}
+        self.assertEqual(c.post(path, json=confirmation).json()["status"], "settled")
+        self.assertEqual(c.post(path, json=confirmation).status_code, 409)
+        self.assertEqual(c.post(URL, json={**BODY, "receiver": "c"}).status_code, 409)
+        self.assertEqual(len(c.get("/v1/ledger").json()["payments"]), 1)
+        self.assertEqual(c.get("/v1/alerts").json(), [])
+
     def test_settle_once(self) -> None:
         c = self.client()
         self.login(c)

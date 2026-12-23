@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Arrow } from "./Arrow";
 import { origin } from "./client";
 import { Mark } from "./Mark";
@@ -19,16 +20,34 @@ export function WorkspaceHeader({
   role?: string;
   logout: () => void;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = nav.current!;
+    const active = bar.querySelector<HTMLElement>("[aria-current]");
+    if (!active) return;
+    const align = () => {
+      bar.style.setProperty("--tab-x", active.offsetLeft + "px");
+      bar.style.setProperty("--tab-y", active.offsetTop + "px");
+      bar.style.setProperty("--tab-width", active.offsetWidth + "px");
+      bar.style.setProperty("--tab-height", active.offsetHeight + "px");
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(bar);
+    bar.querySelectorAll("a").forEach((link) => observer.observe(link));
+    return () => observer.disconnect();
+  }, [route]);
+
   return (
     <header className="workHeader">
       <a href="#top" aria-label="Threadturn home" className="workBrand">
         <Mark />
         threadturn
       </a>
-      <nav aria-label="Workspaces">
+      <nav ref={nav} aria-label="Workspaces">
         {destinations.map(([path, label]) => (
           <a key={path} href={"#/" + path} aria-current={route === path ? "page" : undefined}>
-            {label}
+            <span>{label}</span>
           </a>
         ))}
       </nav>

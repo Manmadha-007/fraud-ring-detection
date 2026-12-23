@@ -41,6 +41,8 @@ from ring_review.storage import Book, Store, Workspace, balances
 
 class Verification(Input):
     approve: bool
+    photo_confirmed: bool = False
+    location_confirmed: bool = False
 
 
 def configured_model(loader: Loader | None) -> ModelProvider:
@@ -93,6 +95,8 @@ def attach(
     jury_replay = local_jury or os.getenv("RING_JURY_REPLAY") == "1"
     photos = Captures(None if hosted else os.getenv("RING_CAPTURE_CONFIG"))
     app.state.photos = photos.config is not None or jury_capture.config is not None
+    device_check = not hosted and not app.state.photos and os.getenv("RING_DEVICE_CHECK") == "1"
+    app.state.device_check = device_check
     model = configured_model(loader)
     exposure_policy = ExposurePolicy.model_validate_json(
         os.getenv("RING_EXPOSURE_POLICY", "{}")
@@ -328,6 +332,7 @@ def attach(
             "choices": choices,
             "model": ctx.ledger.model.info,
             "policy": s.policy,
+            "device_check": device_check,
             "capture_public": ctx.photos.config.public if ctx.photos.config else None,
             "available_captures": list(ctx.photos.images) if ctx.admin else [],
             "capture_eligible": [k for k, v in ctx.photos.owners.items() if v == ctx.sender],
@@ -368,7 +373,9 @@ def attach(
                     if ctx.photos.config and ctx.sender:
                         ctx.photos.owners[item.id] = ctx.sender
                 publish(ctx, "attempt", item.id, "pending")
-                item = await asyncio.to_thread(ledger.complete, item)
+                item = await asyncio.to_thread(
+                    ledger.complete, item, confirm_routine=device_check
+                )
                 ctx.state.capture(ledger)
                 await save(ctx)
                 prediction = ledger.prediction
@@ -469,6 +476,13 @@ def attach(
         ctx: Annotated[Context, Depends(access)],
     ) -> Attempt:
         prior = await lookup(key, ctx)
+        if (
+            device_check
+            and prior.status == "verification_required"
+            and verification.approve
+            and not (verification.photo_confirmed and verification.location_confirmed)
+        ):
+            raise HTTPException(422, "Confirm your photo and location before sending.")
         if key in ctx.photos.owners:
             owner(ctx, key)
         if (
