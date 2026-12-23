@@ -28,6 +28,53 @@ class Payments(unittest.TestCase):
         csrf = c.get("/v1/demo", headers={"X-Demo": "local"}).json()["csrf"]
         c.headers.update({"origin": ORIGIN, "x-csrf-token": csrf})
 
+    def test_demo_tunnel(self) -> None:
+        site = "https://example.ngrok-free.dev"
+        for invalid in ("*", site + "/", site + ".other", "http://example.ngrok-free.dev"):
+            with self.assertRaises(ValueError):
+                create_app(None, None, tunnel_origin=invalid)
+        app = create_app(None, None, tunnel_origin=site)
+        proxy = {
+            "host": "127.0.0.1:8000",
+            "x-forwarded-host": "example.ngrok-free.dev",
+            "x-forwarded-proto": "https",
+            "origin": site,
+            "x-demo": "local",
+        }
+        with (
+            TestClient(app, base_url=site, client=("127.0.0.1", 1234)) as payer,
+            TestClient(app, base_url=site, client=("127.0.0.1", 1235)) as viewer,
+        ):
+            for client in (payer, viewer):
+                client.headers.update(proxy)
+                demo = client.get("/v1/demo")
+                self.assertIn("Secure", demo.headers["set-cookie"])
+                client.headers["x-csrf-token"] = demo.json()["csrf"]
+            for bad in (
+                {"origin": site + ".other"},
+                {"origin": ORIGIN},
+                {"x-forwarded-host": "other.ngrok-free.dev"},
+                {"x-forwarded-proto": "http"},
+                {"x-csrf-token": "wrong"},
+            ):
+                self.assertEqual(payer.post(URL, json=BODY, headers=bad).status_code, 403)
+            ws = site.replace("https:", "wss:") + "/v1/events"
+            with (
+                self.assertRaises(WebSocketDisconnect),
+                viewer.websocket_connect(ws, headers={"origin": ORIGIN}),
+            ):
+                pass
+            with viewer.websocket_connect(ws) as socket:
+                result = payer.post(URL, json=BODY)
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(socket.receive_json()["status"], result.json()["status"])
+            payer.cookies.clear()
+            self.assertEqual(payer.post(URL, json=BODY).status_code, 401)
+        with TestClient(app, base_url=ORIGIN) as direct:
+            self.assertEqual(direct.get("/v1/demo", headers=proxy).status_code, 403)
+            self.login(direct)
+            self.assertEqual(direct.get("/v1/workspace").status_code, 200)
+
     def test_access(self) -> None:
         c = self.client()
         self.assertEqual(c.post(URL, json=BODY).status_code, 401)

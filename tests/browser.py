@@ -63,6 +63,35 @@ class BrowserCheck(unittest.TestCase):
 
         page.on("request", record_request)
         page.goto(base)
+        expect(page.locator(".launch")).to_be_visible()
+        page.get_by_role("link", name="Replay a synthetic ring with Threadturn").click()
+        expect(page.locator(".launch")).to_be_hidden()
+        expect(page.get_by_role("heading", name="Follow the money.")).to_be_visible()
+        expect(page.locator(".sequence, .earth, .world")).to_have_count(0)
+        expect(page.locator("#play")).to_have_count(0)
+        expect(page.locator(".edition")).not_to_contain_text("038")
+        expect(page.locator(".route [data-complete]:visible")).to_have_count(5)
+        page.get_by_role("button", name="Trace ₹740 from A62A").click()
+        expect(page.locator(".thread strong")).to_have_text("₹740")
+        if page.viewport_size and page.viewport_size["width"] == 1440:
+            page.emulate_media(reduced_motion="no-preference")
+            completed = page.locator('.route [data-complete="true"]')
+            for count in range(1, 6):
+                expect(completed).to_have_count(count)
+            expect(page.locator(".thread strong")).to_have_text("₹740")
+            expect(page.locator(".thread strong")).to_have_text("₹663")
+            expect(completed).to_have_count(5)
+            page.emulate_media(reduced_motion="reduce")
+        page.get_by_role("button", name="Open menu").click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        page.get_by_role("button", name="Check earlier activity").click()
+        expect(page.locator(".finding")).to_contain_text("Two earlier days")
+        page.get_by_role("button", name="The loop", exact=True).click()
+        expect(page.locator(".finding")).to_contain_text("₹267 back")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.get_by_role("link", name="Service status").click()
         expect(page.get_by_role("heading", name="Case review")).to_be_visible()
         expect(page.get_by_role("status")).to_contain_text("Connected")
         expect(page.get_by_role("status")).to_contain_text("No investigation is open")
@@ -216,11 +245,18 @@ class BrowserCheck(unittest.TestCase):
                     expect(admin.locator("aside .pill")).to_have_text("verification required")
                     choices = admin.get_by_label("Inspect a node or edge")
                     choices.select_option("account:a")
-                    expect(admin.get_by_test_id("element")).to_contain_text("opened_at")
+                    expect(admin.get_by_test_id("element")).to_contain_text("Account opened")
                     customer.get_by_role("button", name="Verify payment").click()
+                    customer.get_by_role("button", name="Confirm without photo").click()
                     expect(admin.locator("aside .pill")).to_have_text("settled")
                     choices.select_option("event:tx0")
-                    expect(admin.get_by_test_id("element")).to_contain_text("amount_paise")
+                    inspector = admin.get_by_test_id("element")
+                    expect(inspector.locator(".inr")).to_have_text("₹500.00")
+                    expect(inspector.locator(".inspectState")).to_have_text("Settled")
+                    expect(inspector.locator(".parties")).to_contain_text("Account C")
+                    expect(inspector).not_to_contain_text("amount_paise")
+                    inspector.get_by_role("button", name="Close inspector").click()
+                    expect(inspector).to_have_count(0)
                     admin.get_by_role("button", name="Dismiss").click()
                     expect(admin.locator("aside")).to_contain_text("Recorded · dismiss")
                     for page in (admin, customer):
@@ -279,6 +315,23 @@ class BrowserCheck(unittest.TestCase):
                     expect(incoming).to_contain_text("Awaiting verification")
                     expect(credit).to_have_text("₹10,000.00")
                     expect(wallet.locator(".parcel.deliver")).to_have_count(0)
+                    for selector in (
+                        ".focusLine",
+                        ".graphKey .verify b",
+                        ".graphKey .candidate b",
+                    ):
+                        expect(dashboard.locator(selector).first).to_have_css(
+                            "color", "rgb(217, 119, 6)"
+                        )
+                    expect(dashboard.locator(".amountRow .pill")).to_have_css(
+                        "color", "rgb(100, 116, 139)"
+                    )
+                    expect(dashboard.locator(".graphKey .settledEdge b")).to_have_css(
+                        "color", "rgb(22, 163, 74)"
+                    )
+                    expect(dashboard.locator(".graphKey .settledEdge")).to_have_css(
+                        "background-color", "rgba(0, 0, 0, 0)"
+                    )
                     # Capture the real canvas after the live pending-to-verify transition.
                     dashboard.wait_for_function(
                         """() => {
@@ -287,9 +340,9 @@ class BrowserCheck(unittest.TestCase):
                             0, 0, canvas.width, canvas.height).data;
                           let badges = 0;
                           for (let i=0; i<pixels.length; i+=4)
-                            if (pixels[i] === 0 && pixels[i+1] === 135 &&
-                                pixels[i+2] === 101 && pixels[i+3] === 255) badges++;
-                          // Both returned account scores must have rendered green markers.
+                            if (pixels[i] === 13 && pixels[i+1] === 148 &&
+                                pixels[i+2] === 136 && pixels[i+3] === 255) badges++;
+                          // Both returned account scores must have rendered teal markers.
                           return badges > 260;
                         }"""
                     )
@@ -337,12 +390,38 @@ class BrowserCheck(unittest.TestCase):
                     expect(detail).to_have_count(0)
                     wallet.screenshot(path="test-results/replay-wallet.png", full_page=True)
                     wallet.get_by_role("button", name="Verify payment").click()
+                    wallet.get_by_role("button", name="Confirm without photo").click()
                     expect(banner).to_have_attribute("data-phase", "settled")
                     self.assertEqual(
                         len(ctx.request.get(base + "/v1/ledger").json()["payments"]), 12
                     )
                     expect(incoming).to_contain_text("Payment received")
                     expect(credit).to_have_text("₹10,300.00")
+                    # A fresh transfer to X must account for X's own settled contact with C.
+                    wallet.get_by_label("From account").select_option(label="Account 06")
+                    wallet.get_by_label("Recipient", exact=True).select_option(
+                        label="X · New payer"
+                    )
+                    wallet.get_by_label("Amount in rupees").fill("300")
+                    wallet.get_by_role("button", name="Send payment").click()
+                    expect(banner).to_have_attribute("data-phase", "verification_required")
+                    expect(dashboard.locator(".risk")).to_contain_text(
+                        "Receiver has direct candidate cycle exposure"
+                    )
+                    expect(dashboard.locator(".risk")).to_contain_text(
+                        "X · New payer → C · Recipient (settled)"
+                    )
+                    expect(wallet.get_by_role("button", name="Verify payment")).to_be_visible()
+                    dashboard.wait_for_function(
+                        """() => {
+                          const cy = document.querySelector('.canvas')._cyreg.cy;
+                          return cy.edges('.cycleEdge.trace').length === 3 &&
+                            cy.edges('.trace').some(e =>
+                              e.source().data('info').startsWith('X ·')
+                              && e.target().data('info').startsWith('C ·'));
+                        }"""
+                    )
+                    dashboard.screenshot(path="test-results/exposure.png")
                     wallet.set_viewport_size({"width": 1366, "height": 768})
                     wallet.get_by_role("button", name="New replay").click()
                     expect(banner).to_contain_text("Historical")
@@ -352,6 +431,17 @@ class BrowserCheck(unittest.TestCase):
                     expect(wallet.locator(".source")).to_contain_text("critical")
                     wallet.get_by_role("button", name="Send payment").click()
                     expect(banner).to_have_attribute("data-phase", "held")
+                    dashboard.wait_for_function(
+                        """() => {
+                          const graph = document.querySelector('.canvas')._cyreg.cy;
+                          const held = graph.edges('.held');
+                          const cycle = graph.edges('.cycleEdge');
+                          return held.length === 1 && held.data('flow') === false &&
+                            held.data('tint') === '#DC2626' && cycle.length >= 3 &&
+                            cycle.every(edge => edge.data('flow') &&
+                              edge.data('tint') === '#D97706');
+                        }"""
+                    )
                     expect(wallet.get_by_text("Held for review.", exact=False)).to_be_visible()
                     expect(incoming).to_contain_text("Payment held")
                     expect(credit).to_have_text("₹10,000.00")
@@ -393,7 +483,7 @@ class BrowserCheck(unittest.TestCase):
                 page = browser.new_page()
                 page.route("**/*", serve)
                 with page.expect_request(api):
-                    page.goto(site)
+                    page.goto(site + "/#/status")
                 expect(page.get_by_role("status")).to_contain_text("Connected")
             finally:
                 browser.close()
@@ -422,6 +512,134 @@ class BrowserCheck(unittest.TestCase):
                 page.locator("summary").click()
                 expect(page.get_by_role("row")).to_have_count(5)
                 self.assertFalse(any("/v1/" in url for url in requests))
+            finally:
+                browser.close()
+
+    def test_photo_verification(self) -> None:
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from ring_review.app import create_app
+
+        with TemporaryDirectory() as folder, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                wallet = browser.new_page(viewport={"width": 1366, "height": 820})
+                admin = browser.new_page()
+                with local_server(create_app(None, None)) as setup:
+                    admin.goto(setup)
+                    keys = admin.evaluate("""async()=>{
+                      const pair=await crypto.subtle.generateKey(
+                        {name:"RSA-OAEP",modulusLength:2048,
+                         publicExponent:new Uint8Array([1,0,1]),
+                         hash:"SHA-256"},true,["wrapKey","unwrapKey"]);
+                      const enc=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+                      const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16)
+                         .padStart(2,"0")).join("");
+                      const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+                      const digest=hex(await crypto.subtle.digest(
+                         "SHA-256",new TextEncoder().encode(token)));
+                      return [JSON.stringify({public:enc(await crypto.subtle.exportKey(
+                        "spki",pair.publicKey)),digest}),JSON.stringify({token,
+                        privateKey:enc(await crypto.subtle.exportKey(
+                          "pkcs8",pair.privateKey))})]
+                    }""")
+                public = Path(folder) / "public.json"
+                key = Path(folder) / "viewer.json"
+                public.write_text(keys[0])
+                key.write_text(keys[1])
+                with patch.dict(
+                    os.environ,
+                    {
+                        "RING_CAPTURE_CONFIG": str(public),
+                        "RING_MOCK_SCENARIO": "suspicious",
+                        "RING_VIEW": "empty",
+                    },
+                ):
+                    app_with_camera = create_app(None, None)
+                with local_server(app_with_camera) as base:
+                    wallet.add_init_script("""(() => {
+                      window.calls=0;
+                      navigator.mediaDevices.getUserMedia=async()=>{
+                        window.calls++;
+                        if(window.calls===1)throw new DOMException("Denied","NotAllowedError");
+                        if(window.calls===2)throw new DOMException("Absent","NotFoundError");
+                        const c=document.createElement('canvas');
+                        c.width=c.height=192;
+                        const ctx=c.getContext("2d");
+                        ctx.fillStyle="#087f72";ctx.fillRect(0,0,192,192);
+                        const stream=c.captureStream(10);
+                        window.track=stream.getVideoTracks()[0];
+                        setTimeout(()=>ctx.fillRect(0,0,192,192),100);
+                        return stream;
+                      };
+                    })()""")
+                    admin.goto(base + "/#/investigate")
+                    wallet.goto(base + "/#/pay")
+
+                    def click(name: str) -> None:
+                        wallet.get_by_role("button", name=name, exact=True).click()
+
+                    wallet.get_by_label("Amount in rupees").fill("300")
+                    click("Send payment")
+                    click("Verify payment")
+                    self.assertEqual(wallet.evaluate("window.calls"), 0)
+                    expect(wallet.get_by_role("button", name="Open camera")).to_be_disabled()
+                    click("Cancel")
+                    expect(wallet.locator(".incoming")).to_contain_text("Awaiting verification")
+                    click("Verify payment")
+                    sheet = wallet.get_by_role("dialog")
+                    expect(sheet).to_contain_text("₹300.00")
+                    expect(sheet).to_contain_text("Account B")
+                    Path("test-results").mkdir(exist_ok=True)
+                    wallet.wait_for_timeout(300)
+                    wallet.locator(".Sender").screenshot(path="test-results/consent.png")
+                    sheet.get_by_role("checkbox").check()
+                    click("Open camera")
+                    expect(sheet).to_contain_text("permission denied")
+                    click("Open camera")
+                    expect(sheet).to_contain_text("Camera unavailable")
+                    click("Open camera")
+                    click("Capture")
+                    self.assertEqual(wallet.evaluate("window.track.readyState"), "ended")
+                    click("Retake")
+                    expect(sheet.locator("video")).to_be_visible()
+                    click("Cancel")
+                    self.assertEqual(wallet.evaluate("window.track.readyState"), "ended")
+                    click("Verify payment")
+                    sheet.get_by_role("checkbox").check()
+                    click("Open camera")
+                    click("Capture")
+                    pixel = "c=>Array.from(c.getContext('2d').getImageData(1,1,1,1).data)"
+                    original = sheet.locator("canvas").evaluate(pixel)
+                    self.assertGreater(original[1], 100)
+                    wallet.route("**/v1/captures?*", lambda r: r.abort(), times=1)
+                    click("Submit photo")
+                    expect(sheet).to_contain_text("Upload could not be confirmed")
+                    click("Submit photo")
+                    expect(sheet).to_contain_text("Photo submitted")
+                    expect(wallet.locator(".incoming")).to_contain_text("Awaiting verification")
+                    expect(wallet.locator(".Receiver .funds strong")).to_have_text("₹10,000.00")
+                    admin.get_by_role("button", name="View Capture").click()
+                    chooser = admin.get_by_label("Investigator key file")
+                    chooser.set_input_files(public)
+                    expect(admin.locator(".photoEvidence")).to_contain_text("Cannot open")
+                    chooser.set_input_files(key)
+                    preview = admin.locator(".photoEvidence canvas")
+                    expect(preview).to_be_visible()
+                    self.assertEqual(
+                        preview.evaluate(
+                            "c=>Array.from(c.getContext('2d').getImageData(1,1,1,1).data)"
+                        ),
+                        original,
+                    )
+                    wallet.set_viewport_size({"width": 390, "height": 844})
+                    wallet.locator(".Sender").screenshot(path="test-results/submit.png")
+                    click("Confirm payment")
+                    expect(wallet.locator(".incoming")).to_contain_text("Payment received")
+                    expect(admin.locator(".photoEvidence")).to_contain_text("approved")
+                    admin.get_by_role("button", name="Close capture").click()
+                    expect(preview).to_have_count(0)
             finally:
                 browser.close()
 

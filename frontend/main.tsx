@@ -1,6 +1,8 @@
+import { Landing } from "./Threadturn";
 import { Account } from "./Account";
 import { Cases } from "./Cases";
 import "./style.css";
+import "./landing";
 import { Wallet } from "./Wallet";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -155,7 +157,9 @@ function App() {
   }, []);
   const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
   const inside = ["pay", "investigate", "evaluation", "cases", "benchmark"].includes(route);
-  document.getElementById("home")!.hidden = inside;
+  const replay = route === "threadturn";
+  document.getElementById("home")!.hidden = inside || replay;
+  if (replay) return <Landing />;
   if (!inside) return null;
   return (
     <Account>

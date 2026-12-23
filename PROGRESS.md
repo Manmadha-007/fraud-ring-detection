@@ -1,5 +1,11 @@
 # Delivery board
 
+## Phase 8 · Threadturn landing
+
+The Signal landing page uses a five-transfer synthetic replay and links to the existing workspaces. Local review only. Authentication, scoring and hosted services are unchanged.
+
+The hero draws five synthetic transfers in sequence and keeps each completed segment green. Subsequent laps highlight the active transfer over the complete ring. Reduced motion shows the full path immediately.
+
 > **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
 >
 > Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.
@@ -112,3 +118,28 @@ npm run verify passed with formatting, lint, types, 34 tests, 13 subtests, two a
 **Main consolidation · integration/ml-handoff-20261223 · 23 December 2026** — Integration and ML handoff. Backed up main at f0b43f4 on backup/main-20261223. Fast-forwarded backend, frontend, recipient replay, network motion, dual wallet and investigation workspace in sequence. All 19 development commits are retained. The remote dataset branch has the same tree as the starting main and already contains the roadmap tip. Engineering foundation was already an ancestor of main. No conflicting implementations or local changes.
 
 Validated 2f29683 with npm run verify, 34 tests, 13 subtests, two aggregate checks, seven browser tests, packaging and local Postgres. Also passed 27 tests with the extracted wheel and separately checked health, evaluation UI, mock identity and pending metrics. Existing Starlette test client warning remains. The owner requested direct publication to unprotected main for this consolidation. Next implement and validate the trusted loader described in ML_HANDOFF.md. No trained bundle, adapter or matching evaluation results were supplied.
+
+**Graph inspector · feat/graph-inspector · 23 December 2026** — Frontend and browser tests, based on 9996072. Shared node and edge inspector with INR, UTC times, status, full identifier copy, linked records and compact close control. No API or scoring changes. npm run verify passed including 34 tests and seven browser journeys. Rebuilt and rechecked the final ID shortening in Edge at 1366 and 320 pixels, including clipboard and verification to settlement. Also inspected held payment and account views. Local synthetic workspace only.
+
+**Graph layout · feat/network-layout · 23 December 2026** — Frontend, based on 7bb9ea6. Rebalanced the desktop investigation view to 71/29 with a minimum panel width, increased usable graph height, adjusted node sizing, edge contrast and label placement, and aligned the transaction panel with the teal and gray palette. Existing controls, risk meter, graph semantics and backend are unchanged.
+
+npm run verify passed including 34 tests, 13 subtests, two aggregate checks and seven browser tests. Checked the live synthetic replay in Chromium at 1366, 1440, 1536, 1920, 390 and 320 pixels wide. Confirmed selected-node sizing, zoom, fit, independent panel scrolling and both score bar colors. Label placement is heuristic for dense graphs. Local only.
+
+**Investigation colors · fix/investigation-colors · 23 December 2026** — Frontend 5237356 uses score-based account markers, slate candidate cycles, gray pending and historical links, amber verification and red high risk. No API or policy changes. npm run verify passed including 34 tests, 13 subtests, two aggregate checks and seven browser journeys. Checked the synthetic mock replay in Edge from 320 to 1920 pixels. Local only, ready for review.
+
+**Graph hierarchy · fix/graph-hierarchy · 23 December 2026** — Frontend ce6c144 shares graph and legend colors. Amber rings identify candidate cycles while badges retain individual scores. The panel uses neutral and teal accents. No changes to scoring or contracts. npm run verify passed including 34 tests, 13 subtests, two aggregate checks and seven browser journeys. Inspected synthetic mock replay in Edge at six widths from 320 to 1920 pixels. Local only, ready for review.
+
+**Network flow · feat/network-flow · 23 December 2026** — Frontend 5bcf293 matches visible edges to assessments. Green represents settled Allow payments, amber identifies verification or candidate cycles and held edges stay static red. No scoring or layout changes. Build, type checks, 34 tests, 13 subtests, aggregate and platform checks passed. All seven browser tests passed across two runs. The original run stalled at the no-script test after five passes. Both remaining tests passed separately. Measured green particle movement and reduced-motion suppression in Edge using mock payments. Local only, ready for review.
+
+**Demo tunnel · fix/ngrok-origin · 23 December 2026** — Backend 507b6ed adds opt-in RING_TUNNEL_ORIGIN for one HTTPS ngrok host with loopback Host rewrite. Secure demo cookies on the tunnel, unchanged CSRF and localhost requirements. npm run verify passed with 35 tests, 13 subtests, two aggregate checks and seven browser tests. Two separate Edge contexts reached Live through the tunnel. Payment event delivery tested on an isolated ledger. No physical second laptop test. Set the environment variable again before a manual restart and limit tunnel access to demo participants.
+
+**Temporal exposure · feat/temporal-exposure** — Backend and investigation UI ecbbedd. Both endpoint scores are evaluated with bounded time-ordered cycle exposure. RING_EXPOSURE_POLICY controls depth, direction, decay, strength and direct verification. Additive attempt timestamps, assessment evidence and graph hop counts. Older untimed attempts are excluded from attempted-contact propagation. npm run verify passed with 41 tests, 13 subtests, two aggregate checks and seven browser journeys. Verified normal mock replay 05 → 11 → C → 05, X → C settled and 06 → X required verification. Repeated 100 ordered sequences. GraphSAGE tested with a fixture only. Restart preserved the local workspace revision and historical decisions. Ready for review before sharing.
+
+**Consent capture · feat/consent-capture** — 0ba1945 adds optional encrypted photo evidence to local verification, with sender consent, investigator key access, separate approval and a no-photo fallback. Audit metadata persists while encrypted frames expire in memory on session reset or after 15 minutes. npm run verify passed with 45 tests and eight browser journeys. Edge used a synthetic stream and temporary key for round-trip verification. Physical cameras and cross-device image transfer were not tested. Use one local worker and synthetic inputs over tunnels. See README for the private-key setup and deletion boundaries.
+
+## FraudShield consolidation · 23 December 2026
+
+Integration owner · p-venkatesh3005 · integration/unify-fraudshield · tested c753c05 against 16a9b83.
+Combined the local payment, graph, temporal exposure, tunnel and consent work with the Phase 7 loader. FraudShield remains the default. Threadturn runs at #/threadturn with its own stylesheet. The dataset and Phase 7 branch trees match f0b43f4 and 16a9b83 respectively. The roadmap is included in dataset preparation.
+
+npm run verify passed formatting, lint, both type checks, 49 tests plus 13 subtests, two aggregate checks, bundle, wheel, static site, local Postgres and eight browser tests including 1440, 390 and 320 px. Camera tests use a synthetic stream. Physical camera permissions, private model artifacts and live hosted services need separate checks. Next verify the deployed demo with its configured provider.
