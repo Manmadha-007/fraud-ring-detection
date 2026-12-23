@@ -84,6 +84,8 @@ On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate`
 
 Open [the local workspace](http://127.0.0.1:8000/). Check for **Connected**, then expand **Follow the four transfers**. Stop the service with Ctrl+C. A missing connection can be retried after restarting the service. If port 8000 is occupied, close your own previous instance first. Keep the server on loopback.
 
+For a shared synthetic demo, set `$env:RING_TUNNEL_ORIGIN="https://your-name.ngrok-free.dev"` in PowerShell before running `python -m ring_review`. Use your exact HTTPS origin without a trailing slash. Configure the local ngrok agent to rewrite Host to 127.0.0.1:8000 and forward the original host and HTTPS protocol. Use the same tunnel URL on both devices and refresh both tabs after restarting the server. Localhost continues to work. Anyone who can access the tunnel can use the shared demo role, so restrict tunnel access to participants and stop the tunnel after the demo. Remove the setting with `Remove-Item Env:RING_TUNNEL_ORIGIN` before restarting for local-only use.
+
 Install dependencies while online. After bundling, run python -m ring_review offline. SQLite stores demo state locally. No .env file is required.
 
 ## Local payment simulation
@@ -160,11 +162,43 @@ The replay uses a two-hop extract of 11 settled transfers in the last 24 hours o
 
 At default thresholds, the normal mock gives both accounts 10/100. The recipient appears in a time-ordered cycle and a corroborating converging group, so the payment requires at least verification (50/100). Approve the simulated verification to settle, or decline it. The critical mock demonstrates a hold. Changing the amount or an account label does not itself trigger this rule. The historical replay is local only and its data stays out of Git.
 
+### Optional verification evidence
+
+Use synthetic images or consenting adults only. Use a single local demo process with a private investigator key. Camera access requires localhost or HTTPS. The hosted workspace and unconfigured local sessions keep the no-photo payment confirmation.
+
+```powershell
+node scripts/capture-key.mjs
+$env:RING_CAPTURE_CONFIG = (Resolve-Path .local/capture/public.json).Path
+.\.venv\Scripts\python.exe -m ring_review
+```
+
+Run the generator once per key set. It refuses to overwrite files. Restrict the directory to the authorized operator. Only the public configuration belongs on the server. Keep `.local/capture/investigator.json` private and out of source control. Rotate by generating a new pair in a fresh private directory and restarting with its public file. Never send the key through chat, HTTP or the tunnel. For a shared demonstration keep the investigator on the trusted host. Disable proxy request and response recording, restrict access to attendees, and use synthetic frames over public tunnels.
+
+Send a payment requiring verification. In the sender phone choose **Verify payment**. Choose **Confirm without photo** for the existing simulated confirmation. For the optional evidence workflow consent, open the camera, capture and review, then submit. Submission leaves the payment awaiting confirmation. A separate sender confirmation goes through the existing backend authorization and balance checks. This is a simulation without identity verification, recognition or matching.
+
+For **Verification Evidence → View Capture**, select the private investigator JSON file in the authorized browser. Its private key stays in the browser. The server checks role, session, origin, CSRF and a separate random access token. The sender encrypts a 192 × 192 frame with Web Crypto AES-GCM and wraps the single-use key with RSA-OAEP. The payment ID, endpoints and amount are authenticated with the image. This demo does not authenticate the camera source.
+
+Encrypted images stay in process memory for at most 15 minutes. Cancel after submission to remove the photo before confirmation. Declining, changing scenarios, starting another replay or stopping the process clears relevant images. End a session by switching scenarios or stopping the server. Closing a tab alone does not end a shared session. Previews clear when hidden and investigator views close after 30 seconds. Audit metadata remains with the local payment record. Only one demo process is supported. Do not use production customer images or enable body logging.
+
+### Temporal network exposure
+
+With the normal mock and the prepared historical replay, send ₹300 from X to C and verify it. Select Account 06 as sender and X as recipient. Send another ₹300. The second payment requests verification because X interacted with C after the ordered 05 → 11 → C → 05 cycle closed. The dashboard shows the original contact status alongside the model scores. Account names play no part in scoring.
+
+The server rebuilds exposure from the current book on graph reads and before each assessment. Both endpoint scores and the existing core checks remain independent. Direct exposure sets a verification floor. Otherwise the exposed endpoint score gets up to `bonus × strength` points, capped at the verification threshold. A higher existing score always wins. Exposure alone cannot trigger a hold. The saved assessment freezes the path, policy and decision.
+
+Set `RING_EXPOSURE_POLICY` to a JSON object before startup to override these defaults.
+
+```json
+{"hops":2,"direction":"both","half_life_hours":12,"minimum":0.2,"attenuation":0.5,"settled":1.0,"verification_required":0.6,"held":0.35,"verify_direct":true,"bonus":15}
+```
+
+Direction is relative to the newly exposed account. Incoming follows the money and outgoing traces back to the payer. Zero hops disables propagation, with a hard maximum of three. Each successive contact must be later. Strength multiplies each status weight by its exponential age decay and each extra hop by attenuation. The shortest active path wins, with the strongest retained at equal distance. Only settled edges can carry exposure beyond one hop. Set a status weight to zero to ignore it. Pending, failed and declined attempts never propagate. Existing untimed attempts cannot establish active attempted contact. The replay clock anchors historical observations at the first live request. Live contacts age in UTC. The existing bounded NetworkX search supplies candidate cycles and reports truncation.
+
 ### Explore the live network
 
 Use **New replay** to see the historical network before the next attempt. The graph draws up to 24 nodes and 60 links at once. Use the inspection menu to find an account outside the current view. **Expand neighbors** prioritizes its relationships. **Trace path** dims unrelated activity. **Isolate cycle** keeps the cycle and active attempt visible. **Fit** reframes the current view and **Reset** clears inspection filters.
 
-The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Cyan X identifies the replay payer. The recipient halo and dashed line show the payment state separately. Amber means pending, red with a bar requires verification and red with a square means held. Only settled transfers have directional arrowheads. A circular badge marks a historical cycle. The dashboard honors reduced motion.
+The account symbol uses the assessment's account score and thresholds. An open circle means no score was supplied. Green arrows show assessed Allow payments that settled. Amber arrows show candidate cycles or settlements after additional verification. Unscored history stays gray unless identified as a candidate cycle. Dashed attempts use gray for pending, amber for verification required and red with a square for held. Only settled transfers have directional arrowheads. Held attempts have no moving particles. A circular badge marks a historical cycle. The dashboard honors reduced motion.
 
 ### Demonstrate the paired wallets
 
@@ -178,7 +212,7 @@ The amount and animation follow the individual request ID. Retrying an unchanged
 
 ### Present the investigation workspace
 
-Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. The graph uses teal for the sender and purple for the receiver. The separate ring and small status marker use the selected assessment’s account scores. Unscored neighbors stay neutral. The purple cycle marker describes a historical relationship.
+Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. Status markers use the selected assessment’s account scores. Thick amber arrows, soft amber nodes and ↻ identify candidate cycles independently of account risk. Gray arrows show historical transfers and dotted gray lines show shared connections.
 
 The side panel keeps the current payment status separate from the original decision and its thresholds. It shows settlement time when available and otherwise labels the assessment snapshot cutoff. The cutoff is not the payment initiation time. Expand a cycle, path, shared observation or candidate group to trace evidence. **Isolate cycle** dims unrelated activity in place. Use the fullscreen control to fill the workspace with the graph and Escape to return. **Live transactions** and **Scenario and risk settings** are below the evidence.
 

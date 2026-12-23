@@ -1,5 +1,6 @@
+import { Inspector } from "./Inspector";
 import { displayName } from "./client";
-import { mount, update, rating } from "./motion";
+import { graphColors, palette, mount, update } from "./motion";
 import type cytoscape from "cytoscape";
 import { useEffect, useRef, useState } from "react";
 import { api, type Graph, type Element, type Attempt, type Replay } from "./client";
@@ -8,11 +9,13 @@ export function Network({
   data,
   alert,
   replay,
+  payments,
   trace,
   clearTrace,
   onClear,
   onInspect,
 }: {
+  payments: Attempt[];
   trace: string[];
   clearTrace: () => void;
   onClear: () => void;
@@ -31,7 +34,10 @@ export function Network({
   const cycle = (alert?.assessment?.evidence.cycles ?? data.evidence.cycles).find((path) =>
     path.some((e) => e.sender === (alert?.payment.receiver ?? replay?.recipient)),
   );
-  const historical = new Set(cycle?.map((e) => "event:" + e.id));
+  const exposures = Object.values(alert?.assessment?.exposures ?? {});
+  const historical = new Set(
+    (cycle?.map((e) => e.id) ?? exposures[0]?.cycle ?? []).map((id) => "event:" + id),
+  );
   const active = alert ? (phase === "settled" ? "event:" : "attempt:") + alert.id : "";
   const nodes = data.nodes.map((n) => ({ ...n, label: label(n) }));
   const [selected, select] = useState<Element>();
@@ -73,10 +79,7 @@ export function Network({
   const layer = useRef<HTMLCanvasElement>(null);
   const previous = useRef("");
   const focusKey = [alert?.id, phase, path.join(), isolate, extra.join()].join("|");
-  const key = selected?.id.slice(8) ?? "";
   const selection = selected?.id ?? "";
-  const scores = alert?.assessment?.account_scores;
-  const related = linked?.filter((e) => e.kind === "transfer" || e.kind === "exit") ?? [];
   const pick = useRef((id: string) => {});
   pick.current = (id) => {
     if (!id) {
@@ -125,11 +128,20 @@ export function Network({
   useEffect(() => {
     const cy = engine.current;
     if (!cy) return;
+    const exposureEdges = exposures.flatMap((hit) => [
+      ...hit.cycle.map((id) => "event:" + id),
+      ...hit.path.map(
+        (edge) =>
+          (data.edges.some((e) => e.id === "event:" + edge.id) ? "event:" : "attempt:") + edge.id,
+      ),
+    ]);
     const marked = new Set(
       path.length
         ? path
         : alert?.assessment?.decision !== "allow" && alert?.assessment
-          ? [...historical, ...alert.assessment.evidence.paths.flat().map((p) => "event:" + p.id)]
+          ? exposureEdges.length
+            ? exposureEdges
+            : [...historical, ...alert.assessment.evidence.paths.flat().map((p) => "event:" + p.id)]
           : [],
     );
     const preferred = new Set([active, selection, ...marked, ...extra, ...historical]);
@@ -158,17 +170,22 @@ export function Network({
       cy,
       nodes.filter((n) => visible.has(n.id)),
       edges,
+      payments,
       alert,
       replay,
       marked,
-      historical,
+      new Set(
+        [...evidence.cycles, ...(alert?.assessment?.evidence.cycles ?? [])]
+          .flat()
+          .map((e) => "event:" + e.id),
+      ),
       selection,
       previous.current !== focusKey,
       path.length > 0,
       isolate,
     );
     previous.current = focusKey;
-  }, [data, focusKey, selection]);
+  }, [data, payments, focusKey, selection]);
   function reset() {
     onClear();
     clearTrace();
@@ -266,15 +283,33 @@ export function Network({
       </div>
       <div className="graphBottom">
         <div className="graphKey">
-          <span>✓ Normal</span>
-          <span>○ Unscored</span>
-          <span>! Review</span>
-          <span>!! High</span>
-          <span>↻ Cycle</span>
-          <span>→ Settled</span>
-          <span>┄⊣ Attempt</span>
-          <span>┄■ Held</span>
-          <span>··· Context</span>
+          {Object.entries(palette).map(([key, [color, symbol, label]]) => (
+            <span key={key}>
+              <b style={{ color }}>{symbol}</b>
+              {label}
+            </span>
+          ))}
+          <span className="candidate">
+            <b style={{ color: graphColors.candidate }}>↻</b>Candidate cycle
+          </span>
+          <span>
+            <b style={{ color: graphColors.history }}>→</b>History
+          </span>
+          <span className="settledEdge">
+            <b style={{ color: graphColors.allowed }}>→</b>Allowed
+          </span>
+          <span>
+            <b style={{ color: graphColors.pending }}>┄⊣</b>Pending
+          </span>
+          <span className="verify">
+            <b style={{ color: graphColors.candidate }}>┄⊣</b>Verify
+          </span>
+          <span>
+            <b style={{ color: graphColors.high }}>┄■</b>Held
+          </span>
+          <span>
+            <b style={{ color: graphColors.history }}>···</b>Shared
+          </span>
         </div>
         <div className="graphOptions">
           <label>
@@ -306,11 +341,14 @@ export function Network({
                 Close
               </button>
               <p>
-                Up to 24 nodes · 60 links. Teal identifies the sender and purple the receiver. Amber
-                dashed lines indicate pending attempts and red indicates elevated risk.
+                Up to 24 nodes · 60 links. Green arrows show settled Allow payments. Amber arrows
+                mark candidate cycles or payments settled after verification. Gray history lacks an
+                assessment. Dashed lines are unsettled attempts. The ↻ badge identifies cycle
+                members. Cycle membership alone does not establish fraud. Account badges reflect
+                individual scores only.
               </p>
               {cycle && alert?.assessment && (
-                <p>Suspicious network detected · {cycle.length} ordered transfers</p>
+                <p>Candidate cycle · {cycle.length} ordered transfers</p>
               )}
               <h3>Candidate rings · {evidence.candidates.length}</h3>
               {evidence.candidates.map((group) => (
@@ -350,53 +388,23 @@ export function Network({
       </div>
       {error && <p>{error}</p>}
       {selected && (
-        <div className="detail popover" data-testid="element">
-          <button onClick={reset}>Clear selection</button>
-          <b>
-            {selected.kind} · {selected.id}
-          </b>
-          {selected.kind === "account" && (
-            <>
-              <h3>
-                {name(key)} · {rating(key, alert)} · {scores?.[key]?.toFixed(1) ?? "No score"}{" "}
-                {scores?.[key] !== undefined && alert?.assessment?.model.provider}
-              </h3>
-              <p>
-                {related.filter((e) => e.target === selection).length} incoming ·{" "}
-                {related.filter((e) => e.source === selection).length} outgoing ·{" "}
-                {new Set(related.map((e) => (e.target === selection ? e.source : e.target))).size}{" "}
-                counterparties
-              </p>
-              <p>
-                {evidence.cycles.filter((p) => p.some((e) => e.sender === key)).length} cycles ·{" "}
-                {evidence.candidates.filter((p) => p.includes(key)).length} candidate groups
-              </p>
-              <button
-                onClick={() => {
-                  const ids = linked?.map((e) => e.id) ?? [];
-                  expand(ids);
-                  choose(ids);
-                  only(false);
-                }}
-              >
-                Expand neighbors
-              </button>
-            </>
-          )}
-          {linked?.map((edge) => (
-            <button key={edge.id} onClick={() => inspect(edge.id, "edges")}>
-              {name(edge.source!.replace(/^account:/, ""))} →{" "}
-              {name(edge.target!.replace(/^account:/, ""))} · {edge.kind}{" "}
-              {typeof edge.record.amount_paise === "number" &&
-                " ₹" + (edge.record.amount_paise / 100).toFixed(2)}
-            </button>
-          ))}
-          {Object.entries(selected.record).map(([k, v]) => (
-            <div key={k}>
-              {k} <strong>{String(v ?? "—")}</strong>
-            </div>
-          ))}
-        </div>
+        <Inspector
+          key={selected.id}
+          selected={data.edges.find((e) => e.id === selected.id) ?? selected}
+          graph={data}
+          payments={payments}
+          replay={replay}
+          alert={alert}
+          linked={linked ?? []}
+          close={reset}
+          inspect={(id) => inspect(id, "edges")}
+          expand={() => {
+            const ids = linked?.map((e) => e.id) ?? [];
+            expand(ids);
+            choose(ids);
+            only(false);
+          }}
+        />
       )}
     </section>
   );

@@ -1,7 +1,8 @@
 import cytoscape, { type Core } from "cytoscape";
 import type { Element, Attempt, Replay } from "./client";
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = () => motionPreference.matches;
 export function mount(
   root: HTMLDivElement,
   canvas: HTMLCanvasElement,
@@ -17,8 +18,8 @@ export function mount(
         selector: "node",
         style: {
           shape: "ellipse",
-          width: 45,
-          height: 45,
+          width: 52,
+          height: 52,
           "background-color": "data(fill)",
           "border-width": 1.7,
           "border-color": "data(tint)",
@@ -37,18 +38,31 @@ export function mount(
       {
         selector: "edge",
         style: {
-          width: 1.5,
+          width: 2,
           "curve-style": "bezier",
           "control-point-step-size": 46,
           "line-color": "data(tint)",
           "target-arrow-color": "data(tint)",
           "target-arrow-shape": "triangle",
-          "arrow-scale": 0.95,
+          "arrow-scale": 1.22,
         },
       },
       { selector: "edge.context", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
-      { selector: "edge.trace", style: { width: 2.8 } },
-      { selector: "edge.active", style: { width: 3.8, "z-index": 10 } },
+      {
+        selector: "node.member",
+        style: {
+          "background-color": "#fff7e6",
+          "border-color": graphColors.candidate,
+          "border-width": 2.6,
+          "outline-width": 3,
+          "outline-offset": 3,
+          "outline-color": graphColors.candidate,
+          "outline-opacity": 0.2,
+        },
+      },
+      { selector: "edge.trace", style: { width: 3.4 } },
+      { selector: "edge.cycleEdge", style: { width: 5 } },
+      { selector: "edge.active", style: { width: 4, "z-index": 10 } },
       {
         selector: "edge.attempt",
         style: {
@@ -60,19 +74,29 @@ export function mount(
       },
       {
         selector: "edge.held",
-        style: { "target-arrow-shape": "square", "arrow-scale": 1.35, "line-dash-pattern": [3, 7] },
+        style: {
+          width: 5,
+          "target-arrow-shape": "square",
+          "arrow-scale": 1.35,
+          "line-dash-pattern": [3, 7],
+        },
       },
-      { selector: "node.above", style: { "text-valign": "top", "text-margin-y": -7 } },
+
       { selector: "node.hot", style: { "border-width": 3 } },
-      { selector: ".dim", style: { opacity: 0.32 } },
+      { selector: "node.dim", style: { opacity: 0.74 } },
       { selector: ".isolated", style: { opacity: 0.075 } },
       {
         selector: ".picked",
-        style: { "overlay-color": "#236c92", "overlay-opacity": 0.18, "overlay-padding": 7 },
+        style: { "overlay-color": "#64748b", "overlay-opacity": 0.18, "overlay-padding": 7 },
       },
       {
         selector: "node.picked",
-        style: { "outline-width": 2, "outline-color": "#122f47", "outline-offset": 5 },
+        style: {
+          "outline-opacity": 1,
+          "outline-width": 2,
+          "outline-color": "#122f47",
+          "outline-offset": 5,
+        },
       },
     ],
   });
@@ -86,7 +110,7 @@ export function mount(
     visible = true;
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
-    if (!visible || document.hidden || now - last < 30) return;
+    if (!visible || document.hidden || now - last < 16) return;
     last = now;
     const ratio = Math.min(devicePixelRatio, 2),
       zoom = cy.zoom();
@@ -99,98 +123,102 @@ export function mount(
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const still = reduced();
-    const hasActive = cy.$(".active").length > 0;
-    cy.edges().forEach((e, i) => {
-      if (
-        e.hasClass("context") ||
-        e.hasClass("dim") ||
-        e.hasClass("isolated") ||
-        still ||
-        (!e.hasClass("trace") && !e.hasClass("active") && (i % 5 || hasActive))
-      )
-        return;
-      const a = e.renderedSourceEndpoint(),
-        b = e.renderedTargetEndpoint();
-      const cp = e.controlPoints()?.[0];
-      const control = cp
-        ? { x: cp.x * zoom + cy.pan().x, y: cp.y * zoom + cy.pan().y }
-        : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const stop = e.hasClass("attempt");
-      const trace = e.scratch("_trace") as
-        | { start: number; rank: number; length: number }
-        | undefined;
-      const progress = trace ? ((now - trace.start) / 1750) * trace.length - trace.rank : 0;
-      if (trace && progress < 0) return;
-      const t = trace && progress < 1 ? progress : (now / (stop ? 1380 : 2350) + i * 0.237) % 1;
-      const f = stop ? t * 0.67 : t;
-      const point = (v: number) => ({
-        x: (1 - v) ** 2 * a.x + 2 * v * (1 - v) * control.x + v * v * b.x,
-        y: (1 - v) ** 2 * a.y + 2 * v * (1 - v) * control.y + v * v * b.y,
+    const pan = cy.pan();
+    if (!still)
+      cy.edges().forEach((e, i) => {
+        if (!e.data("flow") || e.hasClass("isolated")) return;
+        const a = e.renderedSourceEndpoint(),
+          b = e.renderedTargetEndpoint();
+        const cp = e.controlPoints()?.[0];
+        const control = cp
+          ? { x: cp.x * zoom + pan.x, y: cp.y * zoom + pan.y }
+          : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const stop = e.hasClass("attempt");
+        const trace = e.scratch("_trace") as
+          | { start: number; rank: number; length: number }
+          | undefined;
+        const progress = trace ? ((now - trace.start) / 1750) * trace.length - trace.rank : 0;
+        if (trace && progress < 0) return;
+        const duration = stop ? 1700 : 2600;
+        const t = trace
+          ? progress < 1
+            ? progress
+            : (((progress - 1) * 1750) / trace.length / duration) % 1
+          : (now / duration + i * 0.237) % 1;
+        const f = stop ? t * 0.67 : t;
+        const point = (v: number) => ({
+          x: (1 - v) ** 2 * a.x + 2 * v * (1 - v) * control.x + v * v * b.x,
+          y: (1 - v) ** 2 * a.y + 2 * v * (1 - v) * control.y + v * v * b.y,
+        });
+        const p = point(f),
+          q = point(Math.max(0, f - 0.22));
+        if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
+        const color = e.data("tint");
+        const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
+        g.addColorStop(0, "transparent");
+        g.addColorStop(1, color);
+        ctx.globalAlpha = Math.min(1, 6 * t, 6 * (1 - t)) * Number(e.style("opacity"));
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y);
+        // Restrict the original quadratic curve to the short trail behind the particle.
+        const start = Math.max(0, f - 0.22);
+        const mid = point((start + f) / 2);
+        ctx.quadraticCurveTo(2 * mid.x - (q.x + p.x) / 2, 2 * mid.y - (q.y + p.y) / 2, p.x, p.y);
+        ctx.lineWidth = 2 * zoom;
+        ctx.strokeStyle = g;
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.3 * zoom, 0, 7);
+        ctx.fill();
+        ctx.lineWidth = 1.25 * zoom;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
       });
-      const p = point(f),
-        q = point(Math.max(0, f - 0.22));
-      if (!Number.isFinite(p.x + p.y + q.x + q.y)) return;
-      const color = e.hasClass("active") || e.hasClass("trace") ? e.data("tint") : "#216d90";
-      const g = ctx.createLinearGradient(q.x, q.y, p.x, p.y);
-      g.addColorStop(0, "transparent");
-      g.addColorStop(1, color);
-      ctx.globalAlpha = Math.min(1, 6 * t, 6 * (1 - t)) * Number(e.style("opacity"));
-      ctx.beginPath();
-      ctx.moveTo(q.x, q.y);
-      for (let k = 1; k <= 8; k++) {
-        const r = point(Math.max(0, f - 0.22 * (1 - k / 8)));
-        ctx.lineTo(r.x, r.y);
-      }
-      ctx.lineWidth = 2 * zoom;
-      ctx.strokeStyle = g;
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.6 * zoom, 0, 7);
-      ctx.fill();
-    });
     cy.nodes().forEach((n) => {
       const p = n.renderedPosition(),
         tint = n.data("tint");
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(zoom, zoom);
+      const radius = n.width() / 2,
+        badge = radius * 0.75;
       ctx.globalAlpha = Number(n.style("opacity"));
-      if (n.hasClass("hot") || n.data("risk") === "high") {
-        const halo = n.data("risk") === "high" ? tint : n.data("halo") || tint;
+      if (n.hasClass("member") || n.data("risk") === "high" || n.data("risk") === "review") {
+        const halo = n.data("risk") === "high" ? tint : graphColors.candidate;
         ctx.strokeStyle = halo;
         ctx.lineWidth = 3;
         ctx.shadowColor = halo;
         ctx.shadowBlur = 6;
-        ctx.globalAlpha *= still ? 0.55 : 0.45 + 0.2 * Math.sin(now / 400);
+        ctx.globalAlpha *= still ? 0.24 : 0.26 + 0.13 * Math.sin(now / 500);
         ctx.beginPath();
-        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius + 5, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = Number(n.style("opacity"));
         ctx.shadowBlur = 0;
       }
       ctx.fillStyle = n.data("ink");
-      ctx.font = "bold 18px Segoe UI";
+      ctx.font = radius >= 29 ? "bold 22px Segoe UI" : "bold 18px Segoe UI";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(n.data("symbol"), 0, 0);
       if (n.data("risk") && n.data("risk") !== "unknown") {
         ctx.fillStyle = tint;
         ctx.beginPath();
-        ctx.arc(18, 17, 9, 0, 7);
+        ctx.arc(badge, badge, 9, 0, 7);
         ctx.fill();
         ctx.fillStyle = "#fff";
         ctx.font = "bold 12px Segoe UI";
-        ctx.fillText(n.data("badge"), 18, 17);
+        ctx.fillText(n.data("badge"), badge, badge);
       }
       if (n.hasClass("member")) {
-        ctx.fillStyle = "#e0d5ff";
+        ctx.fillStyle = graphColors.candidate;
         ctx.beginPath();
-        ctx.arc(20, -20, 8, 0, 7);
+        ctx.arc(badge, -badge, 8, 0, 7);
         ctx.fill();
-        ctx.fillStyle = "#132332";
+        ctx.fillStyle = "#fff";
         ctx.font = "bold 12px Segoe UI";
-        ctx.fillText("↻", 20, -20);
+        ctx.fillText("↻", badge, -badge);
       }
       ctx.restore();
     });
@@ -210,8 +238,9 @@ export function mount(
       });
     }
     cy.scratch("_narrow", narrow);
+    spread(cy);
     positionLabels(cy);
-    cy.stop().fit(undefined, 18);
+    cy.stop().fit(undefined, 15);
   });
   resize.observe(root);
   frame = requestAnimationFrame(draw);
@@ -230,12 +259,14 @@ export function mount(
 function settle(cy: Core) {
   const nodes = cy.nodes().toArray();
   const narrow = cy.width() < 500;
+  const stretch = cy.scratch("_stretch") || 1;
   const pts = nodes.map((n) => ({
-    x: n.position(narrow ? "y" : "x") / 1.14,
+    x: n.position(narrow ? "y" : "x") / (1.14 * stretch),
     y: n.position(narrow ? "x" : "y") / 0.66,
     vx: 0,
     vy: 0,
   }));
+  cy.scratch("_stretch", 1);
   const index = new Map(nodes.map((n, i) => [n.id(), i]));
   const pairs = cy
     .edges()
@@ -294,30 +325,115 @@ function settle(cy: Core) {
   });
 }
 
+// Adapt the long axis without restarting the simulation on viewport changes.
+function spread(cy: Core) {
+  const axis = cy.width() < 500 ? "y" : "x";
+  const nodes = cy.nodes().toArray();
+  if (nodes.length < 3) return;
+  const previous = cy.scratch("_stretch") || 1;
+  const extents = nodes.map((n) => n.position(axis));
+  const span = (Math.max(...extents) - Math.min(...extents)) / previous;
+  const cross = nodes.map((n) => n.position(axis === "x" ? "y" : "x"));
+  const ratio = axis === "x" ? cy.width() / cy.height() : cy.height() / cy.width();
+  const next = Math.min(
+    1.5,
+    Math.max(1, ((Math.max(...cross) - Math.min(...cross) + 85) * ratio - 140) / Math.max(1, span)),
+  );
+  if (Math.abs(previous - next) < 0.015) return;
+  cy.batch(() =>
+    nodes.forEach((n) => {
+      n.position(axis, (n.position(axis) * next) / previous);
+    }),
+  );
+  cy.scratch("_stretch", next);
+}
+
 // Use the clearer side of each account for its label after layout settles.
 function positionLabels(cy: Core) {
-  const segments = cy.edges().map((e) => [e.source().position(), e.target().position()] as const);
-  cy.nodes().forEach((node) => {
-    const { x, y } = node.position();
-    function crossings(offset: number) {
-      return segments.filter(([a, b]) => {
-        const dx = b.x - a.x,
-          dy = b.y - a.y;
-        const t = Math.max(
-          0,
-          Math.min(1, ((x - a.x) * dx + (y + offset - a.y) * dy) / (dx * dx + dy * dy || 1)),
+  const segments = cy
+    .edges()
+    .map(
+      (e) =>
+        [
+          e.source().position(),
+          e.target().position(),
+          e.hasClass("active") || e.hasClass("cycleEdge") || e.hasClass("trace") ? 8 : 1,
+        ] as const,
+    );
+  const nodes = cy.nodes().toArray();
+  const labels: { x: number; y: number; half: number }[] = [];
+  nodes
+    .sort((a, b) => b.width() - a.width())
+    .forEach((node) => {
+      const { x, y } = node.position();
+      const half = Math.max(25, node.data("title").length * 4.4);
+      const distance = node.height() / 2 + 16;
+      const side = node.width() / 2 + half + 9;
+      function crossings(offset: number, shift = 0) {
+        const hits = labels.filter(
+          (l) => Math.abs(l.x - x - shift) < half + l.half + 5 && Math.abs(l.y - y - offset) < 23,
+        ).length;
+        const near = nodes.filter(
+          (n) =>
+            n !== node &&
+            Math.abs(n.position("x") - x - shift) < half + n.width() / 2 &&
+            Math.abs(n.position("y") - y - offset) < n.height() / 2 + 15,
+        ).length;
+        return (
+          hits * 100 +
+          near * 50 +
+          segments.reduce<number>((total, [a, b, weight]) => {
+            const dx = b.x - a.x,
+              dy = b.y - a.y;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x + shift - a.x) * dx + (y + offset - a.y) * dy) / (dx * dx + dy * dy || 1),
+              ),
+            );
+            return (
+              total +
+              (Math.abs(x + shift - a.x - t * dx) < half && Math.abs(y + offset - a.y - t * dy) < 13
+                ? weight
+                : 0)
+            );
+          }, 0)
         );
-        return Math.abs(x - a.x - t * dx) < 42 && Math.abs(y + offset - a.y - t * dy) < 12;
-      }).length;
-    }
-    node.toggleClass("above", crossings(-38) < crossings(38));
-  });
+      }
+      const options = [distance, -distance].flatMap((offset) =>
+        [0, -half * 0.6, half * 0.6].map((shift) => ({
+          offset,
+          shift,
+          cost: crossings(offset, shift) + (shift ? 2 : 0),
+        })),
+      );
+      for (const shift of [-side, side]) {
+        options.push({ offset: 0, shift, cost: crossings(0, shift) + 3 });
+      }
+      const best = options.sort((a, b) => a.cost - b.cost)[0]!;
+      node.toggleClass("above", best.offset < 0);
+      node.style({
+        "text-margin-x": best.shift,
+        "text-valign": best.offset === 0 ? "center" : best.offset < 0 ? "top" : "bottom",
+        "text-margin-y": best.offset === 0 ? 0 : best.offset < 0 ? -7 : 8,
+      });
+      labels.push({ x: x + best.shift, y: y + best.offset, half });
+    });
 }
+export const graphColors = {
+  normal: "#0D9488",
+  allowed: "#16A34A",
+  candidate: "#D97706",
+  high: "#DC2626",
+  history: "#CBD5E1",
+  pending: "#64748b",
+} as const;
 export const palette = {
-  normal: ["#008765", "✓"],
-  unknown: ["#8293a7", "○"],
-  review: ["#b57003", "!"],
-  high: ["#d12c44", "!!"],
+  normal: [graphColors.normal, "✓", "Normal"],
+  unknown: ["#8293a7", "○", "Unscored"],
+  review: [graphColors.candidate, "!", "Verify range"],
+  high: [graphColors.high, "!!", "High risk"],
 } as const;
 export function rating(id: string, item?: Attempt) {
   const a = item?.assessment,
@@ -330,6 +446,7 @@ export function update(
   cy: Core,
   nodes: Element[],
   edges: Element[],
+  payments: Attempt[],
   item: Attempt | undefined,
   replay: Replay | null,
   marked: Set<string>,
@@ -359,13 +476,7 @@ export function update(
       affected.add(e.target!);
     }
   }
-  const colors: Record<string, string> = {
-    pending: "#c18006",
-    held: "#d53951",
-    verification_required: "#d53951",
-    device: "#a490cc",
-    beneficiary: "#a490cc",
-  };
+  const byId = new Map(payments.map((payment) => [payment.id, payment]));
   const fade = marked.size > 0;
   const traceOrder = new Map([...marked].map((id, i) => [id, i]));
   cy.batch(() => {
@@ -382,8 +493,8 @@ export function update(
       const score = item?.assessment?.account_scores[key];
       const title = n.label ?? key;
       const props = {
-        fill: payer ? "#07665d" : recipient ? "#6552a3" : account ? "#ffffff" : "#eee9fb",
-        ink: payer || recipient ? "#ffffff" : "#314b61",
+        fill: payer ? graphColors.normal : recipient ? "#475569" : account ? "#ffffff" : "#f1f5f9",
+        ink: members.has(n.id) ? "#783f09" : payer || recipient ? "#ffffff" : "#314b61",
         risk,
         badge,
         info: account
@@ -392,12 +503,16 @@ export function update(
             (score === undefined ? "Unscored" : risk + " " + score.toFixed(1) + "/100") +
             " · " +
             edges.filter((e) => e.source === n.id || e.target === n.id).length +
-            " visible links"
+            " visible links" +
+            (n.exposure_hops
+              ? " · Current cycle exposure: " +
+                n.exposure_hops +
+                (n.exposure_hops === 1 ? " hop" : " hops")
+              : "")
           : title,
         id: n.id,
-        halo: key === item?.payment.receiver ? colors[item.status] : undefined,
         title: title.length > 14 ? title.slice(0, 10) + "…" : title,
-        tint: account ? tint : "#9777bc",
+        tint: account ? tint : "#64748b",
         symbol: account
           ? (title.match(/^Account (\d+|[A-Z])$/)?.[1] ?? title.slice(0, 1).toUpperCase())
           : n.kind === "device"
@@ -420,7 +535,6 @@ export function update(
       el.data(props);
       el.classes(
         [
-          el.hasClass("above") ? "above" : "",
           members.has(n.id) ? "member" : "",
           selection === n.id ? "picked" : "",
           fade && !affected.has(n.id) && selection !== n.id ? (isolate ? "isolated" : "dim") : "",
@@ -437,15 +551,33 @@ export function update(
       const isActive = e.id === active;
       const context = ["device", "beneficiary"].includes(e.kind);
       const attempt = e.id.startsWith("attempt:");
-      const tint =
-        colors[e.kind] ??
-        (isActive
-          ? "#078669"
-          : cycle.has(e.id)
-            ? "#8051be"
-            : marked.has(e.id)
-              ? "#bc7808"
-              : "#8193a6");
+      const payment = byId.get(e.id.slice(e.id.indexOf(":") + 1));
+      const status = payment?.status ?? e.kind;
+      const decision = payment?.assessment?.decision;
+      const high = status === "held" || decision === "hold";
+      const candidate = cycle.has(e.id);
+      const normal = !attempt && status === "settled" && decision === "allow";
+      const verify = status === "verification_required" || decision === "verify";
+      const tint = context
+        ? graphColors.history
+        : high
+          ? graphColors.high
+          : candidate || verify
+            ? graphColors.candidate
+            : normal
+              ? graphColors.allowed
+              : attempt
+                ? graphColors.pending
+                : graphColors.history;
+      // Only live attempts may approach the stop bar. Never animate a blocked transfer.
+      const flow =
+        !context &&
+        !high &&
+        status !== "blocked" &&
+        (attempt
+          ? status === "pending" || status === "verification_required"
+          : (!payment || status === "settled") &&
+            (candidate || normal || verify || marked.has(e.id)));
       let el = cy.getElementById(e.id);
       if (el.empty()) {
         el = cy.add({
@@ -461,12 +593,13 @@ export function update(
           length: marked.size,
         });
       } else if (!marked.has(e.id)) el.removeScratch("_trace");
-      el.data("tint", tint);
+      el.data({ tint, flow });
       el.classes(
         [
           context ? "context" : "",
           attempt ? "attempt" : "",
-          e.kind === "held" ? "held" : "",
+          high && attempt ? "held" : "",
+          cycle.has(e.id) ? "cycleEdge" : "",
           isActive ? "active" : "",
           marked.has(e.id) ? "trace" : "",
           selection === e.id ? "picked" : "",
@@ -514,10 +647,12 @@ export function update(
     (marked.size > 0 || cy.nodes().length > 8 || item?.status !== "settled")
       ? group
       : cy.elements();
+  if (focus) positionLabels(cy);
   let box = target.boundingBox();
   if (added.some((id) => cy.getElementById(id).isNode())) {
     const old = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }] as const));
     settle(cy);
+    spread(cy);
     positionLabels(cy);
     box = target.boundingBox();
     if (!initial && !reduced())
@@ -533,16 +668,16 @@ export function update(
     for (const id of added) {
       const el = cy.getElementById(id);
       el.style("opacity", 0).animate(
-        { style: { opacity: el.hasClass("dim") ? 0.32 : 1 } },
+        { style: { opacity: el.hasClass("dim") && el.isNode() ? 0.74 : 1 } },
         { duration: 320, queue: false, complete: () => el.removeStyle("opacity") },
       );
     }
-  if (initial) cy.stop().fit(undefined, 18);
+  if (initial) cy.stop().fit(undefined, 15);
   else if (focus && target.length) {
     const zoom = Math.min(
       1.65,
-      (cy.width() - 70) / Math.max(1, box.w),
-      (cy.height() - 38) / Math.max(1, box.h),
+      (cy.width() - 36) / Math.max(1, box.w),
+      (cy.height() - 30) / Math.max(1, box.h),
     );
     const pan = {
       x: cy.width() / 2 - (zoom * (box.x1 + box.x2)) / 2,

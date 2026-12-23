@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { Client, Attempt } from "./client";
 import "./wallet.css";
+import { CaptureSheet } from "./Capture";
 
 const money = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
@@ -37,12 +38,14 @@ function Phone({
   balance,
   children,
   selector,
+  sheet,
 }: {
   role: "Sender" | "Receiver";
   name: string;
   balance: number;
   children: ReactNode;
   selector?: ReactNode;
+  sheet?: ReactNode;
 }) {
   const [time, clock] = useState(new Date());
   useEffect(() => {
@@ -59,7 +62,7 @@ function Phone({
             <path d="M1 12V9h2v3zm4 0V7h2v5zm4 0V4h2v8zm4 0V2h2v10zM18 5q7-7 14 0l-7 7zM36 3h14v8H36zm15 2h1v4h-1z" />
           </svg>
         </div>
-        <div className="inside">
+        <div className="inside" inert={!!sheet}>
           <div className="profile">
             <span>{name.slice(0, 1).toUpperCase()}</span>
             <div>
@@ -92,6 +95,7 @@ function Phone({
           </div>
           {children}
         </div>
+        {sheet}
       </div>
     </section>
   );
@@ -180,6 +184,7 @@ export function Wallet({ client: c }: { client: Client }) {
   const [to, setTo] = useState(replay?.recipient ?? accounts[1] ?? "");
   const [value, setValue] = useState(replay ? "300" : "");
   const [flight, launch] = useState<{ id: string; amount: number }>();
+  const [review, setReview] = useState<string>();
   const [arriving, approach] = useState(false);
   const [done, land] = useState(false);
   const lock = useRef(false);
@@ -202,6 +207,7 @@ export function Wallet({ client: c }: { client: Client }) {
     (!flight && item?.status === "pending");
   const amount = flight?.amount ?? item?.payment.amount_paise ?? 0;
   function clear() {
+    setReview(undefined);
     launch(undefined);
     approach(false);
     land(false);
@@ -312,6 +318,22 @@ export function Wallet({ client: c }: { client: Client }) {
     <div className="duo">
       <Phone
         role="Sender"
+        sheet={
+          verify && item && review === item.id ? (
+            <CaptureSheet
+              key={item.id}
+              item={item}
+              client={c}
+              amount={money(item.payment.amount_paise)}
+              recipient={name(item.payment.receiver)}
+              close={() => setReview(undefined)}
+              approve={() => {
+                setReview(undefined);
+                act(item, true);
+              }}
+            />
+          ) : null
+        }
         name={name(from)}
         balance={displayed[from] ?? 0}
         selector={
@@ -338,7 +360,7 @@ export function Wallet({ client: c }: { client: Client }) {
           <div className="review" data-phase="verification_required">
             <b>Verify {money(amount)}</b>
             <p>Send to {name(to)}? Confirm only if you recognize this simulated payment.</p>
-            <button className="primary" disabled={locked} onClick={() => act(item, true)}>
+            <button className="primary" disabled={locked} onClick={() => setReview(item.id)}>
               Verify payment
             </button>
             <button disabled={locked} onClick={() => act(item, false)}>

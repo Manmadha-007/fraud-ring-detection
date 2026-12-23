@@ -22,7 +22,27 @@ export type Replay = {
   source: string;
   fingerprint: string;
 };
+export type Exposure = {
+  member: string;
+  cycle: string[];
+  path: {
+    id: string;
+    sender: string;
+    receiver: string;
+    status: "settled" | "verification_required" | "held";
+    at: string;
+  }[];
+  strength: number;
+};
 export type Attempt = {
+  verification?: {
+    transaction_id: string;
+    account_id: string;
+    recorded_at: string;
+    expires_at: string | null;
+    capture_status: "submitted" | "removed" | "skipped";
+    outcome: string;
+  } | null;
   settled_at: string | null;
   id: string;
   payment: { request_id: string; sender: string; receiver: string; amount_paise: number };
@@ -31,6 +51,7 @@ export type Attempt = {
     cutoff: string;
     model: Model;
     priority: number;
+    exposures?: Record<string, Exposure>;
     account_scores: Record<string, number>;
     contributors: string[];
     policy: { verify: number; hold: number };
@@ -40,6 +61,9 @@ export type Attempt = {
   };
 };
 export type State = {
+  capture_public?: string | null;
+  available_captures?: string[];
+  capture_eligible?: string[];
   revision: number;
   replay: Replay | null;
   can_replay: boolean;
@@ -53,6 +77,7 @@ export type State = {
   reviews: Record<string, { decision: { disposition: string }; recorded_at: string }>;
 };
 export type Element = {
+  exposure_hops?: number;
   id: string;
   kind: string;
   label?: string;

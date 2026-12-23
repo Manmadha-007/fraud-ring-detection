@@ -4,6 +4,7 @@ import asyncio
 import os
 import secrets
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -13,7 +14,9 @@ from fastapi.responses import JSONResponse
 from pydantic import Field, ValidationError
 from starlette.websockets import WebSocketDisconnect
 
+from ring_review.captures import TTL, Captures, Upload, Viewer
 from ring_review.demo import scenario
+from ring_review.exposure import ExposurePolicy
 from ring_review.inspection import network
 from ring_review.metrics import metrics
 from ring_review.model import GraphSAGEProvider, Loader, MockModelProvider, ModelProvider
@@ -26,6 +29,7 @@ from ring_review.payments import (
     Policy,
     RequestPayment,
     Review,
+    VerificationRecord,
 )
 from ring_review.replay import REPLAY_PATH
 from ring_review.replay import fresh as create_replay
@@ -73,7 +77,12 @@ class Context:
 def attach(
     app: FastAPI, hosted: bool, loader: Loader | None, path: Path | None, origin: str | None
 ) -> None:
+    photos = Captures(None if hosted else os.getenv("RING_CAPTURE_CONFIG"))
+    app.state.photos = photos.config is not None
     model = configured_model(loader)
+    exposure_policy = ExposurePolicy.model_validate_json(
+        os.getenv("RING_EXPOSURE_POLICY", "{}")
+    )
     prediction = "idle"
 
     @app.get("/v1/model")
@@ -107,6 +116,14 @@ def attach(
                 event["decision"] = decision
             queue.put_nowait(event)
 
+    def valid_origin(connection: Request | WebSocket) -> bool:
+        expected = (
+            origin
+            if hosted
+            else connection.scope.get("demo_origin", "http://" + connection.headers["host"])
+        )
+        return connection.headers.getlist("origin") == [expected]
+
     if not hosted:
 
         @app.get("/v1/demo")
@@ -114,8 +131,22 @@ def attach(
             if request.headers.get("x-demo") != "local":
                 raise HTTPException(403, "Local demo header required")
             response.set_cookie(
-                "ring_demo", cookie, httponly=True, samesite="strict", path="/v1"
+                "ring_demo",
+                cookie,
+                httponly=True,
+                secure="demo_origin" in request.scope,
+                samesite="strict",
+                path="/v1",
             )
+            if photos.config and not request.cookies.get("ring_sender"):
+                response.set_cookie(
+                    "ring_sender",
+                    secrets.token_urlsafe(),
+                    httponly=True,
+                    secure="demo_origin" in request.scope,
+                    samesite="strict",
+                    path="/v1",
+                )
             return {
                 "csrf": csrf,
                 "role": "simulated-investigator" if local_admin else "payment",
@@ -131,8 +162,7 @@ def attach(
                 raise HTTPException(401, "Start a local demo session")
             uid, admin = "local", local_admin
         if request.method == "POST":
-            expected = origin if hosted else "http://" + request.headers["host"]
-            if request.headers.get("origin") != expected or (
+            if not valid_origin(request) or (
                 not hosted and request.headers.get("x-csrf-token") != csrf
             ):
                 raise HTTPException(403, "Invalid origin or session")
@@ -150,7 +180,7 @@ def attach(
             and any(a.status == "pending" for a in state.books[state.active].attempts)
         ):
             raise Conflict
-        return Context(uid, auth, admin, revision, state, state.open(model))
+        return Context(uid, auth, admin, revision, state, state.open(model, exposure_policy))
 
     async def save(ctx: Context, admin: bool = False) -> None:
         if admin:
@@ -174,7 +204,9 @@ def attach(
         return ctx.ledger.view
 
     @router.get("/workspace")
-    async def workspace(ctx: Annotated[Context, Depends(access)]) -> dict[str, Any]:
+    async def workspace(
+        request: Request, ctx: Annotated[Context, Depends(access)]
+    ) -> dict[str, Any]:
         s = ctx.state
         choices = list(dict.fromkeys([*s.books, "empty", "relay"]))
         if not hosted:
@@ -192,6 +224,11 @@ def attach(
             "choices": choices,
             "model": ctx.ledger.model.info,
             "policy": s.policy,
+            "capture_public": photos.config.public if photos.config else None,
+            "available_captures": list(photos.images) if ctx.admin else [],
+            "capture_eligible": [
+                k for k, v in photos.owners.items() if v == request.cookies.get("ring_sender")
+            ],
             "balances": balances(ctx.ledger),
             "payments": list(reversed(ctx.ledger.attempts.values())),
             "reviews": ctx.ledger.reviews if ctx.admin else {},
@@ -206,7 +243,7 @@ def attach(
 
     @router.post("/payments")
     async def initiate(
-        payment: RequestPayment, ctx: Annotated[Context, Depends(access)]
+        request: Request, payment: RequestPayment, ctx: Annotated[Context, Depends(access)]
     ) -> Attempt:
         nonlocal prediction
         ledger = ctx.ledger
@@ -226,6 +263,8 @@ def attach(
                     ctx.state.capture(ledger)
                     await save(ctx)
                     ctx.revision += 1
+                    if photos.config and request.cookies.get("ring_sender"):
+                        photos.owners[item.id] = request.cookies["ring_sender"]
                 publish(ctx, "attempt", item.id, "pending")
                 item = await asyncio.to_thread(ledger.complete, item)
                 ctx.state.capture(ledger)
@@ -243,23 +282,119 @@ def attach(
                     publish(ctx, "alert", item.id, "open")
             finally:
                 in_flight.discard(item.id)
+        if item.status not in ("pending", "verification_required"):
+            photos.owners.pop(item.id, None)
         if item.status == "failed":
             raise HTTPException(503, {"message": "Inference failed", "id": item.id})
         return item
 
+    def owner(request: Request, key: str) -> None:
+        if not photos.config or photos.owners.get(key) != request.cookies.get(
+            "ring_sender", ""
+        ):
+            raise HTTPException(403, "Use the browser that started this payment")
+
+    @router.post("/captures")
+    async def capture(
+        key: str, body: Upload, request: Request, ctx: Annotated[Context, Depends(access)]
+    ) -> VerificationRecord:
+        owner(request, key)
+        item = await lookup(key, ctx)
+        if item.status != "verification_required" or item.verification or key in photos.images:
+            raise Conflict
+        now = datetime.now(UTC)
+        record = VerificationRecord(
+            transaction_id=item.id,
+            account_id=item.payment.sender,
+            recorded_at=now,
+            expires_at=now + timedelta(seconds=TTL),
+            capture_status="submitted",
+            outcome="awaiting_confirmation",
+        )
+        photos.add(key, body)
+        ctx.ledger.attempts[key] = item.model_copy(update={"verification": record})
+        ctx.state.capture(ctx.ledger)
+        try:
+            await save(ctx)
+        except BaseException:
+            photos.drop(key)
+            raise
+        publish(ctx, "verification", key, "submitted")
+        return record
+
+    @router.post("/captures/{key}/view")
+    async def view_photo(
+        key: str, viewer: Viewer, ctx: Annotated[Context, Depends(access)]
+    ) -> Upload:
+        ctx.require_admin()
+        photos.authorize(viewer)
+        item = await lookup(key, ctx)
+        record = item.verification
+        if (
+            key not in photos.images
+            or not record
+            or not record.expires_at
+            or record.expires_at <= datetime.now(UTC)
+            or record.capture_status != "submitted"
+        ):
+            raise HTTPException(410, "Capture no longer available")
+        return photos.images[key]
+
+    @router.post("/captures/{key}/remove")
+    async def remove_photo(
+        key: str, request: Request, ctx: Annotated[Context, Depends(access)]
+    ) -> None:
+        owner(request, key)
+        item = await lookup(key, ctx)
+        if not item.verification or item.status != "verification_required":
+            raise Conflict
+        photos.drop(key)
+        ctx.ledger.attempts[key] = item.model_copy(
+            update={
+                "verification": item.verification.model_copy(
+                    update={"capture_status": "removed", "expires_at": None}
+                )
+            }
+        )
+        ctx.state.capture(ctx.ledger)
+        await save(ctx)
+        publish(ctx, "verification", key, "removed")
+
     @router.post("/payments/{key}/verify")
     async def verify(
-        key: str, verification: Verification, ctx: Annotated[Context, Depends(access)]
+        request: Request,
+        key: str,
+        verification: Verification,
+        ctx: Annotated[Context, Depends(access)],
     ) -> Attempt:
         prior = await lookup(key, ctx)
+        if key in photos.owners:
+            owner(request, key)
         if (
             verification.approve
             and balances(ctx.ledger)[prior.payment.sender] < prior.payment.amount_paise
         ):
             raise HTTPException(422, "Insufficient demo funds")
         item = ctx.ledger.verify(key, verification.approve)
+        record = prior.verification or VerificationRecord(
+            transaction_id=key,
+            account_id=prior.payment.sender,
+            recorded_at=datetime.now(UTC),
+            capture_status="skipped",
+            outcome="awaiting_confirmation",
+        )
+        record = record.model_copy(
+            update={"outcome": "approved" if verification.approve else "declined"}
+        )
+        if not verification.approve and record.capture_status == "submitted":
+            record = record.model_copy(update={"capture_status": "removed", "expires_at": None})
+        item = item.model_copy(update={"verification": record})
+        ctx.ledger.attempts[key] = item
         ctx.state.capture(ctx.ledger)
         await save(ctx)
+        photos.owners.pop(key, None)
+        if not verification.approve:
+            photos.drop(key)
         publish(ctx, "payment", key, item.status)
         return item
 
@@ -353,6 +488,7 @@ def attach(
                 raise HTTPException(404, "Unknown scenario") from None
         ctx.state.active = body.name
         await save(ctx, True)
+        photos.clear()
         publish(ctx, "scenario", body.name, "selected")
         return body.name
 
@@ -390,9 +526,8 @@ def attach(
 
     @app.websocket("/v1/events")
     async def events(socket: WebSocket) -> None:
-        expected = origin if hosted else "http://" + socket.headers["host"]
         if (
-            socket.headers.get("origin") != expected
+            not valid_origin(socket)
             or len(listeners) >= 16
             or (not hosted and socket.cookies.get("ring_demo") != cookie)
         ):

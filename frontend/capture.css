@@ -1,0 +1,142 @@
+.Sender .glass {
+  position: relative;
+}
+.photoShade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  background: #0c263761;
+}
+.shell .photoSheet {
+  width: 100%;
+  max-height: 96%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  color: #102c32;
+  outline: none;
+  border-radius: 25px 25px 0 0;
+  padding: 12px 6% 20px;
+  font-size: 13px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+}
+.photoSheet:before {
+  content: "";
+  display: block;
+  margin: 0 auto 12px;
+  background: #dce7e5;
+  height: 4px;
+  border-radius: 4px;
+  width: 36px;
+}
+.shell .photoSheet h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.photoSheet strong {
+  font-size: 25px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.shell .photoSheet p,
+.lab .photoEvidence p {
+  font-size: 13px;
+  color: #526772;
+  margin: 4px 0 11px;
+  line-height: 1.45;
+}
+.shell .photoSheet label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  margin: 10px 0 14px;
+  cursor: pointer;
+}
+.shell .photoSheet input {
+  appearance: auto;
+  width: 17px;
+  min-height: 17px;
+  flex: none;
+  margin: 1px 0;
+  accent-color: #087f72;
+}
+.shell .photoSheet button {
+  width: 100%;
+  display: block;
+  margin-top: 7px;
+  min-height: 38px;
+  border-radius: 11px;
+  padding: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.shell .photoSheet .primary {
+  background: #075f57;
+  color: white;
+}
+.shell .photoSheet .photoCancel {
+  border: 0;
+  color: #526772;
+  background: transparent;
+}
+.photoActions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+.photoFrame {
+  position: relative;
+  width: min(100%, 210px);
+  margin: 8px auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #102c32;
+}
+.photoFrame video,
+.photoFrame canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.photoFrame:after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 60px #09253047;
+}
+.photoEvidence canvas {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.photoEvidence canvas:not([hidden]) {
+  display: block;
+  margin: 8px auto;
+}
+.shell .photoEvidence input {
+  font-size: 12px;
+  max-width: 100%;
+  padding: 8px;
+}
+.photoSheet [hidden],
+.photoEvidence [hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photoSheet {
+    animation: photoIn 0.22s ease-out;
+  }
+  @keyframes photoIn {
+    from {
+      transform: translateY(24px);
+      opacity: 0.6;
+    }
+  }
+}
