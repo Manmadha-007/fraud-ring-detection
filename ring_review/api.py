@@ -152,6 +152,21 @@ def attach(
                 "role": "simulated-investigator" if local_admin else "payment",
             }
 
+        @app.post("/v1/demo/logout")
+        async def logout(request: Request, response: Response) -> dict[str, bool]:
+            # Also allow logout from the read-only replay, which may have no demo cookie.
+            if request.headers.get("x-demo") != "local" or not valid_origin(request):
+                raise HTTPException(403, "Invalid local origin")
+            for name in ("ring_demo", "ring_sender"):
+                response.delete_cookie(
+                    name,
+                    path="/v1",
+                    secure="demo_origin" in request.scope,
+                    httponly=True,
+                    samesite="strict",
+                )
+            return {"signed_out": True}
+
     async def access(request: Request) -> Context:
         auth = request.headers.get("authorization", "")
         if hosted:

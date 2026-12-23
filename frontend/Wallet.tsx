@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { Client, Attempt } from "./client";
 import "./wallet.css";
@@ -7,7 +8,6 @@ const money = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const paths = {
   shield: "M12 2 21 6v6q-1 7-9 10-8-3-9-10V6Z M8 12l3 3 5-6",
-  arrow: "M5 19 19 5M6 5h13v13",
   inbox: "M3 14 6 5h12l3 9v5H3ZM3 14h5l2 3h4l2-3h5 M12 3v9m-3-3 3 3 3-3",
   lock: "M6 10h12v11H6Z M8 10V7a4 4 0 018 0v3 M12 14v3",
   check: "M4 12l5 5 11-11",
@@ -90,7 +90,7 @@ function Phone({
             </div>
             <strong>{money(balance)}</strong>
             <div className="cardFoot">
-              ◈ FraudShield <span>INR</span>
+              threadturn <span>INR</span>
             </div>
           </div>
           {children}
@@ -169,7 +169,7 @@ function Corridor({
         />
       </div>
       <div className="gateLabel">
-        <strong>FraudShield</strong>
+        <strong>Threadturn</strong>
         <span>{phase === "settled" && !done ? "Sending payment" : captions[phase]}</span>
       </div>
     </div>
@@ -265,7 +265,7 @@ export function Wallet({ client: c }: { client: Client }) {
               <details>
                 <summary>
                   <span className={outgoing ? "out" : "in"}>
-                    <Icon id="arrow" />
+                    <Arrow direction="out" />
                   </span>
                   <div>
                     {outgoing ? "To " : "From "}
@@ -290,7 +290,7 @@ export function Wallet({ client: c }: { client: Client }) {
                     void c.run("payments", i.payment);
                   }}
                 >
-                  Resume pending check
+                  Resume pending check <Arrow direction="right" />
                 </button>
               )}
               {sender && outgoing && i.status === "verification_required" && i !== item && (
@@ -302,7 +302,7 @@ export function Wallet({ client: c }: { client: Client }) {
                     launch({ id: i.payment.request_id, amount: i.payment.amount_paise });
                   }}
                 >
-                  Review payment
+                  Review payment <Arrow direction="right" />
                 </button>
               )}
             </div>
@@ -361,7 +361,7 @@ export function Wallet({ client: c }: { client: Client }) {
             <b>Verify {money(amount)}</b>
             <p>Send to {name(to)}? Confirm only if you recognize this simulated payment.</p>
             <button className="primary" disabled={locked} onClick={() => setReview(item.id)}>
-              Verify payment
+              Verify payment <Arrow direction="right" />
             </button>
             <button disabled={locked} onClick={() => act(item, false)}>
               Decline
@@ -418,7 +418,7 @@ export function Wallet({ client: c }: { client: Client }) {
             </label>
             <button className="primary" disabled={locked || !to}>
               {locked ? "Processing…" : phase === "error" ? "Retry payment" : "Send payment"}{" "}
-              <Icon id="arrow" />
+              <Arrow direction="out" />
             </button>
           </form>
         )}

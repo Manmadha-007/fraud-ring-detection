@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { displayName } from "./client";
 import { useState, useRef, useEffect } from "react";
 import type { Client, Attempt, Transfer } from "./client";
@@ -72,7 +73,9 @@ function Controls({ client: c }: { client: Client }) {
             </label>
           ))}
         </div>
-        <button disabled={c.busy}>Apply settings</button>
+        <button disabled={c.busy} className="action">
+          Apply settings <Arrow direction="right" />
+        </button>
       </form>
     </details>
   );
@@ -171,7 +174,7 @@ export function Investigate({ client: c }: { client: Client }) {
             aria-pressed={trace.length > 0 && trace.join() === ids.join()}
             onClick={() => highlight(ids)}
           >
-            {title} {i + 1} · {row.length} transfers ↗
+            {title} {i + 1} · {row.length} transfers <Arrow direction="out" />
           </button>
           {row.map((t) => (
             <div key={t.id} className="proofRow">
@@ -387,7 +390,7 @@ export function Investigate({ client: c }: { client: Client }) {
                             )
                           }
                         >
-                          {name(l.account)} · {l.kind} · {l.reference} ↗
+                          {name(l.account)} · {l.kind} · {l.reference} <Arrow direction="out" />
                         </button>
                       ))}
                     </details>
@@ -408,7 +411,7 @@ export function Investigate({ client: c }: { client: Client }) {
                             )
                           }
                         >
-                          {group.map(name).join(" / ")} ↗
+                          {group.map(name).join(" / ")} <Arrow direction="out" />
                         </button>
                       ))}
                     </details>
@@ -440,7 +443,7 @@ export function Investigate({ client: c }: { client: Client }) {
                         </select>
                       </label>
                       <div className="line">
-                        <button value="confirm" disabled={c.busy}>
+                        <button className="action" value="confirm" disabled={c.busy}>
                           Confirm
                         </button>
                         <button disabled={c.busy} value="dismiss">

@@ -1,31 +1,7 @@
-.cases section,
-.login form {
+.cases section {
   width: min(94%, 1220px);
   padding: 32px 0;
   margin: auto;
-}
-.cases nav,
-.cases .actions,
-.accountBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-.cases nav,
-.accountBar {
-  background: #113735;
-  color: white;
-  padding: 14px 4%;
-}
-.cases nav a {
-  color: white;
-  text-decoration: none;
-  font-weight: 600;
-}
-.cases nav a:first-child {
-  margin-right: auto;
-  font-size: 19px;
 }
 .cases small {
   font-size: 12px;
@@ -33,7 +9,6 @@
   color: #056c61;
 }
 .cases .sheet,
-.login form,
 .cases .scroll {
   background: white;
   border: 1px solid var(--rule);
@@ -43,18 +18,21 @@
   margin: 16px 0;
 }
 .cases .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: flex-end;
   margin: 16px 0;
 }
-.cases label,
-.login label {
+.cases .actions label {
+  margin: 0;
+}
+.cases label {
   font-size: 13px;
   font-weight: 600;
   max-width: 100%;
 }
-.cases :is(input, select, button),
-.accountBar button,
-.login :is(input, button) {
+.cases :is(input, select, button) {
   font: inherit;
   background: white;
   color: #11554f;
@@ -65,20 +43,16 @@
   min-height: 40px;
 }
 .cases input,
-.login input,
 .cases select {
   display: block;
   margin-top: 4px;
 }
 .cases button,
-.login button,
-.accountBar button,
 .cases summary {
   cursor: pointer;
 }
 .cases button.action,
-.cases button:hover,
-.login button {
+.cases button:hover {
   background: #07665c;
   color: white;
 }
@@ -129,24 +103,6 @@
 .cases h2 {
   margin-top: 18px;
 }
-.login {
-  padding: 9vh 0;
-}
-.login form {
-  width: min(92%, 450px);
-  margin: auto;
-}
-.login input {
-  width: 100%;
-  margin-bottom: 14px;
-}
-.login button {
-  margin: 6px;
-}
-.accountBar {
-  justify-content: flex-end;
-  font: 14px system-ui;
-}
 .cases [role="alert"] {
   color: #9a341e;
 }
@@ -154,9 +110,6 @@
   .cases .evidenceGrid {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-  .cases nav {
-    font-size: 13px;
   }
   .cases .sheet {
     padding: 12px;

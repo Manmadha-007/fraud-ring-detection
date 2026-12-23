@@ -51,6 +51,7 @@ def main():
             before = context.request.get(base + "/v1/workspace").json()
             pay.screenshot(path=OUT / "wallet.png")
             pay.get_by_role("button", name="Verify payment").click()
+            pay.get_by_role("button", name="Confirm without photo").click()
             expect(admin.locator("aside .pill")).to_have_text("settled")
             after = context.request.get(base + "/v1/workspace").json()
             a = after["payments"][0]

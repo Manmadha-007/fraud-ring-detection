@@ -62,7 +62,7 @@ class BrowserCheck(unittest.TestCase):
                 external.append(request.url)
 
         page.on("request", record_request)
-        page.goto(base)
+        page.goto(base + "/#/status")
         expect(page.locator(".launch")).to_be_visible()
         page.get_by_role("link", name="Replay a synthetic ring with Threadturn").click()
         expect(page.locator(".launch")).to_be_hidden()
@@ -167,6 +167,225 @@ class BrowserCheck(unittest.TestCase):
             self.exercise(page, base)
         finally:
             page.close()
+
+    def test_sign_out_across_routes(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+
+            def serve(route: Route) -> None:
+                request = route.request
+                if request.resource_type == "document":
+                    response = route.fetch()
+                    tags = (
+                        f'<meta name="ring-api" content="{base}">'
+                        '<meta name="ring-key" content="demo">'
+                        f'<meta name="ring-auth" content="{base}">'
+                    )
+                    route.fulfill(
+                        response=response,
+                        body=response.text().replace("<head>", "<head>" + tags),
+                    )
+                elif "/auth/v1/token" in request.url:
+                    route.fulfill(
+                        json={
+                            "access_token": "mock-session",
+                            "refresh_token": "mock-refresh",
+                            "expires_in": 3600,
+                            "expires_at": int(time.time()) + 3600,
+                            "token_type": "bearer",
+                            "user": {"id": "mock-user", "role": "authenticated"},
+                        }
+                    )
+                elif "/auth/v1/logout" in request.url:
+                    route.fulfill(status=204)
+                elif "/v1/session" in request.url:
+                    route.fulfill(json={"role": "judge"})
+                elif "/v1/workspace" in request.url:
+                    route.fulfill(
+                        json={
+                            "admin": False,
+                            "active": "demo",
+                            "model": {"provider": "mock", "version": "demo"},
+                            "balances": {"a": 10000, "b": 10000},
+                            "payments": [],
+                        }
+                    )
+                else:
+                    route.continue_()
+
+            try:
+                for width in (1366, 320):
+                    page = browser.new_page(
+                        viewport={"width": width, "height": 820}, reduced_motion="reduce"
+                    )
+                    page.route("**/*", serve)
+                    page.goto(base + "/#/cases")
+                    exit_button = page.get_by_role("button", name="Sign out", exact=True)
+                    for destination in ("menu", "status", "workspace", "recovery", "home"):
+                        expect(exit_button).to_have_count(0)
+                        page.get_by_label("Email", exact=True).fill("demo@example.test")
+                        page.get_by_label("Password", exact=True).fill("synthetic-only")
+                        page.get_by_role("button", name="Sign in", exact=True).click()
+                        expect(page.locator(".workHeader")).to_be_visible()
+                        if destination == "menu":
+                            for path in (
+                                "pay",
+                                "investigate",
+                                "evaluation",
+                                "benchmark",
+                                "cases",
+                            ):
+                                page.locator(f'.workHeader a[href="#/{path}"]').click()
+                                expect(exit_button).to_be_in_viewport()
+                            page.get_by_role("link", name="Threadturn home").click()
+                            expect(exit_button).to_be_in_viewport()
+                            page.get_by_role("button", name="Open menu").click()
+                            expect(page.get_by_role("dialog")).to_be_visible()
+                        elif destination == "status":
+                            page.goto(base + "/#/status")
+                        elif destination == "recovery":
+                            page.goto(base + "/?recovery=1")
+                            expect(
+                                page.get_by_role("heading", name="Update password")
+                            ).to_be_visible()
+                        elif destination == "home":
+                            page.goto(base + "/")
+                        action = (
+                            page.get_by_role("dialog").get_by_role("button", name="Sign out")
+                            if destination == "menu"
+                            else exit_button
+                        )
+                        expect(action).to_be_in_viewport()
+                        with page.expect_response("**/auth/v1/logout*"):
+                            action.click()
+                        expect(exit_button).to_have_count(0)
+                        page.goto(base + "/#/cases")
+                        expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
+                    page.close()
+            finally:
+                browser.close()
+
+    def test_local_demo_sign_out(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                for width in (1440, 320):
+                    ctx = browser.new_context(
+                        viewport={"width": width, "height": 820}, reduced_motion="reduce"
+                    )
+                    page = ctx.new_page()
+                    page.goto(base + "/#/pay")
+                    expect(page.get_by_text("● Live")).to_be_visible()
+                    other = ctx.new_page()
+                    other.goto(base + "/#/investigate")
+                    expect(other.get_by_text("● Live")).to_be_visible()
+                    sign_out = page.get_by_role("button", name="Sign out", exact=True)
+                    expect(sign_out).to_be_in_viewport()
+                    with page.expect_response("**/v1/demo/logout") as response:
+                        sign_out.click()
+                    self.assertEqual(response.value.status, 200)
+                    expect(other.get_by_role("heading", name="Signed out")).to_be_visible()
+                    self.assertFalse(any(c["name"] == "ring_demo" for c in ctx.cookies()))
+                    page.reload()
+                    expect(page.get_by_role("heading", name="Signed out")).to_be_visible()
+                    globe = page.locator(".networkStage canvas")
+                    expect(globe).to_have_count(1 if width == 1440 else 0)
+                    if width == 1440:
+                        page.set_viewport_size({"width": 960, "height": 820})
+                        expect(globe).to_have_count(0)
+                        page.set_viewport_size({"width": width, "height": 820})
+                        expect(globe).to_be_visible()
+                    expect(page.locator(".networkStage button, .accessBack")).to_have_count(0)
+                    expect(page.locator(".networkStage canvas")).to_have_count(
+                        int(width > 1024)
+                    )
+                    page.get_by_role("link", name="Threadturn home").click()
+                    expect(page).to_have_title("Threadturn · Payment investigations")
+                    page.go_back()
+                    page.get_by_role("button", name="Continue local demo").click()
+                    expect(page.get_by_text("● Live")).to_be_visible()
+                    expect(sign_out).to_be_in_viewport()
+                    ctx.close()
+            finally:
+                browser.close()
+
+    def test_workspace_navigation(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                for width in (1366, 390):
+                    page = browser.new_page(viewport={"width": width, "height": 820})
+                    page.goto(base + "/#/investigate")
+                    nav = page.get_by_role("navigation", name="Workspaces")
+                    for title in (
+                        "Investigation",
+                        "Payments",
+                        "Evaluation",
+                        "Ring queue",
+                        "Model comparison",
+                    ):
+                        nav.get_by_role("link", name=title, exact=True).click()
+                        expect(page).to_have_title(title + " · Threadturn")
+                        expect(nav.locator('[aria-current="page"]')).to_have_text(title)
+                        expect(
+                            page.get_by_role("heading", name=title, exact=True)
+                        ).to_be_visible()
+                        self.assertTrue(
+                            page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        )
+                    page.get_by_role("link", name="Threadturn home").click()
+                    expect(page).to_have_title("Threadturn · Payment investigations")
+                    page.close()
+            finally:
+                browser.close()
+
+    def test_case_scroll(self) -> None:
+        with local_server() as base, sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.getenv("RING_BROWSER_PATH"))
+            try:
+                for width, height in [(1440, 900), (390, 844), (320, 720)]:
+                    page = browser.new_page(viewport={"width": width, "height": height})
+                    page.goto(base)
+                    page.locator(".loop").wait_for()
+                    page.evaluate("document.fonts.ready")
+                    amount = page.locator(".readout strong")
+                    for percent, value in [
+                        (1, "₹948"),
+                        (10, "₹948"),
+                        (30, "₹740"),
+                        (50, "₹663"),
+                        (70, "₹406.19"),
+                        (100, "₹267"),
+                        (30, "₹740"),
+                    ]:
+                        page.locator("#compare").evaluate(
+                            """
+                            (track,percent)=>{
+                              const panel=track.querySelector('.casePanel')
+                              const start=scrollY+track.getBoundingClientRect().top
+                              const distance=track.offsetHeight-panel.offsetHeight
+                              window.scrollTo(0,start-parseFloat(getComputedStyle(panel).top)
+                                  +distance*percent/100)
+                            }
+                        """,
+                            percent,
+                        )
+                        expect(amount).to_have_text(value)
+                        legs = (percent + 19) // 20
+                        expect(page.locator(".activeArc circle")).to_have_attribute(
+                            "stroke-dasharray", f"{legs} 5"
+                        )
+                        if percent == 50:
+                            for label in ("Earlier activity", "The loop", "Earlier activity"):
+                                page.get_by_role("button", name=label, exact=True).click()
+                                expect(amount).to_have_text(value)
+                        if percent == 100:
+                            expect(page.locator(".activeArc path")).to_have_count(5)
+                    page.emulate_media(reduced_motion="reduce")
+                    expect(page.locator(".activeArc path")).to_have_count(5)
+                    page.close()
+            finally:
+                browser.close()
 
     def test_dual_wallet(self) -> None:
         from ring_review.app import create_app

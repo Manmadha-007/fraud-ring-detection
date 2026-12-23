@@ -1,4 +1,5 @@
-import { Landing } from "./Threadturn";
+import { Arrow } from "./Arrow";
+import { destinations } from "./WorkspaceHeader";
 import { Account } from "./Account";
 import { Cases } from "./Cases";
 import "./style.css";
@@ -8,6 +9,7 @@ import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { api, useWorkspace, type Client, type Metrics } from "./client";
 import { Investigate } from "./Investigate";
+import "./workspace.css";
 
 function ReplayAction({ client: c }: { client: Client }) {
   if (!c.state.admin || !c.state.can_replay) return null;
@@ -17,7 +19,7 @@ function ReplayAction({ client: c }: { client: Client }) {
       disabled={c.busy || c.state.payments[0]?.status === "pending"}
       onClick={() => c.run("scenarios/replay", {})}
     >
-      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300
+      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300 <Arrow direction="right" />
     </button>
   );
 }
@@ -81,67 +83,37 @@ function Workspace({ route }: { route: string }) {
   const c = useWorkspace(!pay);
   const s = c.state;
   return (
-    <>
-      <div className={pay ? "pay shell" : evaluation ? "admin shell" : "lab shell"}>
-        <nav>
-          <a href="/">◈ FraudShield</a>
-          {!pay && !evaluation && (
-            <>
-              <a href="#/pay">Payments</a>
-              <a aria-current="page" href="#/investigate">
-                Investigation
-              </a>
-              <a href="#/evaluation">Evaluation</a>
-            </>
-          )}
-          {!pay && (
-            <a href={evaluation ? "#/benchmark" : "#/cases"}>
-              {evaluation ? "Frozen benchmarks" : "Ring queue"}
-            </a>
-          )}
-          {!evaluation && <b className="connection">{c.live ? "● Live" : "Connecting…"}</b>}
-          {!evaluation && s && <ReplayAction client={{ ...c, state: s }} />}
-          {(pay || evaluation) && (
-            <a href={pay ? "#/investigate" : "#/pay"}>{pay ? "Investigator" : "Payments"}</a>
-          )}
-          {evaluation && (
-            <a href={evaluation ? "#/investigate" : "#/evaluation"}>
-              {evaluation ? "Dashboard" : "Evaluation"}
-            </a>
-          )}
-        </nav>
-        <div className="content">
-          {!pay && (
-            <div className="line">
-              <h1>{evaluation ? "Evaluation" : "Investigation"}</h1>
-              {evaluation && <b>{c.live ? "● Live" : "Connecting…"}</b>}
-            </div>
-          )}
+    <main className={pay ? "pay shell" : evaluation ? "admin shell" : "lab shell"}>
+      <div className="content">
+        <div className="workTitle">
+          <h1>{pay ? "Payments" : evaluation ? "Evaluation" : "Investigation"}</h1>
           {s && (
             <p className="source">
-              Synthetic · {s.replay?.source ?? s.active}　/　
+              Synthetic · {s.replay?.source ?? s.active} ·{" "}
               {s.model.provider === "mock" ? "Mock predictions" : "GraphSAGE"} · {s.model.version}
             </p>
           )}
-          {c.error && (
-            <div role="alert">
-              {c.error} <button onClick={c.retry}>Retry</button>
-            </div>
-          )}
-          {!s ? (
-            <p>Loading workspace…</p>
-          ) : pay ? (
-            <Wallet key={s.active} client={{ ...c, state: s }} />
-          ) : !s.admin ? (
-            <p>Investigator access is required.</p>
-          ) : evaluation ? (
-            <Evaluation />
-          ) : (
-            <Investigate client={{ ...c, state: s }} />
-          )}
+          <b className="workLive">{c.live ? "● Live" : "Connecting…"}</b>
+          {!evaluation && s && <ReplayAction client={{ ...c, state: s }} />}
         </div>
+        {c.error && (
+          <div role="alert">
+            {c.error} <button onClick={c.retry}>Retry</button>
+          </div>
+        )}
+        {!s ? (
+          <p>Loading workspace…</p>
+        ) : pay ? (
+          <Wallet key={s.active} client={{ ...c, state: s }} />
+        ) : !s.admin ? (
+          <p>Investigator access is required.</p>
+        ) : evaluation ? (
+          <Evaluation />
+        ) : (
+          <Investigate client={{ ...c, state: s }} />
+        )}
       </div>
-    </>
+    </main>
   );
 }
 function App() {
@@ -156,14 +128,16 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const route = location.search.includes("recovery=") ? "investigate" : hash.slice(2);
-  const inside = ["pay", "investigate", "evaluation", "cases", "benchmark"].includes(route);
-  const replay = route === "threadturn";
-  document.getElementById("home")!.hidden = inside || replay;
-  if (replay) return <Landing />;
-  if (!inside) return null;
+  const inside = destinations.some(([path]) => path === route);
+  useEffect(() => {
+    if (!inside)
+      document.title =
+        route === "status" ? "Service status · Threadturn" : "Threadturn · Payment investigations";
+  }, [inside, route]);
+  document.getElementById("home")!.hidden = route !== "status";
   return (
-    <Account>
-      {route === "cases" || route === "benchmark" ? (
+    <Account route={route}>
+      {!inside ? null : route === "cases" || route === "benchmark" ? (
         <Cases key={route} compare={route === "benchmark"} />
       ) : (
         <Workspace route={route} />

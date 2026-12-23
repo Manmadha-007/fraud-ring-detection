@@ -1,0 +1,499 @@
+.accessHelp {
+  text-align: center;
+  color: #37433d;
+  font-size: 15px;
+}
+.accessHelp summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.accessHelp summary::-webkit-details-marker {
+  display: none;
+}
+.accessHelp summary:after {
+  content: " +";
+  color: #087446;
+}
+.accessHelp[open] summary:after {
+  content: " −";
+}
+.accessHelp p {
+  padding-top: 10px;
+  line-height: 1.55;
+}
+.workArea {
+  --stock: #f7f6ef;
+  --ink: var(--button-ink);
+  --line: #dbdfd7;
+  --head: 88px;
+  background: var(--stock);
+  color: var(--ink);
+  min-height: 100dvh;
+  font:
+    500 15px/1.45 Fig,
+    sans-serif;
+}
+.workHeader,
+.workBrand,
+.workHeader nav,
+.workSession,
+.workSession button,
+.workTitle {
+  display: flex;
+  align-items: center;
+}
+.workHeader {
+  padding: 0 var(--page-pad);
+  background: white;
+  min-height: var(--head);
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.workHeader a {
+  text-decoration: none;
+  color: inherit;
+}
+.workBrand {
+  gap: 9px;
+  font:
+    700 32px/1 Bric,
+    sans-serif;
+  letter-spacing: -0.073em;
+  font-variation-settings:
+    "wdth" 99,
+    "opsz" 48;
+}
+.workBrand svg {
+  width: 44px;
+  height: 44px;
+}
+.workHeader nav {
+  gap: 3px;
+  justify-content: center;
+}
+.workHeader nav a {
+  border-radius: 30px;
+  padding: 10px clamp(10px, 1vw, 19px);
+  font:
+    600 15px Fig,
+    sans-serif;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.workHeader nav a[aria-current] {
+  background: var(--ink);
+  color: white;
+}
+.workSession {
+  gap: 15px;
+}
+.workSession span,
+.workLive,
+.workArea .cases section > small {
+  font:
+    500 12px Mono,
+    monospace;
+  color: #316545;
+}
+.workSession span {
+  text-transform: capitalize;
+}
+.workArea :focus-visible {
+  outline: 3px solid #129355;
+  outline-offset: 3px;
+}
+.workArea .shell {
+  --paper: #f7f6ef;
+  --panel: #fff;
+  --text: #101510;
+  --accent: #08643c;
+  --rule: var(--line);
+  --muted: #505c54;
+  --mono: Mono, monospace;
+  background: var(--paper);
+  color: var(--text);
+  font-family: Fig, sans-serif;
+  min-height: calc(100dvh - var(--head));
+  padding: 0;
+}
+.workArea .lab.shell {
+  height: calc(100dvh - var(--head));
+  min-height: 610px;
+}
+.workArea .lab .content {
+  grid-template-rows: minmax(72px, auto) auto minmax(0, 1fr);
+}
+.workTitle {
+  grid-column: 1/-1;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  width: 100%;
+}
+.workArea .workTitle h1,
+.workArea .cases section > h1 {
+  font:
+    610 clamp(28px, 2.25vw, 42px)/1.12 Bric,
+    sans-serif;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.workArea .workTitle .source {
+  max-width: 48%;
+  font:
+    500 12px/1.5 Mono,
+    monospace;
+  order: 0;
+  margin: 0;
+  color: var(--muted);
+  text-align: left;
+}
+.workTitle .workLive {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.workTitle button.replayAction {
+  margin: 0;
+  width: auto;
+}
+.workArea .pay .content {
+  padding: 0 var(--page-pad) 16px;
+  justify-content: flex-start;
+  gap: 0;
+}
+.workArea .pay .workTitle {
+  min-height: 72px;
+}
+.workArea .duo {
+  --height: clamp(585px, calc(100dvh - var(--head) - 88px), 760px);
+  margin: auto;
+}
+.workArea .funds {
+  background: #0b3926;
+}
+.workArea .Receiver .funds {
+  background: #26322b;
+}
+.workArea .gateLabel strong,
+.workArea .funds .cardFoot {
+  font-family: Bric, sans-serif;
+  letter-spacing: -0.03em;
+}
+.workArea .admin .content,
+.workArea .cases section {
+  width: 100%;
+  max-width: none;
+  padding: var(--s6) var(--page-pad);
+}
+.workArea .admin .workTitle {
+  margin-bottom: 24px;
+}
+.workArea .cases section > h1 {
+  margin: var(--s2) 0 var(--s3);
+}
+.workArea .cases section > p {
+  font:
+    500 16px/1.5 Fig,
+    sans-serif;
+  color: var(--muted);
+}
+.workArea .shell h2,
+.workArea .shell h3 {
+  font-family: Bric, sans-serif;
+  letter-spacing: -0.025em;
+}
+.workArea .cases th {
+  font:
+    600 14px Fig,
+    sans-serif;
+  background: #edf5ee;
+}
+.workArea :is(select, input) {
+  accent-color: #087542;
+}
+.workArea .shell :is(select, input:not([type="range"])) {
+  background: #fafbf8;
+  color: var(--text);
+  border-color: #ccd4cb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workHeader nav a {
+    transition: var(--control-motion);
+  }
+  .workBrand svg {
+    transition: rotate 0.28s;
+  }
+  .workBrand:hover svg {
+    rotate: -9deg;
+  }
+}
+@media (max-width: 1100px) {
+  .workArea {
+    --head: 116px;
+  }
+  .workHeader {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .workHeader nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .workHeader nav a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 980px) {
+  .workArea .lab.shell {
+    height: auto;
+    min-height: calc(100dvh - var(--head));
+  }
+  .workTitle {
+    gap: 10px;
+  }
+  .workArea .workTitle .source {
+    order: 3;
+    width: 100%;
+    max-width: none;
+    font-size: 11px;
+  }
+  .workArea .pay .workTitle,
+  .workArea .lab .workTitle {
+    padding: 8px 0 16px;
+  }
+  .workArea .pay .content {
+    padding-top: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .workHeader {
+    padding: 12px var(--page-pad);
+  }
+  .workBrand {
+    font-size: 23px;
+    gap: 6px;
+  }
+  .workBrand svg {
+    width: 34px;
+    height: 34px;
+  }
+  .workHeader nav {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .workHeader nav a {
+    padding: 9px 11px;
+    font-size: 14px;
+  }
+  .workSession span:not(:only-child) {
+    display: none;
+  }
+  .workArea .workTitle .source {
+    order: 1;
+  }
+  .workTitle button.replayAction {
+    order: 2;
+  }
+  .workArea .cases section,
+  .workArea .admin .content {
+    padding-block: var(--s4);
+  }
+  .workArea .cases .sheet {
+    padding: var(--s4);
+  }
+  .workArea .workTitle h1 {
+    font-size: 27px;
+  }
+}
+
+.workArea .shell .workTitle {
+  padding-block: 10px;
+}
+.workArea .admin .panel {
+  padding: var(--panel-pad);
+}
+.workArea .admin .panel input[type="range"] {
+  padding-inline: 0;
+}
+.workArea .admin .panel p {
+  font:
+    500 15px/1.6 Fig,
+    sans-serif;
+}
+.workArea .admin .panel h3 {
+  text-transform: capitalize;
+}
+@media (max-width: 1100px) {
+  .workArea .workTitle .source {
+    max-width: 100%;
+    order: 3;
+    width: 100%;
+  }
+  .workArea .workTitle {
+    row-gap: 5px;
+  }
+}
+@media (max-width: 640px) {
+  .workArea .shell .workTitle {
+    padding: 0 0 16px;
+    row-gap: 10px;
+  }
+  .workArea .shell .workTitle .source {
+    order: 1;
+  }
+  .workTitle button.replayAction {
+    width: 100%;
+  }
+  .workArea .admin .workTitle {
+    margin-bottom: 0;
+  }
+  .workArea .cases select {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1101px) and (max-height: 770px) {
+  .workArea {
+    --head: 64px;
+  }
+  .workArea .pay .workTitle {
+    min-height: 56px;
+    padding-block: 7px;
+  }
+  .workArea .pay .content {
+    padding-bottom: 10px;
+  }
+  .workArea .duo {
+    --height: clamp(585px, calc(100dvh - 135px), 635px);
+  }
+}
+
+#statusSession:empty {
+  display: none;
+}
+.accessPanel > .sessionExit {
+  align-self: flex-end;
+}
+@media (max-width: 640px) {
+  .launch nav:has(.sessionExit) span:not(#statusSession) {
+    order: 3;
+    width: 100%;
+  }
+  .edition .right button.pill svg {
+    display: none;
+  }
+}
+
+.workArea .shell :is(.feedRow, .proof button, .support button, .popover button) {
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.workArea .lab .floatTools button {
+  border-radius: 0;
+  border-block: none;
+  border-right: none;
+  --inset-x: 8px;
+}
+.workArea .lab .floatTools button:first-child {
+  border-left: 0;
+}
+.workArea .lab .floatTools button:hover {
+  transform: none;
+}
+.workArea .shell :is(.actions, .inside form) :is(input, select):not([type="range"]) {
+  min-height: var(--control-height);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.workArea .cases .sheet,
+.workArea .admin .panel {
+  padding: var(--panel-pad);
+}
+.workArea :is(.sheet, .panel, .scroll, .summaryStrip, .network:not(.expanded), aside) {
+  border-radius: 18px;
+}
+.workArea .cases .actions {
+  gap: var(--s3);
+  margin-block: var(--s4);
+}
+.workHeader nav a {
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+}
+.workArea .workHeader nav a:hover {
+  background: var(--button-green);
+  color: var(--button-ink);
+}
+.workArea .admin.shell {
+  color-scheme: light;
+}
+.workArea .shell .workTitle {
+  column-gap: var(--s4);
+}
+.accessPanel #recover {
+  --inset-x: 8px;
+  --size: 40px;
+  --button-gap: 8px;
+}
+.accessPanel #recover .icon {
+  width: 17px;
+  height: 17px;
+}
+.accessPanel #recover:hover {
+  color: #08643c;
+}
+.launch .roles b .icon,
+#statusSession .sessionExit .icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  color: inherit;
+}
+@media (max-width: 740px) {
+  .workArea .workSession .icon {
+    display: none;
+  }
+  .workArea .workHeader nav {
+    flex-wrap: wrap;
+  }
+  .workArea .workSession span {
+    display: none;
+  }
+  .workArea .cases .sheet.actions > :is(label, button) {
+    width: 100%;
+  }
+  .workArea .cases .sheet.actions :is(select, input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .workHeader nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .workHeader nav a {
+    grid-column: span 2;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .workHeader nav a:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 370px) {
+  .workBrand {
+    font-size: 20px;
+  }
+  .workHeader nav a {
+    font-size: 13px;
+  }
+}

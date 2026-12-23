@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>FraudShield · Payment intelligence</title>
+    <title>Threadturn · Payment investigations</title>
     <link rel="stylesheet" href="/assets/tokens.css" />
     <link rel="stylesheet" href="/assets/workspace.css" />
     <script type="module" src="/assets/status.js"></script>
@@ -18,15 +18,18 @@
         <canvas aria-hidden="true"></canvas>
         <nav>
           <b>
-            <svg viewBox="0 0 32 36" aria-hidden="true">
-              <path d="M16 2 30 7v9q0 11-14 18Q2 27 2 16V7Z" />
-              <path d="m8 20 6-7 5 5 5-7" />
-              <circle cx="14" cy="13" r="2" />
-              <circle cx="19" cy="18" r="2" />
+            <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+              <rect width="48" height="48" fill="#55f58a" rx="13" />
+              <path
+                d="M2 15Q2 3 14 3H35L26 12H15Q11 12 11 16V30L2 39ZM15 19L24 10V32Q24 36 28 36H35Q38 36 38 32V18L47 9V33Q47 45 35 45H27Q15 45 15 33ZM28 16L37 7V25L28 34Z"
+                transform="translate(6 6)scale(.75)"
+                fill="black"
+              />
             </svg>
-            FraudShield
+            threadturn
           </b>
-          <span>Synthetic network</span>
+          <span>Synthetic data only</span>
+          <span id="statusSession"></span>
         </nav>
         <div class="intro">
           <h1>
@@ -64,20 +67,7 @@
       </section>
       <header>
         <div class="frame masthead">
-          <strong class="wordmark">
-            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-              <path
-                d="M5 5v22m0-22 21 11L5 27"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <circle cx="5" cy="5" r="4" />
-              <circle cx="5" cy="27" r="4" />
-              <circle cx="26" cy="16" r="5" />
-            </svg>
-            Ring review
-          </strong>
+          <strong class="wordmark">Threadturn</strong>
           <span class="scope">Synthetic data only</span>
         </div>
       </header>
@@ -91,7 +81,19 @@
               <strong id="summary">Connection unchecked</strong>
               <p id="detail">The illustration is available without a service connection.</p>
             </div>
-            <button type="button" id="retry" disabled>Check again</button>
+            <button type="button" id="retry" disabled>
+              <span id="retryLabel">Check again</span>
+              <svg class="icon" data-flight="right" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 12H21M13 4L21 12L13 20"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
             <noscript>Enable JavaScript to check the review service.</noscript>
           </section>
           <section class="example" aria-labelledby="example-title">

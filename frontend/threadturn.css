@@ -1,22 +1,11 @@
-@font-face {
-  font-family: Bric;
-  src: url("/assets/bricolage.ttf");
-  font-display: swap;
-  font-weight: 100 900;
+@media (forced-colors: none) {
+  html:has(.edition) {
+    scrollbar-color: #56645b #f7f6ef;
+  }
+  .edition #menu .menubody {
+    scrollbar-color: #55ef91 #131814;
+  }
 }
-@font-face {
-  font-family: Fig;
-  src: url("/assets/figtree.ttf");
-  font-display: swap;
-  font-weight: 100 900;
-}
-@font-face {
-  font-family: Mono;
-  src: url("/assets/ibmplexmono.ttf");
-  font-display: swap;
-  font-weight: 100 900;
-}
-
 body:has(.edition #menu[open]) {
   overflow: hidden;
 }
@@ -59,7 +48,7 @@ body:has(.edition #menu[open]) {
     letter-spacing: 0.025em;
   }
   & {
-    --green: #55f58a;
+    --green: var(--button-green);
     --ink: #070907;
     --lilac: #d9ceff;
     --action: #101512;
@@ -71,8 +60,8 @@ body:has(.edition #menu[open]) {
     --title: Bric;
     --radius: 18px;
     --weight: 515;
-    --pad: clamp(20px, 5vw, 155px);
-    --space: clamp(8px, 0.85vw, 16px);
+    --pad: var(--page-pad);
+    --space: var(--page-space);
     --section: calc(7 * var(--space));
     font-variant-numeric: tabular-nums;
   }
@@ -125,16 +114,16 @@ body:has(.edition #menu[open]) {
   }
   .pill,
   .toggle {
-    height: 46px;
+    height: var(--control-height);
     color: black;
     background: var(--green);
     border: 0;
     border-radius: 50px;
-    font: 650 15px Fig;
+    font: 650 var(--control-font) Fig;
     letter-spacing: -0.025em;
     justify-content: center;
-    gap: 12px;
-    padding: 0 22px;
+    gap: var(--control-gap);
+    padding: 0 var(--control-pad);
   }
   .black,
   .toggle {
@@ -167,40 +156,115 @@ body:has(.edition #menu[open]) {
     outline-offset: 2px;
   }
   #menu {
+    --menu-origin: var(--menu-x) var(--menu-y);
     width: 100%;
     max-width: none;
     max-height: none;
     height: 100dvh;
     margin: 0;
-    background: #050505;
+    background: black;
+    overflow: hidden;
     color: white;
     border: 0;
     padding: 0;
     border-radius: 0;
   }
-  #menu[open] {
-    animation: appear 0.16s ease-out;
+  #menu::backdrop {
+    background: transparent;
   }
-  @keyframes appear {
-    from {
-      opacity: 0.2;
-      transform: translateY(-10px);
+  #menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  & header .right :is(.pill, .toggle):hover {
+    transform: none;
+  }
+  #menu .menubody {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (transition-behavior: allow-discrete) and (clip-path: circle(hypot(50vw, 100dvh))) {
+      #menu {
+        clip-path: circle(0% at var(--menu-origin));
+        transition:
+          clip-path 520ms cubic-bezier(0.48, 0, 0.4, 1),
+          display 520ms allow-discrete,
+          overlay 520ms allow-discrete;
+      }
+      #menu[open] {
+        clip-path: circle(hypot(var(--menu-x), 100dvh - var(--menu-y) + 2px) at var(--menu-origin));
+        transition: clip-path 720ms cubic-bezier(0.3, 0.08, 0.42, 1);
+      }
+      @starting-style {
+        #menu[open] {
+          clip-path: circle(0% at var(--menu-origin));
+        }
+      }
     }
   }
   #menu header {
+    padding-right: calc(var(--pad) + var(--menu-gap, 0px));
+    flex: none;
     background: black;
   }
   #menu .toggle,
-  #menu .black {
+  #menu .right .pill {
+    background: var(--button-ink);
+    color: white;
+    transition:
+      background-color 260ms ease 150ms,
+      color 145ms ease 215ms;
+  }
+  #menu[open] .toggle {
     background: white;
     color: black;
+    transition-delay: 55ms, 105ms;
+  }
+  #menu[open] .right .pill {
+    background: var(--green);
+    color: black;
+    transition-delay: 105ms, 165ms;
+  }
+  #menu[open] .right .pill:hover {
+    background: white;
+    transition-delay: 0ms;
   }
   #menu .toggle i {
     grid-area: 1/1;
-    transform: rotate(45deg);
+    translate: 0 -3.5px;
+    rotate: 0deg;
+    transition:
+      rotate 250ms cubic-bezier(0.42, 0, 0.25, 1),
+      translate 210ms ease 165ms;
   }
   #menu .toggle i + i {
-    transform: rotate(-45deg);
+    translate: 0 3.5px;
+  }
+  #menu[open] .toggle i {
+    translate: 0 0;
+    rotate: 45deg;
+    transition:
+      translate 225ms cubic-bezier(0.35, 0, 0.25, 1) 35ms,
+      rotate 330ms cubic-bezier(0.22, 0.78, 0.24, 1) 175ms;
+  }
+  #menu[open] .toggle i + i {
+    rotate: -45deg;
+  }
+  @starting-style {
+    #menu[open] .right .pill,
+    #menu[open] .toggle {
+      background: #121713;
+      color: white;
+    }
+    #menu[open] .toggle i {
+      translate: 0 -3.5px;
+      rotate: 0deg;
+    }
+    #menu[open] .toggle i + i {
+      translate: 0 3.5px;
+      rotate: 0deg;
+    }
   }
   .menubody {
     display: grid;
@@ -374,33 +438,69 @@ body:has(.edition #menu[open]) {
   .sheet,
   .bankCard,
   .connections {
-    transition:
-      transform 0.32s cubic-bezier(0.18, 0.85, 0.25, 1),
-      background-color 0.22s,
-      color 0.22s,
-      box-shadow 0.25s;
+    transition: var(--control-motion);
   }
   a:active,
   button:active {
     scale: 0.98;
   }
-  .pill:hover .icon,
-  .tile:hover > .icon,
-  .desks a:hover > .icon {
-    transform: translate(3px, -3px);
+  :is(.links, .footlinks) a > .icon {
+    width: 0.88em;
+    height: 0.88em;
+    vertical-align: -0.08em;
   }
   :focus-visible {
     outline: 3px solid #7674ff;
     outline-offset: 3px;
   }
-  #menu[open] .tile {
-    animation: rise 0.42s both;
-  }
-  #menu .tile:nth-child(3n + 2) {
-    animation-delay: 55ms;
-  }
-  #menu .tile:nth-child(3n) {
-    animation-delay: 110ms;
+  @media (prefers-reduced-motion: no-preference) {
+    #menu .tile,
+    #menu .links {
+      opacity: 0;
+      translate: 0 8px;
+      transition:
+        opacity 210ms ease,
+        translate 260ms ease,
+        background-color 220ms;
+    }
+    #menu[open] :is(.tile, .links) {
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 295ms ease var(--enter, 170ms),
+        translate 420ms cubic-bezier(0.2, 0.75, 0.25, 1) var(--enter, 170ms),
+        background-color 220ms;
+    }
+    /* Follow the expanding edge from the nearest column to the farthest. */
+    #menu .tile {
+      --enter: 370ms;
+    }
+    #menu .tile:nth-child(3n + 2) {
+      --enter: 295ms;
+    }
+    #menu .tile:nth-child(3n) {
+      --enter: 225ms;
+    }
+    @media (max-width: 740px) {
+      #menu .tile:nth-child(-n + 6) {
+        --enter: 175ms;
+      }
+      #menu .tile:nth-child(n + 3) {
+        --enter: 250ms;
+      }
+      #menu .tile:nth-child(n + 5) {
+        --enter: 325ms;
+      }
+      #menu .links {
+        --enter: 380ms;
+      }
+    }
+    @starting-style {
+      #menu[open] :is(.tile, .links) {
+        opacity: 0;
+        translate: 0 12px;
+      }
+    }
   }
   .tile:hover {
     background: #292b29;
@@ -463,13 +563,13 @@ body:has(.edition #menu[open]) {
   }
   .actions .pill,
   .evidence .pill {
-    height: 56px;
-    font-size: 17px;
-    gap: 20px;
-    padding: 0 24px;
+    height: var(--cta-height);
+    font-size: var(--cta-font);
+    gap: var(--cta-gap);
+    padding: 0 var(--cta-pad);
     width: fit-content;
   }
-  #compare {
+  .casePanel {
     display: grid;
     grid-template-columns: 1.05fr 1fr;
     align-items: center;
@@ -481,7 +581,10 @@ body:has(.edition #menu[open]) {
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--green);
-    transition: background-color 0.52s;
+    color: var(--ink);
+    transition:
+      background-color 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .loop[data-history="true"] {
     background: var(--lilac);
@@ -490,12 +593,22 @@ body:has(.edition #menu[open]) {
     width: 100%;
     display: block;
   }
+  .loop .strands {
+    transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .loop[data-history="true"] .strands {
+    opacity: 0.32;
+  }
   .loop .echo {
     opacity: 0;
-    transition: opacity 0.5s;
+    transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .loop[data-history="true"] .echo {
-    opacity: 1;
+    opacity: 0.75;
+  }
+  .loop .activeArc {
+    color: #070907;
+    filter: drop-shadow(0 2px 6px rgba(7, 9, 7, 0.16));
   }
   .loop button {
     position: absolute;
@@ -549,20 +662,44 @@ body:has(.edition #menu[open]) {
     letter-spacing: -0.04em;
   }
   .switch {
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     width: fit-content;
     border-radius: 32px;
     background: #eeefeb;
     padding: 5px;
+    isolation: isolate;
+  }
+  .switch .switchThumb {
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc(50% - 5px);
+    border-radius: 28px;
+    background: white;
+    box-shadow: 0 2px 8px rgba(7, 9, 7, 0.09);
+    z-index: 0;
+    pointer-events: none;
+    transition: transform 0.52s cubic-bezier(0.34, 1.48, 0.5, 1);
+  }
+  .switch[data-active="history"] .switchThumb {
+    transform: translateX(100%);
   }
   .switch button {
+    position: relative;
+    z-index: 1;
     font: 600 15px Fig;
     border-radius: 28px;
     padding: 11px 20px;
+    background: transparent;
+    color: #4b504c;
+    white-space: nowrap;
+    transition: color 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .switch button[aria-pressed="true"] {
-    background: white;
-    box-shadow: 0 1px 6px #0002;
+    background: transparent;
+    color: #070907;
+    box-shadow: none;
   }
   .switch button:hover {
     color: #146139;
@@ -670,6 +807,7 @@ body:has(.edition #menu[open]) {
     fill: var(--green);
   }
   .sheet {
+    top: 24%;
     transform: rotate(8deg);
     background: white;
     height: 125%;
@@ -697,17 +835,19 @@ body:has(.edition #menu[open]) {
   }
   @media (prefers-reduced-motion: no-preference) {
     .loop .strands ellipse {
-      transform-origin: 300px 300px;
-      transition: scale 0.55s cubic-bezier(0.2, 0.75, 0.2, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .loop:is(:hover, :focus-within) .strands ellipse:nth-child(odd) {
-      scale: 1.055;
+    .loop:is(:hover, :focus-within) .strands g:nth-child(odd) ellipse {
+      transform: scale(1.045);
     }
-    .loop:is(:hover, :focus-within) .strands ellipse:nth-child(even) {
-      scale: 0.96;
+    .loop:is(:hover, :focus-within) .strands g:nth-child(even) ellipse {
+      transform: scale(0.965);
     }
     .loop[data-history="true"] .echo circle {
       animation: echoIn 0.72s ease-out both;
+      transform-box: view-box;
       transform-origin: 300px 300px;
     }
     .loop[data-history="true"] .echo circle + circle {
@@ -763,7 +903,8 @@ body:has(.edition #menu[open]) {
       animation-delay: inherit;
     }
     .desks a:is(:hover, :focus-visible) .sheet {
-      translate: 0 -20%;
+      translate: 0 -6%;
+      scale: 1.02;
     }
     .desks a:is(:hover, :focus-visible) .sheet span {
       animation: rowIn 0.42s ease-out both;
@@ -799,13 +940,35 @@ body:has(.edition #menu[open]) {
   }
   #questions summary:after {
     content: "+";
-    transition: transform 0.24s;
   }
   #questions summary::-webkit-details-marker {
     display: none;
   }
   #questions details[open] summary:after {
     transform: rotate(45deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #questions summary::after {
+      transition: transform 380ms cubic-bezier(0.22, 0.75, 0.25, 1);
+    }
+    @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+      #questions details::details-content {
+        interpolate-size: allow-keywords;
+        height: 0;
+        overflow: clip;
+        opacity: 0;
+        transition:
+          height 480ms cubic-bezier(0.35, 0, 0.18, 1),
+          opacity 190ms ease-out,
+          content-visibility 480ms allow-discrete;
+      }
+      #questions details[open]::details-content {
+        height: auto;
+        opacity: 1;
+        transition-delay: 0ms, 90ms, 0ms;
+        transition-duration: 480ms, 300ms, 480ms;
+      }
+    }
   }
   #questions p {
     max-width: 46ch;
@@ -814,58 +977,70 @@ body:has(.edition #menu[open]) {
   }
   & footer {
     display: block;
-    padding: calc(4 * var(--space)) var(--pad) 0;
     overflow: hidden;
     border-radius: 32px 32px 0 0;
+    padding: 0;
+  }
+  .footTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: calc(5 * var(--space)) var(--pad) 0;
+    gap: 32px;
+  }
+  .identity,
+  .footlinks > div {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+  }
+  .repository {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .repository .icon {
+    width: 16px;
+    height: 16px;
   }
   .footlinks {
     display: flex;
-    gap: 2.5vw;
-    align-items: center;
+    gap: clamp(48px, 9vw, 180px);
   }
-  .footlinks a:last-child {
-    margin-left: auto;
+  .footlinks b {
+    font: 600 18px Fig;
+    margin-bottom: 6px;
   }
-  .word {
-    font: 655 15.95vw/1 Bric;
-    letter-spacing: -0.035em;
-    display: flex;
-    gap: 2vw;
-    align-items: center;
+  .footlinks a,
+  .repository {
+    font: 480 16px Fig;
+    color: #bfc4bf;
+    transition: color 0.18s;
+  }
+  .repository:hover {
     color: var(--green);
-    margin-top: 4vw;
-    justify-content: center;
   }
-
-  .word {
-    align-items: flex-end;
-    line-height: 0.72;
-    overflow: visible;
+  .asc {
+    position: relative;
+    touch-action: pan-y pinch-zoom;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    margin-top: calc(3 * var(--space));
   }
-  .word > span {
-    display: flex;
-    translate: 0 0.43vw;
-  }
-  .word > span > span {
+  .asc-canvas {
     display: block;
-  }
-  .word svg {
-    width: 12vw;
-    flex: none;
-    height: 11.9vw;
-    translate: 0 0.68vw;
+    width: 100%;
+    height: clamp(160px, 23vw, 530px);
+    color: var(--stock);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .word:not(.revealed):not(:focus-visible) :is(svg, span > span) {
-      transform: translateY(120%) scale(0.86);
-      opacity: 0;
-      transition: none;
+    .footlinks a:focus-visible {
+      color: var(--green);
     }
-    .word.revealed :is(svg, span > span) {
-      transform-origin: center bottom;
-      transition:
-        transform 0.62s cubic-bezier(0.2, 1.45, 0.35, 1),
-        opacity 0.28s;
+    .asc {
+      cursor: default;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -881,12 +1056,7 @@ body:has(.edition #menu[open]) {
     .actions {
       animation-delay: 0.2s;
     }
-    .segment {
-      animation: trace 0.56s ease-out both;
-    }
-    .readout,
-    .finding,
-    details[open] p {
+    .finding {
       animation: rise 0.38s ease-out both;
     }
     @supports (animation-timeline: view()) {
@@ -1020,7 +1190,7 @@ body:has(.edition #menu[open]) {
     .actions .pill {
       height: 46px;
     }
-    #compare {
+    .casePanel {
       display: flex;
       flex-direction: column;
 
@@ -1094,22 +1264,29 @@ body:has(.edition #menu[open]) {
     #questions summary {
       padding: 20px 0;
     }
-    & footer {
-      padding-block: 32px 0;
+    .footTop {
+      display: grid;
+      gap: 32px;
+    }
+    .identity {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .repository {
+      margin: 0;
     }
     .footlinks {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
     }
-    .footlinks a:last-child {
-      margin-left: 0;
-    }
-    .footlinks a {
+    .footlinks a,
+    .repository {
       font-size: 14px;
     }
-    .word {
-      margin-top: 40px;
+    .footlinks b {
+      font-size: 16px;
     }
   }
   @media (max-width: 370px) {
@@ -1150,11 +1327,6 @@ body:has(.edition #menu[open]) {
     scale: 0.94;
   }
 }
-@keyframes trace {
-  from {
-    stroke-dasharray: 0 100;
-  }
-}
 .edition {
   --stock: #f7f6ef;
   background: var(--stock);
@@ -1169,7 +1341,7 @@ body:has(.edition #menu[open]) {
   & > header .toggle,
   & > header .pill,
   .actions .pill {
-    background: #121713;
+    background: var(--button-ink);
     color: white;
   }
   & > header .pill:hover,
@@ -1259,12 +1431,29 @@ body:has(.edition #menu[open]) {
     color: white;
   }
   .thread strong {
-    font: 580 clamp(16px, 1.8vw, 34px) Bric;
-    letter-spacing: -0.04em;
+    position: relative;
+    font: 600 clamp(12px, 1.05vw, 16px) / 1.2 Mono;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #070907;
     background: var(--green);
-    padding: 0.08em 0.45em;
-    border-radius: 5px;
-    animation: rise 0.3s both;
+    padding: 0.34em 0.68em;
+    border-radius: 8px;
+    white-space: nowrap;
+    filter: drop-shadow(0 4px 10px rgba(7, 9, 7, 0.14));
+    animation: amountPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .thread strong::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -6px;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 6px 6px 6px;
+    border-color: transparent transparent var(--green) transparent;
   }
   #workspaces {
     background: white;
@@ -1317,7 +1506,12 @@ body:has(.edition #menu[open]) {
 }
 
 .edition .thread button[data-arrival="true"] span {
-  background: var(--green);
+  background: var(--stock);
+  color: #101510;
+}
+.edition .thread button[data-reached="true"] span {
+  background: #101510;
+  color: white;
 }
 .edition .thread button:focus-visible,
 .edition .storyCopy :focus-visible,
@@ -1343,42 +1537,81 @@ body:has(.edition #menu[open]) {
     margin-top: 0;
   }
 
+  .thread button[aria-pressed="true"] {
+    z-index: 4;
+  }
   .thread button[aria-pressed="true"] strong {
     position: absolute;
-    top: 90%;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
   }
   .thread[data-running="false"] strong {
     animation: none;
   }
   .thread button span {
     transition:
-      background 0.2s,
-      scale 0.2s,
-      color 0.2s;
+      background 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      scale 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .thread button:hover span {
     scale: 1.08;
   }
 
+  .route {
+    transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .thread[data-resetting="true"] .route {
+    opacity: 0;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .route [data-complete="false"] {
+    .route .legPending {
       visibility: hidden;
     }
     .currentLeg {
       stroke-dasharray: 1 1;
-      animation: drawTransfer 2.25s linear both;
+      animation: drawTransfer 2.4s cubic-bezier(0.4, 0, 0.2, 1) both;
     }
     .thread[data-running="false"] .currentLeg {
       animation-play-state: paused;
     }
+    .thread button[data-arrival="true"][data-reached="false"] span {
+      animation: arrivalMark 2.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .thread[data-running="false"] button[data-arrival="true"][data-reached="false"] span {
+      animation-play-state: paused;
+    }
+  }
+}
+@keyframes arrivalMark {
+  0%,
+  88% {
+    background: var(--stock);
+    color: #101510;
+  }
+  95%,
+  100% {
+    background: #101510;
+    color: white;
+  }
+}
+@keyframes amountPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
   }
 }
 @keyframes drawTransfer {
   from {
     stroke-dashoffset: 1;
   }
-  88%,
-  100% {
+  to {
     stroke-dashoffset: 0;
   }
 }
@@ -1435,5 +1668,126 @@ body:has(.edition #menu[open]) {
   }
   55% {
     background: #55f58a59;
+  }
+}
+
+.edition {
+  #compare {
+    --case-top: clamp(74px, 6.4vw, 106px);
+    scroll-margin-top: var(--case-top);
+  }
+  @media (max-width: 740px) {
+    #compare {
+      --case-top: 68px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #compare::after {
+      content: "";
+      display: block;
+      height: clamp(480px, 88svh, 860px);
+    }
+    .casePanel {
+      position: sticky;
+      top: var(--case-top);
+      padding-block: clamp(24px, 4svh, 54px);
+    }
+    .loop {
+      width: min(100%, max(340px, calc(92svh - var(--case-top))));
+      justify-self: center;
+    }
+    @media (max-width: 740px) {
+      .casePanel {
+        gap: clamp(16px, 2.75svh, 28px);
+        padding-block: 2.5svh;
+      }
+      .loop {
+        width: min(100%, 43svh);
+      }
+    }
+  }
+}
+
+.edition .moneyRoll {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.edition .reels {
+  display: inline-flex;
+  vertical-align: bottom;
+  --travel: -95%;
+}
+.edition .reels[data-rise="true"] {
+  --travel: 95%;
+}
+.edition .reel {
+  position: relative;
+  overflow: hidden;
+}
+.edition .reels,
+.edition .reel,
+.edition .reel > i {
+  font-style: normal;
+}
+.edition .reel > i {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edition .reel[data-before] > i,
+  .edition .reel[data-before]::before {
+    animation: reel-in 390ms cubic-bezier(0.19, 0.76, 0.26, 1) both;
+    animation-delay: inherit;
+  }
+  .edition .reel[data-before]::before {
+    content: attr(data-before);
+    position: absolute;
+    inset: 0;
+    animation-name: reel-out;
+    animation-duration: 250ms;
+  }
+  .edition .reel[data-before=""] {
+    animation: reel-expand 360ms ease both;
+  }
+  .edition .reel:has(> i:empty) {
+    animation: reel-collapse 330ms ease both;
+  }
+}
+@keyframes reel-in {
+  from {
+    transform: translateY(var(--travel));
+    opacity: 0;
+    filter: blur(0.04em);
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes reel-out {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(calc(-1 * var(--travel)));
+    opacity: 0;
+    filter: blur(0.04em);
+  }
+}
+@keyframes reel-expand {
+  from {
+    max-width: 0;
+  }
+  to {
+    max-width: 1ch;
+  }
+}
+@keyframes reel-collapse {
+  from {
+    width: 1ch;
+  }
+  to {
+    width: 0;
   }
 }

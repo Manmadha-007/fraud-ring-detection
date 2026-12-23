@@ -26,6 +26,7 @@ from analysis.phase5.freeze import (
     read,
     require,
 )
+from analysis.phase6.source import source_matches
 
 BASE = REPO / "data/phase6"
 WORLDS = (37, 38, 39)
@@ -60,7 +61,7 @@ def verify():
     )
     for name, h in files.items():
         if name.endswith(".py"):
-            require(digest(REPO / name) == h, "source drift")
+            require(source_matches((REPO / name).read_bytes(), h), "source drift")
     return audit["hashes"]["freeze"]
 
 

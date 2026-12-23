@@ -1,6 +1,19 @@
 # Delivery board
 
+## Threadturn payment defense integration
+
+PR #8 follow-up · Combined the latest local sign-in globe, linked home logo, shared spacing and arrow controls with the investigation, verification and photo flows from #7. The original service animation is preserved on #/status. The sign-out browser test also checks navigation back to the home page.
+
+Owner · integration lane on feat/threadturn-defense, based on main 1767dcc (#7). The merged tree matches integration/unify-fraudshield at 7f234b9. Use the integration PR for the final revision and CI status.
+
+- Keep the wallet, ordered cycles, bounded exposure rules, optional local evidence and investigation from #7 under the shared Threadturn shell. The original service view remains at #/status. Local-only POST /v1/demo/logout requires the local header and same origin, clears both cookies and leaves the shared ledger intact. No hosted API or database changes.
+- Local CLI selects installed GraphSAGE with its own default ledger. Explicit mock stays available. Missing or invalid selected weights fail startup. Live review accepts the original Windows source hashes on an LF checkout by reconstructing exact CRLF bytes. Data, source pins, inference parameters and thresholds are unchanged.
+- Checked locally with npm run verify, frozen parity, hosted auth fixtures and the integrated Phase 7 journey. Maximum error below 0.000001 across 11,165 active validation accounts in worlds 037–039. World 038 live scoring matched the pinned replay, with 86 queue rows, 20 distribution leads and no horizontal overflow at five widths from 320 to 1440. The browser verification exercise used a threshold of 3. The separate default-policy replay tested allow, hold and contact verification with unchanged raw scores.
+- The hosted login rehearsal uses simulated identities. Live API metadata matched the pinned model before integration. Recheck the hosted UI after release. These synthetic checks establish behavior and reproduction only. Account evaluation requires a separate matching evaluation export.
+
 ## Phase 8 · Threadturn landing
+
+Sign-in UI · Codex on feat/threadturn-defense (1767dcc working tree). Replaced the numbered replay with randomized illustrative routes and footer-style hover. The globe unmounts at 1024 px and below. Authentication and API contracts are unchanged. Local npm run verify passed with Chrome, including 12 browser tests. Checked hover fade, pause, reduced motion and resizing at 320–1366 px. Ready for visual review. No deployment.
 
 The Signal landing page uses a five-transfer synthetic replay and links to the existing workspaces. Local review only. Authentication, scoring and hosted services are unchanged.
 

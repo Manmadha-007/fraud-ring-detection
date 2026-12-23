@@ -75,6 +75,19 @@ class Payments(unittest.TestCase):
             self.login(direct)
             self.assertEqual(direct.get("/v1/workspace").status_code, 200)
 
+    def test_demo_logout(self) -> None:
+        c = self.client()
+        self.login(c)
+        self.assertEqual(c.get("/v1/workspace").status_code, 200)
+        url = "/v1/demo/logout"
+        self.assertEqual(c.post(url).status_code, 403)
+        headers = {"x-demo": "local"}
+        self.assertEqual(
+            c.post(url, headers={**headers, "origin": "https://other.example"}).status_code, 403
+        )
+        self.assertEqual(c.post(url, headers=headers).status_code, 200)
+        self.assertEqual(c.get("/v1/workspace").status_code, 401)
+
     def test_access(self) -> None:
         c = self.client()
         self.assertEqual(c.post(URL, json=BODY).status_code, 401)

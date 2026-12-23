@@ -1,3 +1,9 @@
+const flight = {
+  back: '<svg class="icon" data-flight="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M11 4L3 12L11 20" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right:
+    '<svg class="icon" data-flight="right" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M13 4L21 12L13 20" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  out: '<svg class="icon" data-flight="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M5 5H19V19" stroke="currentColor" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 /** @param {string} id @returns {any} */
 const el = (id) => document.getElementById(id);
 /** @param {any} v */
@@ -81,10 +87,28 @@ on("unlock", () => {
   el("role").textContent = token ? "Key loaded · verified on save" : "Local judge";
   el("access").open = false;
 });
-on("lock", () => {
+function clearKey() {
   token = "";
   el("key").value = "";
   el("role").textContent = "Local judge";
+}
+on("lock", clearKey);
+on("signOut", async () => {
+  clearKey();
+  localStorage.setItem("threadturn.local-demo", "out");
+  const response = await fetch("/v1/demo/logout", {
+    method: "POST",
+    headers: { "X-Demo": "local" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Could not confirm local sign-out.");
+  location.replace("/#/cases");
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === "threadturn.local-demo" && event.newValue === "out") {
+    clearKey();
+    location.replace("/#/cases");
+  }
 });
 async function recent() {
   el("history").innerHTML =
@@ -238,7 +262,7 @@ async function refresh() {
         : render(
             data,
             (d) =>
-              `<div class="panel"><button id="d${d.id}">Reopen ${d.case_id.slice(0, 10)}</button> · ${d.disposition} · ${d.created} · ${d.actor}<p>${esc(d.reason)}</p></div>`,
+              `<div class="panel"><button id="d${d.id}">Reopen ${d.case_id.slice(0, 10)} ${flight.out}</button> · ${d.disposition} · ${d.created} · ${d.actor}<p>${esc(d.reason)}</p></div>`,
           ));
     for (const d of data) on("d" + d.id, () => snapshot(d.id));
     return;
@@ -263,10 +287,10 @@ function list() {
           render(
             part,
             (r) =>
-              `<tr><td>${r.rank}</td><td><button id="c${r.id}">${r.id.slice(0, 9)} ↗</button></td><td>${r.family}</td><td>${r.score.toFixed(4)}</td><td>${r.core}</td><td>${r.context}</td><td>${r.payments}</td><td>${money(r.amount)}</td><td>${r.minutes}</td><td><span class="pill">${r.status}</span></td></tr>`,
+              `<tr><td>${r.rank}</td><td><button id="c${r.id}">${r.id.slice(0, 9)} ${flight.out}</button></td><td>${r.family}</td><td>${r.score.toFixed(4)}</td><td>${r.core}</td><td>${r.context}</td><td>${r.payments}</td><td>${money(r.amount)}</td><td>${r.minutes}</td><td><span class="pill">${r.status}</span></td></tr>`,
           ),
         ) +
-        `<div class="flex" id="pager"><button id="prev">← Previous</button>Page ${page + 1} of ${Math.ceil(rows.length / 10)}<button id="next">Next →</button></div>`
+        `<div class="flex" id="pager"><button id="prev">${flight.back} Previous</button>Page ${page + 1} of ${Math.ceil(rows.length / 10)}<button id="next">Next ${flight.right}</button></div>`
       : '<p class="panel">No matching alerts. Check family, status and cutoff. This does not establish the absence of fraud.</p>');
   if (!rows.length) return;
   el("prev").disabled = !page;
@@ -337,7 +361,7 @@ function detail(c, r, method, limit, decisions, archived) {
   );
   el("results").hidden = true;
   el("detail").hidden = false;
-  el("detail").innerHTML = `<button id="back">← Back to results</button>
+  el("detail").innerHTML = `<button id="back">${flight.back} Back to results</button>
  <p class="note">${archived ? "ORIGINAL DECISION SNAPSHOT" : "CURRENT RUN"} · ${cat.models[method]} · Rank ${r.rank} · Score ${r.score.toFixed(5)} · Minimum ${limit}</p>
  <h2>Case ${c.id.slice(0, 10)} &nbsp; / &nbsp; ${c.family}</h2>
  <div class="grid"><div class="panel"><h3>Money movement</h3>
@@ -381,7 +405,7 @@ function detail(c, r, method, limit, decisions, archived) {
  )}</details>
  <details><summary>Score and evidence provenance</summary><p class="mono">Run ${rid} · ${run.mode} · ${batch.coverage.cutoff} · ${batch.coverage.schema} · freeze ${batch.coverage.version} · case ${c.id}</p>${render(Object.entries(c.scores), ([key, value]) => "<p>" + cat.models[key] + " · " + value.toFixed(6) + "</p>")}</details>
  <div class="panel"><h3>Investigator record</h3>${render(decisions, (d) => `<p>${d.created} · ${d.actor} · <b>${d.disposition}</b><br>${esc(d.reason)}</p>`)}
- ${archived ? "<p>Historical review · read only</p>" : '<label>Decision<select id="choice"><option value="inconclusive">Inconclusive</option><option value="escalate">Confirm for further review</option><option value="dismiss">Dismiss</option></select></label><label>Reason · synthetic details only<textarea id="reason" maxlength="500" rows="3"></textarea></label><button class="primary" id="save">Record decision</button><p id="feedback" role="status">Local investigator key required. Decisions are append-only.</p>'}</div>`;
+ ${archived ? "<p>Historical review · read only</p>" : '<label>Decision<select id="choice"><option value="inconclusive">Inconclusive</option><option value="escalate">Confirm for further review</option><option value="dismiss">Dismiss</option></select></label><label>Reason · synthetic details only<textarea id="reason" maxlength="500" rows="3"></textarea></label><button class="primary" id="save">Record decision ' + flight.right + '</button><p id="feedback" role="status">Local investigator key required. Decisions are append-only.</p>'}</div>`;
   on("back", () => refresh());
   if (!archived)
     on("save", async () => {
