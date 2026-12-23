@@ -173,6 +173,22 @@ def run():
 
             page.route("**/*", serve)
             page.goto(SITE + "/#/cases")
+            for width, height in [(1366, 768), (390, 844)]:
+                page.set_viewport_size(dict(width=width, height=height))
+                entry = page.get_by_role("button", name="Continue as jury")
+                expect(entry).to_be_in_viewport()
+                page.screenshot(path=OUT / f"jury-{width}.png")
+                entry.click()
+                expect(page.locator(".workSession")).to_contain_text("Jury demo")
+                page.reload()
+                page.get_by_role("button", name="Run detection").click()
+                page.locator(".cases tbody button").first.click()
+                page.wait_for_selector(".caseNet")
+                page.get_by_role("button", name="Sign out").click()
+                expect(entry).to_be_enabled()
+                page.reload()
+                expect(entry).to_be_visible()
+            page.set_viewport_size(dict(width=1366, height=768))
             page.screenshot(path=OUT / "login.png")
             for role in people:
                 page.get_by_label("Email").fill(role + "@example.invalid")

@@ -39,6 +39,8 @@ const client =
         },
       })
     : null;
+const juryKey = "threadturn.jury";
+const juryName = "guest · Jury demo";
 const demoState = "threadturn.local-demo";
 export function Account({ children, route }: { children: ReactNode; route: string }) {
   const [demo, setDemo] = useState(() => (origin ? null : localStorage.getItem(demoState)));
@@ -65,8 +67,10 @@ export function Account({ children, route }: { children: ReactNode; route: strin
     if (!client) return;
     let disposed = false,
       revision = 0;
+    if (location.search.includes("recovery=")) sessionStorage.removeItem(juryKey);
     function expire() {
       revision++;
+      sessionStorage.removeItem(juryKey);
       signIn("");
       set("");
       show("Session unavailable. Sign in again.");
@@ -76,10 +80,18 @@ export function Account({ children, route }: { children: ReactNode; route: strin
       if (kind === "TOKEN_REFRESHED") window.dispatchEvent(new Event("ring-refresh"));
       const rev = ++revision;
       if (!s) {
+        const token = sessionStorage.getItem(juryKey);
+        if (token && kind === "INITIAL_SESSION") {
+          signIn(token);
+          set(juryName);
+          return;
+        }
+        sessionStorage.removeItem(juryKey);
         set("");
         signIn("");
         return;
       }
+      sessionStorage.removeItem(juryKey);
       if (kind === "PASSWORD_RECOVERY") recover(true);
       signIn(s.access_token);
       void api<{ role: string }>("session")
@@ -110,6 +122,23 @@ export function Account({ children, route }: { children: ReactNode; route: strin
     document.title = (title || "Workspace") + " · Threadturn";
   }, [route, signedIn, user, reset, children]);
 
+  async function enterJury() {
+    wait(true);
+    show("Opening your jury workspace…");
+    try {
+      const { token } = await api<{ token: string }>("jury", {});
+      if (!token?.startsWith("jury_")) throw new Error();
+      sessionStorage.setItem(juryKey, token);
+      signIn(token);
+      set(juryName);
+      show("");
+    } catch {
+      show("Could not open a jury workspace. Please try again in a moment.");
+    } finally {
+      wait(false);
+    }
+  }
+
   async function logout() {
     if (!origin) {
       setDemo("out");
@@ -127,6 +156,21 @@ export function Account({ children, route }: { children: ReactNode; route: strin
       return;
     }
     if (!client) return;
+    if (user === juryName) {
+      sessionStorage.removeItem(juryKey);
+      const closing = api("jury/logout", {});
+      signIn("");
+      set("");
+      wait(true);
+      try {
+        await closing;
+      } catch {
+        show("Signed out here. The temporary workspace expires within an hour.");
+      } finally {
+        wait(false);
+      }
+      return;
+    }
     set("");
     signIn("");
     recover(false);
@@ -241,8 +285,23 @@ export function Account({ children, route }: { children: ReactNode; route: strin
               <p className="accessIntro">
                 {user && reset
                   ? "Choose a new password for your account."
-                  : "Use your approved demo account to continue."}
+                  : "Explore synthetic payments without a password."}
               </p>
+              {!reset && (
+                <div className="juryEntry">
+                  <button
+                    type="button"
+                    className="accessSubmit"
+                    disabled={busy}
+                    onClick={enterJury}
+                  >
+                    Continue as jury <Arrow direction="out" />
+                  </button>
+                  <p>Private demo workspace · Expires in 1 hour</p>
+                  <span>or sign in with email</span>
+                </div>
+              )}
+              <p role="status">{message}</p>
               {!(user && reset) && (
                 <label>
                   Email
@@ -276,13 +335,12 @@ export function Account({ children, route }: { children: ReactNode; route: strin
                   </p>
                 </details>
               )}
-              <p role="status">{message}</p>
             </form>
           )
         )}
         <p className="accessNote">
           {origin
-            ? "Synthetic data only · Investigator access is assigned separately."
+            ? "Synthetic data only · Jury changes are temporary."
             : "Synthetic data only · Local demo"}
         </p>
       </div>

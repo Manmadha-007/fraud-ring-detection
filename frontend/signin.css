@@ -190,3 +190,43 @@
     margin-bottom: 2px;
   }
 }
+.juryEntry {
+  display: grid;
+  text-align: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.accessPage .accessPanel .juryEntry button.accessSubmit[type="button"] {
+  margin: 0;
+  background: var(--button-green);
+  color: var(--button-ink);
+}
+.accessPage .accessPanel .juryEntry button.accessSubmit[type="button"]:hover {
+  color: white;
+  background: #21583e;
+}
+.juryEntry span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  color: #48544c;
+}
+.juryEntry span::before,
+.juryEntry span::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #c7cec6;
+}
+@media (min-width: 1025px) and (max-height: 900px) {
+  .accessPanel form {
+    gap: 12px;
+  }
+  .accessPanel .accessIntro {
+    margin: 0;
+  }
+  .accessPanel input {
+    padding-block: 12px;
+  }
+}

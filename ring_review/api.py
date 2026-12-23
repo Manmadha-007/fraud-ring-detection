@@ -18,6 +18,7 @@ from ring_review.captures import TTL, Captures, Upload, Viewer
 from ring_review.demo import scenario
 from ring_review.exposure import ExposurePolicy
 from ring_review.inspection import network
+from ring_review.jury import JurySessions
 from ring_review.metrics import metrics
 from ring_review.model import GraphSAGEProvider, Loader, MockModelProvider, ModelProvider
 from ring_review.payments import (
@@ -92,13 +93,15 @@ def attach(
     if hosted and not os.getenv("RING_STORAGE_PROOF"):
         return
     store = Store(path, hosted)
+    jury = JurySessions()
+    app.state.jury = jury
     cookie = secrets.token_urlsafe()
     csrf = secrets.token_urlsafe()
     listeners: dict[asyncio.Queue[dict[str, str]], str] = {}
     phases: set[asyncio.Queue[dict[str, str]]] = set()
     snapshots: set[asyncio.Queue[dict[str, str]]] = set()
     results: set[asyncio.Queue[dict[str, str]]] = set()
-    in_flight: set[str] = set()
+    in_flight: set[tuple[str, str]] = set()
     local_admin = os.getenv("RING_LOCAL_ROLE", "investigator") == "investigator"
 
     def publish(
@@ -175,11 +178,40 @@ def attach(
                 )
             return {"signed_out": True}
 
+    if hosted:
+
+        @app.post("/v1/jury")
+        async def start_jury(request: Request) -> dict[str, str]:
+            if (
+                not valid_origin(request)
+                or request.headers.get("content-type") != "application/json"
+            ):
+                raise HTTPException(403, "Invalid jury request")
+            return {"token": jury.start()}
+
+        @app.post("/v1/jury/logout")
+        async def end_jury(request: Request) -> bool:
+            auth = request.headers.get("authorization", "")
+            if not valid_origin(request) or not jury.lookup(auth):
+                raise HTTPException(403, "Invalid jury request")
+            del jury.sessions[auth]
+            return True
+
+    async def authenticate(auth: str) -> tuple[str, bool]:
+        profile = jury.lookup(auth)
+        if profile:
+            return profile.uid, True
+        uid, actor = await identity(auth)
+        return uid, actor.role == "investigator"
+
+    def storage(auth: str) -> Store:
+        profile = jury.lookup(auth) if hosted else None
+        return profile.store if profile else store
+
     async def principal(request: Request) -> tuple[str, bool]:
         auth = request.headers.get("authorization", "")
         if hosted:
-            uid, actor = await identity(auth)
-            admin = actor.role == "investigator"
+            return await authenticate(auth)
         else:
             if request.cookies.get("ring_demo") != cookie:
                 raise HTTPException(401, "Start a local demo session")
@@ -196,7 +228,7 @@ def attach(
                 raise HTTPException(403, "Invalid origin or session")
             if request.headers.get("content-type", "").split(";")[0] != "application/json":
                 raise HTTPException(415, "JSON required")
-        revision, state = await store.load(auth, model)
+        revision, state = await storage(auth).load(auth, model)
         if (
             request.method == "POST"
             and request.headers.get("x-view", state.active) != state.active
@@ -213,7 +245,7 @@ def attach(
     async def save(ctx: Context, admin: bool = False) -> None:
         if admin:
             ctx.require_admin()
-        await store.save(ctx.auth, ctx.revision, ctx.state, admin)
+        await storage(ctx.auth).save(ctx.auth, ctx.revision, ctx.state, admin)
         ctx.revision += 1
 
     @app.exception_handler(RequestValidationError)
@@ -284,9 +316,10 @@ def attach(
         except ValueError:
             raise HTTPException(422, "Invalid endpoints") from None
         if item.status == "pending":
-            if item.id in in_flight:
+            flight = (ctx.uid, item.id)
+            if flight in in_flight:
                 return item
-            in_flight.add(item.id)
+            in_flight.add(flight)
             try:
                 if fresh:
                     ctx.state.capture(ledger)
@@ -309,7 +342,7 @@ def attach(
                 if item.id in ledger.alerts():
                     publish(ctx, "alert", item.id, "open")
             finally:
-                in_flight.discard(item.id)
+                in_flight.discard(flight)
         if item.status not in ("pending", "verification_required"):
             photos.owners.pop(item.id, None)
         if item.status == "failed":
@@ -525,6 +558,8 @@ def attach(
         name: str, request: Request, ctx: Annotated[Context, Depends(access)]
     ) -> str:
         ctx.require_admin()
+        if hosted and jury.lookup(ctx.auth):
+            raise HTTPException(403, "Use the built-in jury scenarios")
         try:
             selection = Selection(name=name)
             view = Snapshot.model_validate_json(await request.body())
@@ -568,7 +603,7 @@ def attach(
         if hosted:
             try:
                 token = await asyncio.wait_for(socket.receive_text(), 5)
-                uid, _ = await identity(token)
+                uid, _ = await authenticate(token)
             except (HTTPException, TimeoutError, WebSocketDisconnect):
                 await socket.close(code=1008)
                 return
@@ -579,7 +614,7 @@ def attach(
                 while True:
                     message = await queue.get()
                     if hosted:
-                        await identity(token)
+                        await authenticate(token)
                     await socket.send_json(message)
             except HTTPException:
                 await socket.close(code=1008)
