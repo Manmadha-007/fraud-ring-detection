@@ -26,7 +26,8 @@ from ring_review.session import session
 WEB = Path(__file__).with_name("web")
 POLICY = (
     "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
-    "form-action 'none'; style-src 'self'; script-src 'self'; connect-src 'self'"
+    "form-action 'none'; font-src 'self'; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'"
 )
 
 
