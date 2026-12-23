@@ -1,6 +1,7 @@
 """Authenticated bounded replay. No research worker, SQLite or local-key access."""
 
 import os
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid5
 
@@ -8,21 +9,29 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ring_review import investigate as lab
+from ring_review.jury import JuryProfile
 from ring_review.session import identity
 
 router = APIRouter(prefix="/v1/review")
 
 
 class Actor:
-    def __init__(self, uid: str, admin: bool, bearer: str, proof: str):
+    def __init__(
+        self, uid: str, admin: bool, bearer: str, proof: str, profile: JuryProfile | None = None
+    ):
         self.uid = UUID(uid)
         self.admin = admin
-        self.headers = {
-            "Authorization": bearer,
-            "apikey": os.environ["SUPABASE_PUBLISHABLE_KEY"],
-            "x-ring-proof": proof,
-            "x-ring-action": "review",
-        }
+        self.profile = profile
+        self.headers = (
+            {}
+            if profile
+            else {
+                "Authorization": bearer,
+                "apikey": os.environ["SUPABASE_PUBLISHABLE_KEY"],
+                "x-ring-proof": proof,
+                "x-ring-action": "review",
+            }
+        )
 
     def run(self, i: int) -> str:
         return str(uuid5(self.uid, lab.PIN + str(i)))
@@ -39,6 +48,25 @@ class Actor:
     async def records(
         self, params: dict[str, str], body: lab.Json | None = None
     ) -> list[lab.Json]:
+        if self.profile:
+            rows = self.profile.decisions
+            if body is not None:
+                if len(rows) >= 50 or any(row["id"] == body["id"] for row in rows):
+                    raise HTTPException(409, "Duplicate decision or jury history full")
+                rows.insert(
+                    0, dict(body, actor="Jury demo", created=datetime.now(UTC).isoformat())
+                )
+                return []
+            fields = [name.split(":")[0] for name in params["select"].split(",")]
+            return [
+                {key: row[key] for key in fields}
+                for row in rows
+                if all(
+                    params[key] == "eq." + row[key]
+                    for key in ("run_id", "case_id", "id")
+                    if key in params
+                )
+            ][: int(params.get("limit", "1"))]
         url = os.environ["SUPABASE_URL"] + "/rest/v1/review_decisions"
         try:
             async with httpx.AsyncClient(headers=self.headers, timeout=10) as client:
@@ -68,6 +96,9 @@ async def access(request: Request) -> Actor:
     ):
         raise HTTPException(403, "Invalid origin")
     bearer = request.headers.get("authorization", "")
+    profile = request.app.state.jury.lookup(bearer)
+    if profile:
+        return Actor(profile.uid, True, "", "", profile)
     uid, session = await identity(bearer)
     return Actor(uid, session.role == "investigator", bearer, proof)
 
