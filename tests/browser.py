@@ -71,7 +71,12 @@ class BrowserCheck(unittest.TestCase):
         expect(page.locator("#play")).to_have_count(0)
         expect(page.locator(".edition")).not_to_contain_text("038")
         expect(page.locator(".route [data-complete]:visible")).to_have_count(5)
-        page.get_by_role("button", name="Trace ₹740 from A62A").click()
+        transfer = page.get_by_role("button", name="Trace ₹740 from A62A")
+        transfer.click()
+        expect(transfer).to_have_attribute("aria-pressed", "true")
+        expect(page.locator('.thread button[aria-pressed="true"]')).to_have_count(1)
+        expect(page.locator(".thread .currentLeg").first).to_have_css("animation-name", "none")
+        expect(page.locator(".route [data-complete]:visible")).to_have_count(5)
         expect(page.locator(".thread strong")).to_have_text("₹740")
         if page.viewport_size and page.viewport_size["width"] == 1440:
             page.emulate_media(reduced_motion="no-preference")

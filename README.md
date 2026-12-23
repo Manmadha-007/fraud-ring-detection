@@ -6,7 +6,7 @@ Threadturn follows synthetic payments through a directed graph. An investigator 
 
 ## Jury walkthrough
 
-1. Open the landing page and trace the five transfers. This fixed example illustrates how a payment path closes.
+1. Open the landing page and select any account on the ring to inspect its transfer. Completed segments stay green until the five transfers close the loop. With reduced motion enabled, the full path appears immediately. This fixed example runs independently of the wallet ledger.
 2. Open **Payments** and **Investigation** in separate tabs with the same demo identity. Send a synthetic payment and inspect its assessment and ledger entries. Confirm a verification request if prompted.
 3. Open **Ring queue**, select world 037 and inspect the evidence for a candidate. Compare the pattern with a legitimate settlement. The queue uses frozen research scenarios separate from the wallet ledger.
 4. Use **Model comparison** to compare rankings. Hosted access requires a provisioned demo account. Check the provider at [/v1/model](http://127.0.0.1:8000/v1/model) when running locally.
