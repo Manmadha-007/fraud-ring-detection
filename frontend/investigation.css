@@ -51,7 +51,7 @@
   display: grid;
   width: 100%;
   max-width: 2048px;
-  padding: 0 2% 12px;
+  padding: 0 var(--page-pad) var(--s4);
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 44px auto minmax(0, 1fr);
   flex: 1;
@@ -585,7 +585,7 @@
   }
   .lab.shell .content {
     display: block;
-    padding: 14px;
+    padding: var(--s4) var(--page-pad);
   }
   .lab.shell nav {
     gap: 12px;

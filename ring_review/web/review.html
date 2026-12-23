@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/assets/review.css" />
     <script type="module" src="/assets/review.js"></script>
   </head>
-  <body>
+  <body class="reviewPage">
     <header>
       <div class="frame flex">
         <a href="/" class="brand">
@@ -24,7 +24,19 @@
         </a>
         <span class="tag">Synthetic data only</span>
         <span id="role">Local judge</span>
-        <button id="signOut" type="button" title="Sign out of local demo tabs">Sign out</button>
+        <button id="signOut" type="button" title="Sign out of local demo tabs">
+          Sign out
+          <svg class="icon" data-flight="right" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 12H21M13 4L21 12L13 20"
+              stroke="currentColor"
+              stroke-width="2.1"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </div>
     </header>
     <main class="frame">
@@ -55,7 +67,19 @@
             <option value="live">Local model inference</option>
           </select>
         </label>
-        <button class="primary" id="run" disabled>Run detection →</button>
+        <button class="primary" id="run" disabled>
+          Run detection
+          <svg class="icon" data-flight="right" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 12H21M13 4L21 12L13 20"
+              stroke="currentColor"
+              stroke-width="2.1"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
         <label>
           Recent runs
           <select id="history">

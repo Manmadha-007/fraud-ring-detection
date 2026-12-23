@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { destinations } from "./WorkspaceHeader";
 import { Account } from "./Account";
 import { Cases } from "./Cases";
@@ -18,7 +19,7 @@ function ReplayAction({ client: c }: { client: Client }) {
       disabled={c.busy || c.state.payments[0]?.status === "pending"}
       onClick={() => c.run("scenarios/replay", {})}
     >
-      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300
+      {c.state.replay ? "New replay" : "Start historical replay"} · ₹300 <Arrow direction="right" />
     </button>
   );
 }

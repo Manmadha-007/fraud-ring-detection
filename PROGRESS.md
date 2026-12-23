@@ -2,6 +2,8 @@
 
 ## Threadturn payment defense integration
 
+PR #8 follow-up · Combined the latest local sign-in globe, linked home logo, shared spacing and arrow controls with the investigation, verification and photo flows from #7. The original service animation is preserved on #/status. The sign-out browser test also checks navigation back to the home page.
+
 Owner · integration lane on feat/threadturn-defense, based on main 1767dcc (#7). The merged tree matches integration/unify-fraudshield at 7f234b9. Use the integration PR for the final revision and CI status.
 
 - Keep the wallet, ordered cycles, bounded exposure rules, optional local evidence and investigation from #7 under the shared Threadturn shell. The original service view remains at #/status. Local-only POST /v1/demo/logout requires the local header and same origin, clears both cookies and leaves the shared ledger intact. No hosted API or database changes.

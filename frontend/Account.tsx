@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { createPortal } from "react-dom";
 import { Landing } from "./Threadturn";
 import { destinations, WorkspaceHeader, SignOut } from "./WorkspaceHeader";
@@ -171,21 +172,17 @@ export function Account({ children, route }: { children: ReactNode; route: strin
         {children}
       </div>
     );
+  const brand = (
+    <a className="accessBrand" href="/#top" aria-label="Threadturn home">
+      <Mark />
+      threadturn
+    </a>
+  );
   return (
     <main className="accessPage">
-      <a className="accessBrand" href="#top" aria-label="Threadturn home">
-        <Mark />
-        threadturn
-      </a>
       <Globe />
       <div className="accessPanel">
-        {user ? (
-          <SignOut logout={logout} />
-        ) : (
-          <a href="#top" className="accessBack">
-            ← Back to home
-          </a>
-        )}
+        {user && <SignOut logout={logout} />}
         {!origin ? (
           <form
             onSubmit={(event) => {
@@ -195,12 +192,13 @@ export function Account({ children, route }: { children: ReactNode; route: strin
               show("");
             }}
           >
+            {brand}
             <h1>Signed out</h1>
             <p className="accessIntro">
               This local demo uses simulated accounts. No password is required.
             </p>
             <button className="accessSubmit" disabled={busy}>
-              Continue local demo <span aria-hidden="true">↗</span>
+              Continue local demo <Arrow direction="out" />
             </button>
             <p role="status">{message}</p>
           </form>
@@ -238,6 +236,7 @@ export function Account({ children, route }: { children: ReactNode; route: strin
                 }
               }}
             >
+              {brand}
               <h1>{user && reset ? "Update password" : "Sign in"}</h1>
               <p className="accessIntro">
                 {user && reset
@@ -261,11 +260,11 @@ export function Account({ children, route }: { children: ReactNode; route: strin
               </label>
               <button className="accessSubmit" disabled={busy}>
                 {busy ? "Please wait…" : user && reset ? "Save password" : "Sign in"}
-                <span aria-hidden="true">↗</span>
+                <Arrow direction="out" />
               </button>
               {!reset && (
                 <button id="recover" formNoValidate disabled={busy}>
-                  Send recovery link
+                  Send recovery link <Arrow direction="right" />
                 </button>
               )}
               {!reset && (

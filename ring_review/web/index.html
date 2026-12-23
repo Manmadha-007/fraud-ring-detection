@@ -81,7 +81,19 @@
               <strong id="summary">Connection unchecked</strong>
               <p id="detail">The illustration is available without a service connection.</p>
             </div>
-            <button type="button" id="retry" disabled>Check again</button>
+            <button type="button" id="retry" disabled>
+              <span id="retryLabel">Check again</span>
+              <svg class="icon" data-flight="right" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 12H21M13 4L21 12L13 20"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
             <noscript>Enable JavaScript to check the review service.</noscript>
           </section>
           <section class="example" aria-labelledby="example-title">

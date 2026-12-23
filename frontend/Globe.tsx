@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { land } from "./land";
 
 const rad = Math.PI / 180;
+const rotationSpeed = (2 * Math.PI) / 36;
+const hoverSpeed = rotationSpeed * 0.8;
 type Point = [number, number, number];
 function sphere(lon: number, lat: number): Point {
   const r = Math.cos(lat * rad);
@@ -62,13 +64,20 @@ function transactions() {
 const tilt = 17 * rad,
   sin = Math.sin(tilt),
   cos = Math.cos(tilt);
+type Wake = {
+  x: number;
+  y: number;
+  previousX: number;
+  previousY: number;
+  heat: Float32Array;
+};
 function draw(
   ctx: CanvasRenderingContext2D,
   angle: number,
   dt: number,
   dots: Point[],
   routes: ReturnType<typeof transactions>,
-  wake: { x: number; y: number; heat: Float32Array },
+  wake: Wake,
   still: boolean,
 ) {
   const size = ctx.canvas.width;
@@ -95,14 +104,23 @@ function draw(
   sea.addColorStop(1, "#e6ebe8");
   circle(0, 0, R, sea);
 
-  // Match the footer's fast reveal and softer release, attached to the rotating surface.
-  const rise = still ? 1 : 1 - Math.exp(-dt / 0.042);
-  const release = still ? 1 : 1 - Math.exp(-dt / 0.095);
+  // Sweep between pointer samples so quick strokes leave a continuous trail.
+  const dx = wake.x - wake.previousX,
+    dy = wake.y - wake.previousY;
+  const lengthSquared = dx * dx + dy * dy;
+  const rise = still ? 1 : 1 - Math.exp(-dt / 0.035);
+  const release = still ? 1 : 1 - Math.exp(-dt / 0.19);
   function intensity(i: number, x: number, y: number) {
-    const t = Math.max(0, 1 - ((x - wake.x) ** 2 + (y - wake.y) ** 2) / 8100);
-    const target = t * t * (3 - 2 * t);
+    const u = x - wake.previousX,
+      v = y - wake.previousY;
+    const t = lengthSquared ? Math.min(1, Math.max(0, (u * dx + v * dy) / lengthSquared)) : 1;
+    const d2 = (u - t * dx) ** 2 + (v - t * dy) ** 2;
+    const falloff = Math.max(0, 1 - d2 / (76 * 76));
+    const target = falloff * falloff * falloff;
     const prev = wake.heat[i]!;
-    return (wake.heat[i] = prev + (target - prev) * (target > prev ? rise : release));
+    const next = prev + (target - prev) * (target > prev ? rise : release);
+    wake.heat[i] = next;
+    return next;
   }
   const shade = ctx.createLinearGradient(-140, -210, 140, 210);
   shade.addColorStop(0, "#aab1af");
@@ -116,7 +134,7 @@ function draw(
       wake.heat[i] = 0;
       continue;
     }
-    const r = 0.72 + 0.8 * Math.sqrt(z);
+    const r = 0.62 + 0.86 * Math.sqrt(z);
     const h = intensity(i, x, y);
     if (h > 0.01) lit.push([x, y, h]);
     // Small batches keep canvas tessellation cheap on software renderers.
@@ -130,7 +148,7 @@ function draw(
   ctx.fill();
   for (const [x, y, h] of lit) {
     ctx.globalAlpha = h;
-    circle(x, y, 1.5 + h, "#55f58a");
+    circle(x, y, 1.5 + 0.52 * h, "#00bf61");
   }
   ctx.globalAlpha = 1;
 
@@ -141,11 +159,20 @@ function draw(
       route.points = route.path();
     }
     const phase = route.phase;
-    ctx.globalAlpha = Math.min(1, phase * 8, (1 - phase) * 8);
+    const fade = Math.min(1, phase * 7, (1 - phase) * 7);
+    ctx.globalAlpha = fade * fade * (3 - 2 * fade);
     ctx.beginPath();
     let visible = false;
-    const head = Math.round(phase * (route.points.length - 1));
-    let marker: Point | undefined;
+    const head = phase * (route.points.length - 1);
+    const k = Math.min(Math.floor(head), route.points.length - 2),
+      f = head - k;
+    const a = route.points[k]!,
+      b = route.points[k + 1]!;
+    const [mx, my, mz] = project([
+      a[0] + (b[0] - a[0]) * f,
+      a[1] + (b[1] - a[1]) * f,
+      a[2] + (b[2] - a[2]) * f,
+    ]);
     for (let i = 0; i < route.points.length; i++) {
       const point = project(route.points[i]!);
       const [x, y, z] = point;
@@ -156,22 +183,27 @@ function draw(
       if (visible) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
       visible = true;
-      if (i === head) marker = point;
     }
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.1;
     ctx.strokeStyle = "#59666299";
     ctx.stroke();
-    if (marker) circle(marker[0], marker[1], 3.5, "#596662");
+    if (mz >= 0 || mx * mx + my * my >= R * R) {
+      circle(mx, my, 5, "#ffffff99");
+      circle(mx, my, 3.1, "#596662");
+    }
   }
   ctx.globalAlpha = 1;
   hubs.forEach((hub, i) => {
     const [x, y, z] = project(hub);
-    if (z <= 0) return;
+    if (z <= 0) {
+      wake.heat[dots.length + i] = 0;
+      return;
+    }
     const h = intensity(dots.length + i, x, y);
     circle(x, y, 6.5, "#ffffffd9");
     circle(x, y, 4.6, "#535e5b");
     ctx.globalAlpha = h;
-    circle(x, y, 5, "#55f58a");
+    circle(x, y, 5.2, "#00b65c");
     ctx.globalAlpha = 1;
   });
 }
@@ -192,26 +224,35 @@ function RotatingGlobe() {
   const [dots] = useState(continents);
   const [routes] = useState(transactions);
   const ref = useRef<HTMLCanvasElement>(null);
-  const clock = useRef(0);
-  const [paused, pause] = useState(false);
+
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const wake = { x: Infinity, y: Infinity, heat: new Float32Array(dots.length + hubs.length) };
+    let angle = 32 * rad,
+      speed = rotationSpeed;
+    const wake = {
+      x: 1000,
+      y: 1000,
+      previousX: 1000,
+      previousY: 1000,
+      heat: new Float32Array(dots.length + hubs.length),
+    };
     function move(event: PointerEvent) {
       const box = canvas.getBoundingClientRect();
+      const entering = wake.x === 1000;
       wake.x = ((event.clientX - box.left) / box.width - 0.5) * 720;
       wake.y = ((event.clientY - box.top) / box.height - 0.5) * 720;
-      if (paused || motion.matches) refresh();
+      if (entering || motion.matches) {
+        wake.previousX = wake.x;
+        wake.previousY = wake.y;
+      }
+      if (motion.matches) refresh();
     }
     function leave() {
-      wake.x = wake.y = Infinity;
-      if (paused || motion.matches) {
-        wake.heat.fill(0);
-        refresh();
-      }
+      wake.previousX = wake.previousY = wake.x = wake.y = 1000;
+      if (motion.matches) refresh();
     }
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerleave", leave);
@@ -221,17 +262,19 @@ function RotatingGlobe() {
       visible = false;
     function tick(now: number) {
       if (!ctx) return;
-      const dt = last ? (now - last) / 1000 : 0;
-      if (!last || dt >= 1 / 32) {
-        last = now;
-
-        const still = paused || motion.matches;
-        const delta = still ? 0 : dt;
-        clock.current += delta;
-        draw(ctx, (32 + clock.current * 4) * rad, delta, dots, routes, wake, still);
-      }
-      if (!paused && !motion.matches && visible && !document.hidden)
-        frame = requestAnimationFrame(tick);
+      const still = motion.matches;
+      // A queued animation frame can predate the synchronous resize or motion refresh.
+      const dt = last && !still ? Math.max(0, Math.min(0.08, (now - last) / 1000)) : 0;
+      last = now;
+      const near = Math.min(1, Math.max(0, (315 - Math.hypot(wake.x, wake.y)) / 48));
+      // Reach 95% of the new speed in 330 ms, even when hover reverses mid-transition.
+      const targetSpeed = rotationSpeed + (hoverSpeed - rotationSpeed) * near;
+      speed += (targetSpeed - speed) * (1 - Math.exp(-dt / 0.11));
+      angle += dt * speed;
+      draw(ctx, angle, dt, dots, routes, wake, still);
+      wake.previousX = wake.x;
+      wake.previousY = wake.y;
+      if (!still && visible && !document.hidden) frame = requestAnimationFrame(tick);
     }
     function refresh() {
       cancelAnimationFrame(frame);
@@ -263,19 +306,10 @@ function RotatingGlobe() {
       motion.removeEventListener("change", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [paused, dots, routes]);
+  }, [dots, routes]);
   return (
     <section className="networkStage" aria-label="Simulated payment network">
       <canvas ref={ref} aria-hidden="true" />
-      <button
-        type="button"
-        onClick={() => pause(!paused)}
-        aria-label={paused ? "Resume globe animation" : "Pause globe animation"}
-      >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d={paused ? "M3 1L15 8L3 15Z" : "M3 2H6V14H3ZM10 2H13V14H10Z"} />
-        </svg>
-      </button>
     </section>
   );
 }

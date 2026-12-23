@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { SignOut } from "./WorkspaceHeader";
 import { Mark } from "./Mark";
 import { useMoneyRoll } from "./MoneyRoll";
@@ -34,26 +35,6 @@ const transfers = [
     amount: "₹267",
   },
 ];
-const arrows = {
-  out: "M5 19L19 5M5 5H19V19",
-  right: "M3 12H21M13 4L21 12L13 20",
-  up: "M12 21V3M4 11L12 3L20 11",
-  back: "M4 8H13A6 6 0 0 1 13 20H9 M9 3L4 8L9 13",
-};
-function Arrow({ direction }: { direction: keyof typeof arrows }) {
-  return (
-    <svg className="icon" data-flight={direction} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d={arrows[direction]}
-        stroke="currentColor"
-        strokeWidth="2.1"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 const curves = Array.from({ length: 48 }, (_, i) => {
   const a = i / 47;
   return (
@@ -543,7 +524,7 @@ export function Landing({ logout }: { logout?: () => void }) {
               </p>
               <div className="actions">
                 <a href="#compare" className="pill">
-                  Explore the case
+                  Explore the case <Arrow direction="right" />
                 </a>
               </div>
             </div>

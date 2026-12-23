@@ -295,6 +295,13 @@ class BrowserCheck(unittest.TestCase):
                         expect(globe).to_have_count(0)
                         page.set_viewport_size({"width": width, "height": 820})
                         expect(globe).to_be_visible()
+                    expect(page.locator(".networkStage button, .accessBack")).to_have_count(0)
+                    expect(page.locator(".networkStage canvas")).to_have_count(
+                        int(width > 1024)
+                    )
+                    page.get_by_role("link", name="Threadturn home").click()
+                    expect(page).to_have_title("Threadturn · Payment investigations")
+                    page.go_back()
                     page.get_by_role("button", name="Continue local demo").click()
                     expect(page.get_by_text("● Live")).to_be_visible()
                     expect(sign_out).to_be_in_viewport()

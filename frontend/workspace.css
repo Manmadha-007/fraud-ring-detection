@@ -24,10 +24,9 @@
 }
 .workArea {
   --stock: #f7f6ef;
-  --ink: #101510;
-  --leaf: #55f58a;
+  --ink: var(--button-ink);
   --line: #dbdfd7;
-  --head: 76px;
+  --head: 88px;
   background: var(--stock);
   color: var(--ink);
   min-height: 100dvh;
@@ -45,7 +44,8 @@
   align-items: center;
 }
 .workHeader {
-  padding: 0 3%;
+  padding: 0 var(--page-pad);
+  background: white;
   min-height: var(--head);
   justify-content: space-between;
   gap: 18px;
@@ -56,22 +56,24 @@
   color: inherit;
 }
 .workBrand {
-  gap: 8px;
+  gap: 9px;
   font:
-    700 27px/1 Bric,
+    700 32px/1 Bric,
     sans-serif;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.073em;
+  font-variation-settings:
+    "wdth" 99,
+    "opsz" 48;
 }
 .workBrand svg {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
 }
 .workHeader nav {
   gap: 3px;
   justify-content: center;
 }
-.workHeader nav a,
-.workSession button {
+.workHeader nav a {
   border-radius: 30px;
   padding: 10px clamp(10px, 1vw, 19px);
   font:
@@ -79,9 +81,6 @@
     sans-serif;
   letter-spacing: -0.025em;
   white-space: nowrap;
-}
-.workHeader nav a:hover {
-  background: #e6ebe2;
 }
 .workHeader nav a[aria-current] {
   background: var(--ink);
@@ -100,17 +99,6 @@
 }
 .workSession span {
   text-transform: capitalize;
-}
-.workSession button {
-  cursor: pointer;
-  gap: 8px;
-  border: 1px solid #a5afa9;
-  color: inherit;
-  background: transparent;
-}
-.workSession button:hover {
-  background: var(--leaf);
-  border-color: var(--leaf);
 }
 .workArea :focus-visible {
   outline: 3px solid #129355;
@@ -139,7 +127,7 @@
 }
 .workTitle {
   grid-column: 1/-1;
-  gap: 16px;
+  gap: var(--s4);
   flex-wrap: wrap;
   width: 100%;
 }
@@ -168,28 +156,9 @@
 .workTitle button.replayAction {
   margin: 0;
   width: auto;
-  font-size: 14px;
-}
-.workTitle button.replayAction,
-.workArea .cases button.action,
-.workArea .inside button.primary {
-  background: var(--ink);
-  color: white;
-  font-weight: 620;
-  border-radius: 32px;
-  border: 0;
-  padding: 10px 18px;
-  min-height: 39px;
-}
-.workTitle button.replayAction:hover,
-.workArea .cases button.action:hover,
-.workArea .inside button.primary:hover {
-  background: var(--leaf);
-  color: var(--ink);
-  outline: none;
 }
 .workArea .pay .content {
-  padding: 0 3% 16px;
+  padding: 0 var(--page-pad) 16px;
   justify-content: flex-start;
   gap: 0;
 }
@@ -197,7 +166,7 @@
   min-height: 72px;
 }
 .workArea .duo {
-  --height: clamp(585px, calc(100dvh - 174px), 760px);
+  --height: clamp(585px, calc(100dvh - var(--head) - 88px), 760px);
   margin: auto;
 }
 .workArea .funds {
@@ -213,16 +182,15 @@
 }
 .workArea .admin .content,
 .workArea .cases section {
-  width: 94%;
-  max-width: 1260px;
-  padding: 36px 0;
+  width: 100%;
+  max-width: none;
+  padding: var(--s6) var(--page-pad);
 }
 .workArea .admin .workTitle {
   margin-bottom: 24px;
 }
 .workArea .cases section > h1 {
-  margin: 10px 0 12px;
-  font-size: clamp(36px, 3.4vw, 54px);
+  margin: var(--s2) 0 var(--s3);
 }
 .workArea .cases section > p {
   font:
@@ -249,25 +217,15 @@
   color: var(--text);
   border-color: #ccd4cb;
 }
-.workArea .cases button:not(.action):hover {
-  color: white;
-  background: #145036;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .workHeader nav a,
-  .workSession button,
-  .workArea button.replayAction,
-  .workArea button.action {
-    transition:
-      color 0.18s,
-      background-color 0.2s,
-      border-color 0.2s;
+  .workHeader nav a {
+    transition: var(--control-motion);
   }
   .workBrand svg {
-    transition: rotate 0.25s;
+    transition: rotate 0.28s;
   }
   .workBrand:hover svg {
-    rotate: -8deg;
+    rotate: -9deg;
   }
 }
 @media (max-width: 1100px) {
@@ -312,22 +270,21 @@
 }
 @media (max-width: 640px) {
   .workHeader {
-    padding: 12px 4%;
+    padding: 12px var(--page-pad);
   }
   .workBrand {
     font-size: 23px;
     gap: 6px;
   }
   .workBrand svg {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
   .workHeader nav {
     flex-wrap: wrap;
     gap: 4px;
   }
-  .workHeader nav a,
-  .workSession button {
+  .workHeader nav a {
     padding: 9px 11px;
     font-size: 14px;
   }
@@ -342,11 +299,10 @@
   }
   .workArea .cases section,
   .workArea .admin .content {
-    padding: 22px 0;
-    width: 92%;
+    padding-block: var(--s4);
   }
   .workArea .cases .sheet {
-    padding: 15px;
+    padding: var(--s4);
   }
   .workArea .workTitle h1 {
     font-size: 27px;
@@ -357,7 +313,7 @@
   padding-block: 10px;
 }
 .workArea .admin .panel {
-  padding: clamp(20px, 3vw, 40px);
+  padding: var(--panel-pad);
 }
 .workArea .admin .panel input[type="range"] {
   padding-inline: 0;
@@ -418,34 +374,6 @@
 #statusSession:empty {
   display: none;
 }
-#statusSession .sessionExit,
-.accessPanel > .sessionExit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 16px;
-  border: 0;
-  border-radius: 30px;
-  background: #101510;
-  color: white;
-  font:
-    600 15px Fig,
-    sans-serif;
-  cursor: pointer;
-  white-space: nowrap;
-}
-#statusSession .sessionExit:hover,
-.accessPanel > .sessionExit:hover {
-  color: #101510;
-  background: #55f58a;
-}
-#statusSession .sessionExit svg {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  color: inherit;
-}
 .accessPanel > .sessionExit {
   align-self: flex-end;
 }
@@ -456,5 +384,116 @@
   }
   .edition .right button.pill svg {
     display: none;
+  }
+}
+
+.workArea .shell :is(.feedRow, .proof button, .support button, .popover button) {
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.workArea .lab .floatTools button {
+  border-radius: 0;
+  border-block: none;
+  border-right: none;
+  --inset-x: 8px;
+}
+.workArea .lab .floatTools button:first-child {
+  border-left: 0;
+}
+.workArea .lab .floatTools button:hover {
+  transform: none;
+}
+.workArea .shell :is(.actions, .inside form) :is(input, select):not([type="range"]) {
+  min-height: var(--control-height);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.workArea .cases .sheet,
+.workArea .admin .panel {
+  padding: var(--panel-pad);
+}
+.workArea :is(.sheet, .panel, .scroll, .summaryStrip, .network:not(.expanded), aside) {
+  border-radius: 18px;
+}
+.workArea .cases .actions {
+  gap: var(--s3);
+  margin-block: var(--s4);
+}
+.workHeader nav a {
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+}
+.workArea .workHeader nav a:hover {
+  background: var(--button-green);
+  color: var(--button-ink);
+}
+.workArea .admin.shell {
+  color-scheme: light;
+}
+.workArea .shell .workTitle {
+  column-gap: var(--s4);
+}
+.accessPanel #recover {
+  --inset-x: 8px;
+  --size: 40px;
+  --button-gap: 8px;
+}
+.accessPanel #recover .icon {
+  width: 17px;
+  height: 17px;
+}
+.accessPanel #recover:hover {
+  color: #08643c;
+}
+.launch .roles b .icon,
+#statusSession .sessionExit .icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  color: inherit;
+}
+@media (max-width: 740px) {
+  .workArea .workSession .icon {
+    display: none;
+  }
+  .workArea .workHeader nav {
+    flex-wrap: wrap;
+  }
+  .workArea .workSession span {
+    display: none;
+  }
+  .workArea .cases .sheet.actions > :is(label, button) {
+    width: 100%;
+  }
+  .workArea .cases .sheet.actions :is(select, input) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .workHeader nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .workHeader nav a {
+    grid-column: span 2;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .workHeader nav a:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 370px) {
+  .workBrand {
+    font-size: 20px;
+  }
+  .workHeader nav a {
+    font-size: 13px;
   }
 }

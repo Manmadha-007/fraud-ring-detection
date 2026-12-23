@@ -3,12 +3,16 @@
 }
 body {
   margin: 0;
+  --body: Fig, sans-serif;
+  --display: Bric, sans-serif;
+  --ink: var(--button-ink);
+  --paper: #f7f6ef;
   color: var(--ink);
   background: var(--paper);
   font: 15px/1.5 var(--body);
 }
 .frame {
-  width: min(1250px, 94%);
+  width: calc(100% - 2 * var(--page-pad));
   margin: auto;
 }
 .flex,
@@ -19,14 +23,16 @@ body {
   flex-wrap: wrap;
 }
 header {
-  background: var(--ink);
-  color: white;
-  padding: 17px 0;
+  background: white;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding: 20px 0;
 }
 .brand {
-  font: bold 22px var(--display);
+  font: 700 32px/1 var(--display);
+  letter-spacing: -0.073em;
   text-decoration: none;
-  color: white;
+  color: inherit;
   gap: 10px;
 }
 .tag {
@@ -34,7 +40,7 @@ header {
   border: 1px solid #86b4aa;
   padding: 3px 9px;
   border-radius: 20px;
-  color: #d4f4e6;
+  color: #316545;
 }
 #role,
 #access,
@@ -343,4 +349,21 @@ details {
 }
 [hidden] {
   display: none !important;
+}
+
+@media (max-width: 740px) {
+  .brand {
+    font-size: 23px;
+    gap: 6px;
+  }
+  header .frame {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  header :is(#role, .tag) {
+    order: 1;
+  }
+  header #signOut .icon {
+    display: none;
+  }
 }

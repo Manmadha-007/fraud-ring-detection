@@ -264,18 +264,6 @@
   margin-top: 4px;
   padding: 8px 12px;
 }
-.shell .inside button.primary {
-  justify-content: center;
-  background: #075f57;
-  border: none;
-  min-height: 46px;
-  border-radius: 13px;
-  padding: 11px;
-  transition: transform 0.2s;
-}
-.shell .inside button.primary:active {
-  transform: scale(0.98);
-}
 .shell .inside h3 {
   font-size: 15px;
   margin: var(--space) 0 6px;
