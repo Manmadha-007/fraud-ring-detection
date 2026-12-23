@@ -327,7 +327,7 @@ function compare(d) {
        `<tr><td>${cat.models[k]}</td><td>${v.alerts}</td><td>${v.hits}</td><td>${v.benign}</td></tr>`,
    ),
  )}
- <h3>Account ranking · 150 flags per method</h3><p>Eligible confusion counts after ranking all active accounts. Historical AP comes from published Phase 5 aggregates.</p>
+ <h3>Account ranking · 150 flags per method</h3><p>Eligible confusion counts after ranking all active accounts. Historical AP comes from frozen evaluation aggregates.</p>
  ${table(
    "Method|AP|ROC AUC|TP|FP|FN|TN|Settlement FP|Test AP|Shift AP",
    render(

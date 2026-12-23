@@ -1,10 +1,10 @@
-# Phase 2 · Reproduction and experiment contract
+# Reproduction and experiment contract
 
-[Validation report](../../reports/phase2/README.md) · [Phase 1 contract](../phase1/README.md) · [Matching](../discovery/README.md)
+[Validation report](../../reports/phase2/README.md) · [Graph construction contract](../phase1/README.md) · [Matching](../discovery/README.md)
 
 ## Run locally
 
-From the repository root, use the Phase 1 Python 3.12 environment and install the extra dependencies. The original run used 16 logical CPUs, about 2.6 GiB available RAM at startup, three estimator workers and single-threaded BLAS. Keep data/phase2 private. Replay in a clean checkout or archive that directory before retraining to preserve the existing models and timings. Stop on a failed command. Do not run an unknown joblib artifact.
+From the repository root, use the Graph construction Python 3.12 environment and install the extra dependencies. The original run used 16 logical CPUs, about 2.6 GiB available RAM at startup, three estimator workers and single-threaded BLAS. Keep data/phase2 private. Replay in a clean checkout or archive that directory before retraining to preserve the existing models and timings. Stop on a failed command. Do not run an unknown joblib artifact.
 
 ```powershell
 $py = ".cache/eda-v2/Scripts/python.exe"

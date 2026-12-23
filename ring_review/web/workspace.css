@@ -1,3 +1,9 @@
+/* The illustration doubles as the fallback when scripts are disabled. */
+@media (scripting: none) {
+  #home[hidden] {
+    display: block;
+  }
+}
 * {
   box-sizing: border-box;
 }

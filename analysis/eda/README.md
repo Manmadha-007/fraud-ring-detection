@@ -1,6 +1,6 @@
 # Reproduce the training-readiness report
 
-[Read the findings](../../reports/eda/README.md) or open [the standalone HTML](../../reports/eda/index.html) locally. The HTML includes expandable tables and embedded charts. These files contain aggregates only. This is a local analysis of IBM AML v8 Small, the three pinned AMLSim samples and Relay v1. No application, model or network service is started.
+[Read the findings](../../reports/eda/README.md) or open locally. The HTML includes expandable tables and embedded charts. These files contain aggregates only. This is a local analysis of IBM AML v8 Small, the three pinned AMLSim samples and Relay v1. No application, model or network service is started.
 
 ## Check the published aggregates
 

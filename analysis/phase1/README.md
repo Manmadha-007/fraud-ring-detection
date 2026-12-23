@@ -1,4 +1,4 @@
-# Phase 1 · Feature dictionary and replay
+# Feature dictionary and replay
 
 [Readiness report](../../reports/phase1/README.md) · [Builder](graphs.py) · [Training join](loader.py) · [Offline audit](audit.py) · [Checks](checks.py)
 

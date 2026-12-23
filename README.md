@@ -1,170 +1,65 @@
-# Financial fraud ring detection
+# Threadturn · Financial fraud ring detection
 
-### Account evaluation
+Threadturn follows synthetic payments through a directed graph. An investigator can trace a suspected ring, inspect the transfers behind a score and compare the pattern with legitimate settlement activity.
 
-Open [Evaluation](https://fraud-ring-detection-umber.vercel.app/#/evaluation) as an investigator. The slider compares frozen recent GraphSAGE and Phase 2 local XGBoost at the same numerical cutoff. Their scales differ. This is a synthetic validation slice of Refined Relay-v3 worlds 037–039, independent of wallet actions and policy rules. The eligible population excludes passive distribution recipients and unsupported relay collectors. At 50, GraphSAGE finds 192 of 212 positives among 1,451 flags. Precision is undefined when there are no flags.
+[Hosted demo](https://fraud-ring-detection-umber.vercel.app/) · [Final evaluation](reports/phase5/README.md) · [Model cards](reports/phase5/model-cards.md) · [Architecture](ARCHITECTURE.md)
 
-To reproduce the aggregate counts in a private analysis checkout, run `python -m analysis.phase7.account_metrics` with the original Phase 5 validation outputs, checksum manifests, matching replay observations and truth, and pinned GraphSAGE bundle. Commit only the aggregate table in ring_review/account_metrics.json. No account IDs, per-account scores or labels are needed by the service.
+## Jury walkthrough
 
-Run npm start and open [Threadturn](http://127.0.0.1:8000/#/threadturn) for the local synthetic walkthrough. Replay the five transfers, or use the menu to enter the wallet, investigation or ring queue. The replay is a fixed World 038 example independent of the active session. The [service check](http://127.0.0.1:8000/#/status) retains the teaching illustration. Preview builds and browsers without JavaScript keep the offline illustration.
+1. Open the landing page and trace the five transfers. This fixed example illustrates how a payment path closes.
+2. Open **Payments** and **Investigation** in separate tabs with the same demo identity. Send a synthetic payment and inspect its assessment and ledger entries. Confirm a verification request if prompted.
+3. Open **Ring queue**, select world 037 and inspect the evidence for a candidate. Compare the pattern with a legitimate settlement. The queue uses frozen research scenarios separate from the wallet ledger.
+4. Use **Model comparison** to compare rankings. Hosted access requires a provisioned demo account. Check the provider at [/v1/model](http://127.0.0.1:8000/v1/model) when running locally.
 
-The root and #/threadturn open the same landing page. After sign-in, use the shared header to switch workspaces or sign out. Hosted sessions are per tab. Local sign-out clears the demo and sender cookies and closes the workspace in other local tabs. It does not erase the shared demo ledger.
+## Account evaluation
 
-The hero draws five synthetic transfers in sequence and keeps each completed segment green. Subsequent laps highlight the active transfer over the complete ring. Reduced motion shows the full path immediately.
+Open [Evaluation](https://fraud-ring-detection-umber.vercel.app/#/evaluation) as an investigator. The slider compares frozen recent GraphSAGE and local XGBoost at the same numerical cutoff. Their scales differ. This is a synthetic validation slice of Refined Relay-v3 worlds 037–039, independent of wallet actions and policy rules. The eligible population excludes passive distribution recipients and unsupported relay collectors. At 50, GraphSAGE finds 192 of 212 positives among 1,451 flags. Precision is undefined when there are no flags.
 
-> **Hosted synthetic demo** · [Wallet](https://fraud-ring-detection-umber.vercel.app/#/pay) · [Investigation](https://fraud-ring-detection-umber.vercel.app/#/investigate) · [Ring queue](https://fraud-ring-detection-umber.vercel.app/#/cases) · [Model](https://fraud-ring-review.onrender.com/v1/model)
->
-> Deployment from [PR #5](https://github.com/Manmadha-007/fraud-ring-detection/pull/5) used the existing services. The initial hosted revision ebb586f passed digest, anonymous denial, synthetic payment, persisted review, cross-owner denial and refresh checks. The original local report describes the pre-deployment gate. Accounts are provisioned privately. Open separate tabs and sign in to each. The wallet and investigator must use the same investigator identity to share activity. A cold start can delay the first request.
+To reproduce the aggregate counts in a private analysis checkout, run `python -m analysis.phase7.account_metrics` with the original frozen validation outputs, checksum manifests, matching replay observations and truth, and pinned GraphSAGE bundle. Commit only the aggregate table in ring_review/account_metrics.json. No account IDs, per-account scores or labels are needed by the service.
 
-> **Phase 7 · Local integration**
-> Run `./Start-Phase7.ps1` in PowerShell here for the frozen GraphSAGE demo. Open Payments and Investigation in the same browser, then Ring queue and Model comparison. Use `-Judge` for read-only case review. Local startup with npm start uses GraphSAGE when the private bundle is installed. For the mock walkthrough set `RING_MODEL=mock` explicitly. See the [integration report](reports/phase7/README.md) and [setup and hosting checklist](reports/phase7/operations.md). Private artifacts are required.
+## Model evidence
 
-This project investigates whether several payments form a coordinated ring. A legitimate settlement service can look similar, so the intended workflow shows both the evidence and a plausible benign explanation.
+The notebooks contain executed results and use aggregate data beside each file. Start with the final account and ring comparisons. Training code and model definitions are linked separately.
 
-**Release goal** · A trained GraphSAGE graph neural network (GNN) ranks suspected rings on a free live service and in an offline fallback. Temporal search supplies candidate groups and traceable transfers. The release requires both stages and a comparison against simpler methods.
-
-**Free hosting** · [Deployment guide](DEPLOYMENT.md) for Vercel Hobby, Render Free and Supabase Free. Keep the repository root as the project directory.
-
-**Current build** · The React wallet and investigation dashboard share a FastAPI ledger and live payment events. An illustrated case remains available below the workspace links. The frozen integration is available through the launcher. All examples are synthetic. Do not use customer data.
-
-Follow the [end-to-end roadmap](ROADMAP.md) for the build order, a worked fraud-ring example and the four-minute judge walkthrough.
-
-## Two-tab walkthrough
-
-With Python 3.12 dependencies installed and the virtual environment active, run npm ci under Node 24 and then npm start. The frontend bundles into the local Python assets. Run npm run bundle after editing frontend sources. Rebuild before packaging a wheel.
-
-1. Open http://127.0.0.1:8000/ and open Payment User (#/pay) and Fraud Investigator (#/investigate) in separate tabs.
-2. Under Scenario and risk settings select relay. Use the suspicious mock workflow and apply settings. At the default thresholds a new payment requests verification. Normal allows and critical holds. Existing decisions keep their original evidence.
-3. Send a synthetic payment, inspect the dashed attempt in the investigator tab, verify in the wallet and inspect the settled transfer. Record a review. Restart the server to check persistence.
-4. Open #/evaluation for metrics. Mock mode explicitly reports pending. The landing page also retains the original teaching illustration.
-
-## What you can run today
-
-```mermaid
-flowchart LR
-    Browser["Local browser"] --> UI["Illustrated ledger"]
-    Browser --> Health["FastAPI health check"]
-    Sources["IBM AML and AMLSim"] --> Public["External benchmark packs"]
-    Generator["Relay v1"] --> Views["Teaching views and 30 worlds"]
-    Views --> Analysis["Offline analysis"]
-    Public --> Analysis
-    Analysis --> Report["EDA report"]
-```
-
-The two paths are independent. **Connected** means the API responds. The four displayed transfers are fixed examples. The next feature, F01, will expose the two observed teaching views through a selector and ledger. See the [system diagrams](ARCHITECTURE.md#system-diagrams), [investigation flow](SPEC.md#investigation-flow), [release gates](ROADMAP.md) and [delivery board](PROGRESS.md).
-
-| Location | Responsibility |
+| Question | Evidence |
 | --- | --- |
-| `ring_review/` | FastAPI, hosted membership checks, browser assets and observed snapshot types |
-| `scripts/` | Local source audit, reproducible packs and integrity tests |
-| `analysis/eda/` and `reports/eda/` | Offline analysis code and aggregate results |
-| `supabase/` | Investigator membership migration and local test seed |
-| `tests/` and `.github/workflows/` | API, build, access, browser and CI checks |
+| How are payments represented? | [Directed graph](reports/phase1/01-graph-construction.ipynb) |
+| How strong is the tree baseline? | [XGBoost validation](reports/phase2/03-validation-and-calibration.ipynb) · [Training code](analysis/phase2/train.py) |
+| What does the GNN learn? | [GraphSAGE training](reports/phase3/04-training.ipynb) · [Ablations](reports/phase3/05-ablations.ipynb) · [Encoder](analysis/phase3/sage.py) |
+| Does payment history help? | [History and context](reports/phase3/context/11-history-and-context.ipynb) · [Hybrid ranking](reports/phase4/02-account.ipynb) |
+| How well do the frozen models generalize? | [Accounts](reports/phase5/01-accounts.ipynb) · [Rings](reports/phase5/02-rings.ipynb) · [Distribution shift](reports/phase5/03-shift.ipynb) |
 
-## Model readiness
+On independent synthetic worlds 049–060, account average precision was **0.2510 for profile GraphSAGE**, **0.2584 for device-free XGBoost** and **0.2733 for the weighted hybrid**. Legitimate settlements still produced many false alerts. These scores support human review and do not establish fraud or real-world performance.
 
-**Training is paused.** No weights, predictions, accuracy figures or live application URL are published here. Relay v1 can reveal which process generated a payment through its precision and timing. The analysis found complete three-transfer paths for 128 of 128 training episodes before pruning. Legitimate hubs contributed 9,318 of 10,612 possible relay pairs. Neither measure estimates detection performance.
+## Run locally
 
-Before fitting, revise the simulator, measure coverage after consolidation and freeze the comparison policy. The planned evaluation compares account methods on identical windows and group rankings on identical proposals, with one-to-one episode matching and benign cohort counts. See the [model contract](ARCHITECTURE.md#model-and-data-flow).
-
-## Data and environments
-
-[Data provenance and audit](DATA.md) documents both IBM AML v8 Small benchmarks, three published AMLSim graphs and 30 independent INR populations with separate training, validation and test files. They are synthetic and separate from the illustrated UI. The application and CI do not require the dataset.
-
-[Exploratory analysis and training readiness](reports/eda/README.md) covers every prepared dataset. Open the [offline report](reports/eda/index.html) locally for the full tables, or [reproduce the analysis](analysis/eda/README.md). Graph construction can proceed. Hold GraphSAGE training until simulation artifacts and candidate coverage are addressed.
-
-| Mode | Dependencies | Access |
-| --- | --- | --- |
-| Regular local use | Python and requirements.txt | Loopback UI and health check. No cloud account. |
-| Development and CI | requirements-dev.txt includes runtime pins. Node 24 and Chromium add build and browser checks. | Local tests with simulated provider responses and embedded Postgres. |
-| Vercel preview | Static build with VERCEL_ENV=preview | Illustration only. No API requests or sign-in. |
-| Live demo | Vercel static output, Render API with runtime pins and Supabase Free | Health is public. The configured session endpoint validates existing bearer tokens. The hosted workspace requires a valid session token, migrations and backend configuration. |
-
-## Run the workspace
-
-Use Python 3.12, Node 24 and a modern browser. From a fresh checkout on Windows, run these commands in PowerShell. The PATH change applies to this terminal only.
+Use Python 3.12 and Node 24. From PowerShell in the repository root, run
 
 ```powershell
-py -3.12 -m venv .venv
-$env:Path = "$PWD\.venv\Scripts;$env:Path"
-python -m pip install -r requirements.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt -r requirements-graph.txt
 npm ci
+npm run prepare:replay
 npm start
 ```
 
-On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate` for the first two commands. Run the remaining commands from this directory.
+Open [Threadturn](http://127.0.0.1:8000/). The local CLI selects the installed GraphSAGE bundle when present. A public checkout without private artifacts uses labelled mock scores. For the prepared research workstation, use [Start-Demo.ps1](Start-Demo.ps1) with the [operator guide](reports/phase7/operations.md). Use `-Judge` for read-only review.
 
-Open [the local workspace](http://127.0.0.1:8000/). Check for **Connected**, then expand **Follow the four transfers**. Stop the service with Ctrl+C. A missing connection can be retried after restarting the service. If port 8000 is occupied, close your own previous instance first. Keep the server on loopback.
+## Repository guide
 
-For a shared synthetic demo, set `$env:RING_TUNNEL_ORIGIN="https://your-name.ngrok-free.dev"` in PowerShell before running `python -m ring_review`. Use your exact HTTPS origin without a trailing slash. Configure the local ngrok agent to rewrite Host to 127.0.0.1:8000 and forward the original host and HTTPS protocol. Use the same tunnel URL on both devices and refresh both tabs after restarting the server. Localhost continues to work. Anyone who can access the tunnel can use the shared demo role, so restrict tunnel access to participants and stop the tunnel after the demo. Remove the setting with `Remove-Item Env:RING_TUNNEL_ORIGIN` before restarting for local-only use.
+- [Frontend](frontend) and [API](ring_review) implement the wallet, investigation tools and live events.
+- [Research](analysis) and [reports](reports) contain model code and aggregate evaluation evidence. Numbered paths referenced by the frozen manifest must remain stable.
+- [Data sources](DATA.md), [deployment](DEPLOYMENT.md) and [database migrations](supabase/migrations) describe setup and access boundaries. Keep private datasets, model weights and local ledgers outside Git.
 
-Install dependencies while online. After bundling, run python -m ring_review offline. SQLite stores demo state locally. No .env file is required.
-
-## Local payment simulation
-
-Run one loopback worker with `npm start`. The original illustration remains below the workspace links. The following PowerShell example exercises the API from another terminal. It uses only synthetic IDs and integer INR paise.
+## Verification
 
 ```powershell
-$site = 'http://127.0.0.1:8000'
-$demo = Invoke-RestMethod "$site/v1/demo" -Headers @{'X-Demo'='local'} -SessionVariable jar
-$headers = @{Origin=$site; 'X-CSRF-Token'=$demo.csrf}
-$body = @{request_id='demo1'; sender='a'; receiver='b'; amount_paise=15000} | ConvertTo-Json
-$item = Invoke-RestMethod "$site/v1/payments" -Method Post -ContentType 'application/json' -Headers $headers -WebSession $jar -Body $body
-$item.assessment
-if ($item.status -eq 'verification_required') {
-    Invoke-RestMethod "$site/v1/payments/$($item.id)/verify" -Method Post -ContentType 'application/json' -Headers $headers -WebSession $jar -Body '{"approve":true}'
-}
-Invoke-RestMethod "$site/v1/ledger" -WebSession $jar
-```
-
-Choose settings before starting the server. The standard local server persists simulated attempts and reviews in SQLite. See the persistent simulation section in ARCHITECTURE.md.
-
-| Variable | Values |
-| --- | --- |
-| RING_VIEW | `empty` starts with a through f. After local preparation, `mixed` and `settlement-only` read the observed teaching files. Use IDs from GET /v1/ledger for these views. |
-| RING_MOCK_SCENARIO | `normal`, `suspicious`, `critical` assign every account 10, 60 or 95 respectively for workflow tests. |
-| RING_VERIFY and RING_HOLD | Inclusive integer thresholds. Defaults are 50 and 85. Require 1 ≤ verify < hold ≤ 100. |
-| RING_MODEL | Local CLI auto-selects the installed bundle or uses labelled mock scoring when absent. With GraphSAGE it uses a separate .local/phase7-graphsage.sqlite3 ledger unless RING_DB is set. Selecting `graphsage` requires the ML export adapter and bundle under RING_BUNDLE (default models/graphsage). Startup fails without them. |
-
-Use GET /v1/model to check the provider and last prediction status. See the [API contract](ARCHITECTURE.md#local-simulation-contract) for alerts, events and limitations.
-
-## Develop and verify
-
-Use Node 24 with npm for the checks. In the same Python environment run
-
-```sh
-npm ci --ignore-scripts
-python -m pip install -r requirements-dev.txt
-python -m pip install --no-build-isolation .
-python -m pip check
 python -m playwright install chromium
 npm run verify
 ```
 
-On a clean Linux runner install Chromium with `python -m playwright install --with-deps chromium`. To use a compatible existing binary, set the optional process variable in [.env.example](.env.example). The locked PGlite dev dependency tests row-level security locally. TypeScript and Prettier are also pinned in the development lockfile. Install these tools before disconnecting. The static frontend build uses only Node built-ins.
-
-| Command | Purpose |
-| --- | --- |
-| `npm run audit:data` | Verify six local IBM AML source files, endpoints and label coverage. |
-| `npm run prepare:public` | Prepare five external benchmarks from pinned local public inputs. |
-| `npm run prepare:synthetic` | Generate two teaching views and 30 labelled populations. |
-| `npm run verify:data` | Reopen prepared files, validate integrity, labels and separation. Runs locally outside CI. |
-| `npm run build:web` | Build Vercel static assets with RING_API_ORIGIN set. |
-| `npm run test:platform` | Test static output in test-results and run the Supabase migration on embedded Postgres. |
-| `npm start` | Start the same local Python service |
-| `npm run format` / `npm run format:check` | Write or check Ruff and Prettier formatting |
-| `npm run lint` | Ruff and JavaScript syntax |
-| `npm run typecheck` | Strict mypy checks including the data audit, plus TypeScript checks for the browser and Supabase types |
-| `npm test` | Python unit and API tests plus two aggregate EDA checks without raw inputs |
-| `npm run build` | Package the service and web assets into a wheel under dist |
-| `npm run test:browser` | Run Playwright on an ephemeral local port at 1440, 390 and 320 px |
-| `npm run verify` | Run the full suite including the build and browser journey |
-
-## Contribute
-
-Start with [AGENTS.md](AGENTS.md) and [PROGRESS.md](PROGRESS.md). The [specification](SPEC.md), [architecture](ARCHITECTURE.md) and [design guide](DESIGN.md) describe the intended investigation journey and distinguish it from current capabilities. Keep each PR focused on one reviewable change.
-
-[Quality](.github/workflows/ci.yml) runs on PRs to main and on main after merge. The run also tests the installed wheel from outside the checkout and retains the three synthetic screenshots in **workspace-screens** for seven days. Server-side branch protection is separate from the workflow. A maintainer can enforce it in GitHub under **Settings → Rules → Rulesets → New branch ruleset**. Target the default branch, require a pull request and the **verify** status check, block force pushes and deletions, and set enforcement to **Active**. Under **Settings → General → Pull Requests**, allow squash merging only. Require an approving review for shared contracts once an independent reviewer is available. See [live setup and dataset plan](DEPLOYMENT.md) for the required free deployment.
+The suite checks formatting, lint, types, API behavior, packaging, database policies and desktop and phone journeys. Set `RING_BROWSER_PATH` to use an installed Chromium browser.
 
 ## Historical recipient replay
 
@@ -229,7 +124,3 @@ The amount and animation follow the individual request ID. Retrying an unchanged
 Open **Investigation** at #/investigate. The graph follows the latest payment until you select a transaction, inspect a graph element or highlight evidence. Use **Follow latest** to return to the live feed. Status markers use the selected assessment’s account scores. Thick amber arrows, soft amber nodes and ↻ identify candidate cycles independently of account risk. Gray arrows show historical transfers and dotted gray lines show shared connections.
 
 The side panel keeps the current payment status separate from the original decision and its thresholds. It shows settlement time when available and otherwise labels the assessment snapshot cutoff. The cutoff is not the payment initiation time. Expand a cycle, path, shared observation or candidate group to trace evidence. **Isolate cycle** dims unrelated activity in place. Use the fullscreen control to fill the workspace with the graph and Escape to return. **Live transactions** and **Scenario and risk settings** are below the evidence.
-
-## Integrating a trained model
-
-See the [GraphSAGE handoff](ML_HANDOFF.md) for the snapshot schema, loader wiring, preprocessing, artifact configuration and evaluation checks.

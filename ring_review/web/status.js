@@ -59,6 +59,7 @@ async function checkConnection() {
 }
 
 if (document.querySelector('meta[name="ring-preview"]')) {
+  element("#home").hidden = false;
   summary.textContent = "Illustration preview";
   detail.textContent = "This preview has no API connection. Explore the example transfers below.";
   retry.hidden = true;

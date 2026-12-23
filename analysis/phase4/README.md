@@ -1,8 +1,6 @@
-# Phase 4 offline experiment
+# Hybrid models offline experiment
 
-[Results](../../reports/phase4/README.md) · [HTML](../../reports/phase4/index.html)
-
-Run from the repository root after reproducing [Phase 3 and its two follow-ups](../phase3/README.md). Use the same local environment. These steps replace derived Phase 4 outputs only. The input manifests must match the local frozen files. Run on trusted local artifacts only. Joblib deserialization executes trusted Python objects and local checksums detect drift without authenticating the publisher.
+[Results](../../reports/phase4/README.md) · Run from the repository root after reproducing [GraphSAGE and its two follow-ups](../phase3/README.md). Use the same local environment. These steps replace derived hybrid model outputs only. The input manifests must match the local frozen files. Run on trusted local artifacts only. Joblib deserialization executes trusted Python objects and local checksums detect drift without authenticating the publisher.
 
 ```powershell
 $env:PYTHONPATH="$PWD;$PWD/analysis/eda"
